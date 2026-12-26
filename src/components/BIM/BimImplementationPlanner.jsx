@@ -62,12 +62,12 @@ Devuelve ÚNICAMENTE un objeto JSON con esta estructura exacta:
     <>
       <tr className={`border-b border-[#1c1c19]/10 group transition-colors ${level === 0 ? 'bg-[#fcf9f4]' : 'bg-white'} hover:bg-[#0f4369]/5`}>
         {/* Component Name & Hierarchy */}
-        <td className="py-4 px-4 min-w-[300px]" style={{ paddingLeft: `${level * 24 + 16}px` }}>
-          <div className="flex items-center gap-3">
+        <td className="py-3 px-4 min-w-[300px]" style={{ paddingLeft: `${level * 24 + 16}px` }}>
+          <div className="flex items-center gap-2.5">
             {hasChildren ? (
               <button 
                 onClick={() => setIsOpen(!isOpen)}
-                className="p-1 hover:bg-[#1c1c19]/10 rounded transition-colors text-[#0f4369]"
+                className="p-1 hover:bg-[#1c1c19]/8 rounded-lg transition-colors text-[#0f4369]"
               >
                 {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
               </button>
@@ -78,19 +78,19 @@ Devuelve ÚNICAMENTE un objeto JSON con esta estructura exacta:
               value={node.name || ''}
               onChange={(e) => handleChange('name', e.target.value)}
               disabled={!isAdmin}
-              className={`bg-transparent border-b-2 border-transparent focus:border-[#0f4369] focus:outline-none font-bold text-xs uppercase tracking-tight w-full ${level === 0 ? 'text-[#1c1c19]' : 'text-gray-700'}`}
+              className={`bg-transparent border-b border-transparent focus:border-[#0f4369] focus:outline-none font-semibold text-xs uppercase tracking-tight w-full ${level === 0 ? 'text-[#1c1c19]' : 'text-[#1c1c19]/80'}`}
               placeholder="Nombre del componente..."
             />
           </div>
         </td>
 
         {/* Type Column */}
-        <td className="py-4 px-4 w-32">
+        <td className="py-3 px-4 w-32">
           <select
             value={node.type || 'DOC'}
             onChange={(e) => handleChange('type', e.target.value)}
             disabled={!isAdmin}
-            className="bg-[#f6f3ee] border border-[#1c1c19]/20 text-[10px] font-black uppercase tracking-widest px-2 py-1 focus:outline-none focus:border-[#0f4369] w-full cursor-pointer"
+            className="bg-[#f6f3ee] border border-[#1c1c19]/12 rounded-lg text-[10.5px] font-semibold uppercase tracking-wider px-2.5 py-1.5 text-[#1c1c19] focus:outline-none focus:border-[#0f4369] w-full cursor-pointer"
           >
             <option value="FOLDER">FOLDER</option>
             <option value="DOC">DOC</option>
@@ -103,16 +103,16 @@ Devuelve ÚNICAMENTE un objeto JSON con esta estructura exacta:
         </td>
 
         {/* Storage Mode Column */}
-        <td className="py-4 px-4 w-32">
+        <td className="py-3 px-4 w-32">
           <select
             value={node.storage_mode || 'INHERIT'}
             onChange={(e) => handleChange('storage_mode', e.target.value)}
             disabled={!isAdmin}
-            className={`text-[10px] font-black uppercase tracking-widest px-2 py-1 focus:outline-none w-full cursor-pointer border ${
+            className={`text-[10.5px] font-semibold uppercase tracking-wider px-2.5 py-1.5 rounded-lg focus:outline-none w-full cursor-pointer border ${
                 node.storage_mode === 'CLOUD' ? 'bg-blue-50 border-blue-200 text-blue-700' : 
-                node.storage_mode === 'LOCAL' ? 'bg-amber-50 border-amber-200 text-amber-700' :
-                node.storage_mode === 'BOTH' ? 'bg-green-50 border-green-200 text-green-700' :
-                'bg-[#f6f3ee] border-[#1c1c19]/20 text-gray-500'
+                node.storage_mode === 'LOCAL' ? 'bg-amber-50 border-amber-200 text-amber-800' :
+                node.storage_mode === 'BOTH' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' :
+                'bg-[#f6f3ee] border-[#1c1c19]/12 text-[#72777f]'
             }`}
           >
             <option value="INHERIT">HEREDADO</option>
@@ -123,63 +123,63 @@ Devuelve ÚNICAMENTE un objeto JSON con esta estructura exacta:
         </td>
 
         {/* Responsibility / Roles */}
-        <td className="py-4 px-4 w-64">
-          <div className="flex items-center gap-2 bg-[#f6f3ee]/50 p-1 px-2 border border-[#1c1c19]/10 rounded-sm">
-            <User size={12} className="text-[#0f4369] opacity-50 shrink-0" />
+        <td className="py-3 px-4 w-64">
+          <div className="flex items-center gap-2 bg-[#f6f3ee]/60 py-1.5 px-2.5 border border-[#1c1c19]/12 rounded-lg">
+            <User size={12} className="text-[#0f4369] opacity-60 shrink-0" />
             <input 
               value={node.roles || ''}
               onChange={(e) => handleChange('roles', e.target.value)}
               disabled={!isAdmin}
-              className="bg-transparent text-[10px] font-mono tracking-tighter w-full focus:outline-none"
+              className="bg-transparent text-[11px] font-mono text-[#1c1c19] w-full focus:outline-none"
               placeholder="Ej: BIM Coordinator"
             />
           </div>
         </td>
 
         {/* URL / Link */}
-        <td className="py-4 px-4 w-64">
-          <div className="flex items-center gap-2 bg-[#f6f3ee]/50 p-1 px-2 border border-[#1c1c19]/10 rounded-sm">
-            <Link2 size={12} className="text-[#0f4369] opacity-50 shrink-0" />
+        <td className="py-3 px-4 w-64">
+          <div className="flex items-center gap-2 bg-[#f6f3ee]/60 py-1.5 px-2.5 border border-[#1c1c19]/12 rounded-lg">
+            <Link2 size={12} className="text-[#0f4369] opacity-60 shrink-0" />
             <input 
               value={node.url || ''}
               onChange={(e) => handleChange('url', e.target.value)}
               disabled={!isAdmin}
-              className="bg-transparent text-[10px] font-mono tracking-tighter w-full focus:outline-none"
+              className="bg-transparent text-[11px] font-mono text-[#1c1c19] w-full focus:outline-none"
               placeholder="https://drive.google.com/..."
             />
           </div>
         </td>
 
         {/* Definition / Description Brief */}
-        <td className="py-4 px-4 flex-1 min-w-[300px]">
+        <td className="py-3 px-4 flex-1 min-w-[300px]">
           <div className="flex items-center gap-2 group/desc">
-            <FileText size={12} className="text-gray-400 shrink-0" />
+            <FileText size={12} className="text-[#72777f] shrink-0" />
             <input 
               value={node.description || ''}
               onChange={(e) => handleChange('description', e.target.value)}
               disabled={!isAdmin}
-              className="bg-transparent border-b border-transparent group-hover/desc:border-gray-200 focus:border-[#0f4369] focus:outline-none text-[10px] w-full italic"
+              className="bg-transparent border-b border-transparent group-hover/desc:border-[#1c1c19]/15 focus:border-[#0f4369] focus:outline-none text-[11px] text-[#1c1c19]/85 w-full italic"
               placeholder="Definición técnica o metas..."
             />
           </div>
         </td>
 
         {/* AI ACTIONS */}
-        <td className="py-4 px-4 w-48">
+        <td className="py-3 px-4 w-48">
             <div className="flex items-center gap-2">
                 <button
                     onClick={handleCopyPrompt}
-                    className={`flex items-center gap-1.5 px-2 py-1 rounded-[2px] text-[8px] font-black uppercase tracking-widest transition-all border border-[#1c1c19]/10 shadow-[2px_2px_0_0_rgba(28,28,25,0.1)] ${isCopied ? 'bg-green-600 text-white' : 'bg-amber-400 text-[#1c1c19] hover:bg-amber-500'}`}
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[10.5px] font-semibold uppercase tracking-wider transition-all border shadow-sm ${isCopied ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100'}`}
                     title="Copiar AI Command"
                 >
-                    <Zap size={10} fill="currentColor" /> {isCopied ? 'COPIADO' : 'AI'}
+                    <Zap size={11} fill="currentColor" /> {isCopied ? 'COPIADO' : 'AI'}
                 </button>
                 <button
                     onClick={() => onSyncNode(node)}
-                    className="flex items-center gap-1.5 px-2 py-1 bg-[#1c1c19] text-white text-[8px] font-black uppercase tracking-widest rounded-[2px] border border-[#1c1c19]/20 shadow-[2px_2px_0_0_rgba(28,28,25,0.1)] hover:bg-[#0f4369] transition-all"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[#0f4369] text-white text-[10.5px] font-semibold uppercase tracking-wider rounded-lg shadow-sm hover:bg-[#0a2e49] transition-all"
                     title="Sincronizar con JSON de la IA"
                 >
-                    <RefreshCw size={10} className="text-amber-400" /> SYNC AI
+                    <RefreshCw size={11} className="text-amber-300" /> SYNC AI
                 </button>
             </div>
         </td>
@@ -210,33 +210,33 @@ export default function BimImplementationPlanner({ mapData, title, onUpdateNode,
   if (!mapData) return null;
 
   return (
-    <div className="bg-[#fcf9f4] border-2 border-[#1c1c19] h-full flex flex-col shadow-[12px_12px_0_0_rgba(28,28,25,1)] overflow-hidden">
+    <div className="bg-[#fcf9f4] border border-[#1c1c19]/12 rounded-2xl h-full flex flex-col shadow-md overflow-hidden">
       {/* Premium Header */}
-      <div className="bg-[#1c1c19] p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="bg-[#0f4369] p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <div className="flex items-center gap-3 mb-1">
-            <div className="bg-amber-400 p-1 rounded-sm">
+            <div className="bg-amber-400 p-1.5 rounded-lg">
               <ClipboardList size={18} className="text-[#1c1c19]" />
             </div>
-            <h3 className="text-[#e5e2dd] font-black text-lg uppercase tracking-[4px]">Planificador de Implementación</h3>
+            <h3 className="text-white font-bold text-lg uppercase tracking-wider">Planificador de Implementación</h3>
           </div>
-          <p className="font-mono text-[9px] text-white/40 uppercase tracking-widest pl-10">
-            Esquema Activo: <span className="text-amber-400/80">{title}</span> — ISO 19650 Compliance
+          <p className="font-mono text-[10.5px] text-white/75 uppercase tracking-wider pl-10">
+            Esquema Activo: <span className="text-amber-300">{title}</span> — ISO 19650 Compliance
           </p>
         </div>
 
-        <div className="flex items-center gap-4 w-full md:w-auto">
+        <div className="flex items-center gap-3 w-full md:w-auto">
           <div className="relative flex-1 md:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" size={14} />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" size={14} />
             <input 
               type="text"
               placeholder="FILTRAR COMPONENTES..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-white/10 border border-white/20 p-2 pl-10 text-[10px] font-mono text-white placeholder:text-white/20 focus:outline-none focus:border-amber-400 transition-all uppercase"
+              className="w-full bg-white/10 border border-white/20 rounded-lg py-2 pl-9 pr-3 text-[11px] font-mono text-white placeholder:text-white/45 focus:outline-none focus:border-amber-300 focus:bg-white/15 transition-all uppercase"
             />
           </div>
-          <div className="flex items-center gap-2 px-3 py-2 bg-amber-400/10 border border-amber-400/20 text-amber-400 text-[9px] font-black uppercase tracking-tighter rounded-sm">
+          <div className="flex items-center gap-1.5 px-3 py-2 bg-amber-400/15 border border-amber-300/30 text-amber-200 text-[10.5px] font-semibold uppercase tracking-wider rounded-lg">
             <AlertCircle size={12} />
             Auto-Sync On
           </div>
@@ -246,15 +246,15 @@ export default function BimImplementationPlanner({ mapData, title, onUpdateNode,
       {/* Spreadsheet Implementation */}
       <div className="flex-1 overflow-auto custom-scrollbar bg-white">
         <table className="w-full border-collapse">
-          <thead className="sticky top-0 z-20 bg-[#f6f3ee] border-b-2 border-[#1c1c19]">
+          <thead className="sticky top-0 z-20 bg-[#f6f3ee] border-b border-[#1c1c19]/12">
             <tr>
-              <th className="py-3 px-6 text-left font-mono text-[10px] font-black text-[#1c1c19] uppercase tracking-widest border-r border-[#1c1c19]/10">Componente / Nivel</th>
-              <th className="py-3 px-4 text-left font-mono text-[10px] font-black text-[#1c1c19] uppercase tracking-widest border-r border-[#1c1c19]/10">Tipo</th>
-              <th className="py-3 px-4 text-left font-mono text-[10px] font-black text-[#1c1c19] uppercase tracking-widest border-r border-[#1c1c19]/10">Ubicación</th>
-              <th className="py-3 px-4 text-left font-mono text-[10px] font-black text-[#1c1c19] uppercase tracking-widest border-r border-[#1c1c19]/10">Responsabilidad</th>
-              <th className="py-3 px-4 text-left font-mono text-[10px] font-black text-[#1c1c19] uppercase tracking-widest border-r border-[#1c1c19]/10">Ref. Documental</th>
-              <th className="py-3 px-4 text-left font-mono text-[10px] font-black text-[#1c1c19] uppercase tracking-widest border-r border-[#1c1c19]/10">Definición General</th>
-              <th className="py-3 px-4 text-left font-mono text-[10px] font-black text-[#1c1c19] uppercase tracking-widest">AI Sync</th>
+              <th className="py-3 px-6 text-left font-mono text-[10.5px] font-semibold text-[#1c1c19] uppercase tracking-wider border-r border-[#1c1c19]/10">Componente / Nivel</th>
+              <th className="py-3 px-4 text-left font-mono text-[10.5px] font-semibold text-[#1c1c19] uppercase tracking-wider border-r border-[#1c1c19]/10">Tipo</th>
+              <th className="py-3 px-4 text-left font-mono text-[10.5px] font-semibold text-[#1c1c19] uppercase tracking-wider border-r border-[#1c1c19]/10">Ubicación</th>
+              <th className="py-3 px-4 text-left font-mono text-[10.5px] font-semibold text-[#1c1c19] uppercase tracking-wider border-r border-[#1c1c19]/10">Responsabilidad</th>
+              <th className="py-3 px-4 text-left font-mono text-[10.5px] font-semibold text-[#1c1c19] uppercase tracking-wider border-r border-[#1c1c19]/10">Ref. Documental</th>
+              <th className="py-3 px-4 text-left font-mono text-[10.5px] font-semibold text-[#1c1c19] uppercase tracking-wider border-r border-[#1c1c19]/10">Definición General</th>
+              <th className="py-3 px-4 text-left font-mono text-[10.5px] font-semibold text-[#1c1c19] uppercase tracking-wider">AI Sync</th>
             </tr>
           </thead>
           <tbody>
@@ -270,15 +270,15 @@ export default function BimImplementationPlanner({ mapData, title, onUpdateNode,
       </div>
 
       {/* Footer Info */}
-      <div className="p-4 border-t border-[#1c1c19]/10 bg-white/50 text-[9px] font-mono text-gray-400 uppercase tracking-widest flex justify-between items-center shrink-0">
+      <div className="px-5 py-3 border-t border-[#1c1c19]/12 bg-[#f6f3ee]/60 text-[10.5px] font-mono text-[#72777f] uppercase tracking-wider flex justify-between items-center shrink-0">
         <div className="flex items-center gap-6">
-          <span className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-green-500 rounded-full" /> Database Connected</span>
-          <span className="flex items-center gap-2"><Save size={10} /> Latency: 45ms</span>
+          <span className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-emerald-500 rounded-full" /> Database Connected</span>
+          <span className="flex items-center gap-2"><Save size={11} /> Latency: 45ms</span>
         </div>
         <div className="flex items-center gap-2">
           <span>ARK DIGITAL TWIN ENGINE</span>
-          <ArrowRight size={10} />
-          <span className="text-[#1c1c19] font-black">Sync Protocol V2.1</span>
+          <ArrowRight size={11} />
+          <span className="text-[#1c1c19] font-semibold">Sync Protocol V2.1</span>
         </div>
       </div>
     </div>

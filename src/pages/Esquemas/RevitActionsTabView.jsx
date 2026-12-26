@@ -2,7 +2,6 @@ import React, { useState, useMemo } from 'react';
 import {
   Cpu,
   Layers,
-  Wrench,
   Plus,
   Trash2,
   Copy,
@@ -207,7 +206,7 @@ const RevitActionsTabView = ({
   // Group actions according to groupMode
   const groupedActions = useMemo(() => {
     if (groupMode === 'sequence') {
-      return [{ groupTitle: 'SECUENCIA GLOBAL DE EJECUCIÓN EN REVIT', items: filteredActions }];
+      return [{ groupTitle: 'Secuencia global de ejecución en Revit', items: filteredActions }];
     }
     const map = new Map();
     filteredActions.forEach((act) => {
@@ -312,23 +311,23 @@ const RevitActionsTabView = ({
 
   return (
     <div className="w-full h-full pt-20 pb-10 px-6 overflow-y-auto bg-[#fcf9f4] text-[#1c1c19]">
-      <div className="max-w-7xl mx-auto space-y-6">
+      <div className="max-w-7xl mx-auto space-y-5">
         {/* TOP BANNER & KPI HEADER */}
-        <div className="bg-[#1c1c19] text-white border-[3px] border-[#1c1c19] shadow-[8px_8px_0_0_rgba(15,67,105,1)] p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 bg-yellow-400 text-[#1c1c19] font-mono text-[9px] font-black uppercase tracking-widest">
-                CAPA DE AUTOMATIZACIÓN REVIT API
+        <div className="bg-[#1c1c19] text-white rounded-2xl shadow-md p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6 border border-[#1c1c19]/12">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-md bg-amber-400 text-[#1c1c19] text-[11px] font-semibold">
+                Automatización Revit API
               </span>
-              <span className="font-mono text-[10px] text-cyan-300 font-bold uppercase tracking-widest">
-                {allActions.length} ACCIONES EN ESQUEMA ({allActions.filter((a) => a.enabled).length} ACTIVAS)
+              <span className="text-xs text-sky-300 font-medium">
+                {allActions.length} acciones ({allActions.filter((a) => a.enabled).length} activas)
               </span>
             </div>
-            <h1 className="text-2xl font-black uppercase tracking-tight">
-              Orquestador de Acciones y Procesos Revit — {schemaTitle || mapData?.name}
+            <h1 className="text-xl md:text-2xl font-bold tracking-tight">
+              Orquestador de Acciones Revit — {schemaTitle || mapData?.name}
             </h1>
-            <p className="text-xs text-white/70 max-w-3xl leading-relaxed">
-              Organiza las ramas de tu esquema como secuencias ejecutables basadas en las categorías y herramientas de Revit. Todo cambio aquí se sincroniza en tiempo real con los nodos del mapa y genera el paquete JSON para el Receptor del Plugin de Revit.
+            <p className="text-xs text-white/75 max-w-3xl leading-relaxed">
+              Organiza las ramas de tu esquema como secuencias ejecutables basadas en categorías y herramientas de Revit. Todo cambio aquí se sincroniza con los nodos del mapa y genera el paquete JSON para el Plugin de Revit.
             </p>
           </div>
 
@@ -336,47 +335,47 @@ const RevitActionsTabView = ({
             <button
               type="button"
               onClick={handleCopyRevitPrompt}
-              className={`px-4 py-2.5 font-mono text-[10px] font-black uppercase tracking-wider border-2 border-white flex items-center gap-2 transition-all ${
+              className={`px-4 py-2 rounded-lg text-xs font-semibold border flex items-center gap-2 transition-colors ${
                 copiedPrompt
-                  ? 'bg-green-400 text-[#1c1c19]'
-                  : 'bg-[#0f4369] text-white hover:bg-white hover:text-[#1c1c19]'
+                  ? 'bg-emerald-400 text-[#1c1c19] border-emerald-300'
+                  : 'bg-[#0f4369] text-white border-white/20 hover:bg-white hover:text-[#1c1c19]'
               }`}
             >
-              {copiedPrompt ? <Check size={14} /> : <Wand2 size={14} className="text-yellow-400" />}
-              {copiedPrompt ? '¡PROMPT IA COPIADO!' : 'COPIAR PROMPT IA REVIT'}
+              {copiedPrompt ? <Check size={14} /> : <Wand2 size={14} className="text-amber-300" />}
+              {copiedPrompt ? 'Prompt IA copiado' : 'Copiar prompt IA'}
             </button>
 
             <button
               type="button"
               onClick={onOpenUniversalJsonModal}
-              className="px-4 py-2.5 bg-white text-[#1c1c19] hover:bg-yellow-400 font-mono text-[10px] font-black uppercase tracking-wider border-2 border-white flex items-center gap-2 transition-all"
+              className="px-4 py-2 bg-white text-[#1c1c19] hover:bg-amber-300 rounded-lg text-xs font-semibold flex items-center gap-2 transition-colors"
             >
               <FileJson size={14} />
-              INYECTAR JSON DE ACCIONES
+              Inyectar JSON
             </button>
 
             <button
               type="button"
               onClick={handleCopyPluginJson}
-              className={`px-4 py-2.5 font-mono text-[10px] font-black uppercase tracking-wider border-2 border-yellow-400 flex items-center gap-2 transition-all shadow-[4px_4px_0_0_rgba(250,204,21,0.4)] ${
+              className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-colors shadow-sm ${
                 copiedPayload
-                  ? 'bg-green-500 text-white border-green-300'
-                  : 'bg-yellow-400 text-[#1c1c19] hover:bg-yellow-300'
+                  ? 'bg-emerald-500 text-white'
+                  : 'bg-amber-400 text-[#1c1c19] hover:bg-amber-300'
               }`}
             >
-              {copiedPayload ? <Check size={14} strokeWidth={3} /> : <Play size={14} />}
-              {copiedPayload ? '¡COLA COPIADA PARA EL PLUGIN!' : 'COPIAR COLA PARA PLUGIN REVIT'}
+              {copiedPayload ? <Check size={14} /> : <Play size={14} />}
+              {copiedPayload ? 'Cola copiada' : 'Copiar cola plugin'}
             </button>
           </div>
         </div>
 
         {/* QUICK PRESET PROCESSES BAR */}
-        <div className="bg-white border-2 border-[#1c1c19] p-4 shadow-[4px_4px_0_0_rgba(28,28,25,1)]">
+        <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-4 shadow-sm">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Sparkles size={16} className="text-[#0f4369]" />
-              <span className="font-mono text-[10px] font-black uppercase tracking-wider text-[#0f4369]">
-                Insertar Proceso Tipo de Revit en el Esquema (1 Clic):
+              <Sparkles size={15} className="text-[#0f4369]" />
+              <span className="text-xs font-semibold text-[#0f4369]">
+                Insertar proceso tipo en el esquema:
               </span>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -385,7 +384,7 @@ const RevitActionsTabView = ({
                   key={preset.id}
                   type="button"
                   onClick={() => onInjectPresetBranch && onInjectPresetBranch(preset)}
-                  className="px-3 py-1.5 bg-[#fcf9f4] hover:bg-[#0f4369] hover:text-white text-[#1c1c19] border-2 border-[#1c1c19] font-mono text-[9px] font-black uppercase transition-all shadow-[2px_2px_0_0_rgba(28,28,25,1)] hover:shadow-none"
+                  className="px-3 py-1.5 bg-[#f6f3ee] hover:bg-[#0f4369] hover:text-white text-[#1c1c19] border border-[#1c1c19]/12 rounded-lg text-[11px] font-semibold transition-colors"
                 >
                   + {preset.title}
                 </button>
@@ -393,9 +392,9 @@ const RevitActionsTabView = ({
               <button
                 type="button"
                 onClick={() => setShowNewActionForm(!showNewActionForm)}
-                className="px-3 py-1.5 bg-[#e62020] text-white hover:bg-[#1c1c19] border-2 border-[#1c1c19] font-mono text-[9px] font-black uppercase transition-all flex items-center gap-1 shadow-[2px_2px_0_0_rgba(28,28,25,1)]"
+                className="px-3 py-1.5 bg-[#0f4369] text-white hover:bg-[#0c3554] rounded-lg text-[11px] font-semibold transition-colors flex items-center gap-1 shadow-sm"
               >
-                <Plus size={12} strokeWidth={3} /> NUEVA ACCIÓN REVIT
+                <Plus size={13} /> Nueva acción
               </button>
             </div>
           </div>
@@ -404,16 +403,16 @@ const RevitActionsTabView = ({
           {showNewActionForm && (
             <form
               onSubmit={handleCreateNewAction}
-              className="mt-4 pt-4 border-t-2 border-[#1c1c19] grid grid-cols-1 md:grid-cols-4 gap-3 bg-[#f8fafc] p-4"
+              className="mt-4 pt-4 border-t border-[#1c1c19]/10 grid grid-cols-1 md:grid-cols-4 gap-3 bg-[#fcf9f4] rounded-xl p-4"
             >
               <div>
-                <label className="block font-mono text-[8px] font-black uppercase text-[#0f4369] mb-1">
-                  1. Rama / Proceso Destino
+                <label className="block text-[11px] font-semibold text-[#0f4369] mb-1">
+                  1. Rama / Proceso destino
                 </label>
                 <select
                   value={targetBranchId}
                   onChange={(e) => setTargetBranchId(e.target.value)}
-                  className="w-full px-2.5 py-2 text-xs font-mono font-bold bg-white border-2 border-[#1c1c19]"
+                  className="w-full px-3 py-2 text-xs font-medium bg-white border border-[#1c1c19]/12 rounded-lg focus:outline-none focus:border-[#0f4369]"
                 >
                   {availableBranches.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -424,13 +423,13 @@ const RevitActionsTabView = ({
               </div>
 
               <div>
-                <label className="block font-mono text-[8px] font-black uppercase text-[#0f4369] mb-1">
+                <label className="block text-[11px] font-semibold text-[#0f4369] mb-1">
                   2. Categoría de Revit
                 </label>
                 <select
                   value={newActionCategory}
                   onChange={(e) => setNewActionCategory(e.target.value)}
-                  className="w-full px-2.5 py-2 text-xs font-mono font-bold bg-white border-2 border-[#1c1c19]"
+                  className="w-full px-3 py-2 text-xs font-medium bg-white border border-[#1c1c19]/12 rounded-lg focus:outline-none focus:border-[#0f4369]"
                 >
                   {REVIT_CATEGORIES.map((cat) => (
                     <option key={cat.id} value={cat.id}>
@@ -441,13 +440,13 @@ const RevitActionsTabView = ({
               </div>
 
               <div>
-                <label className="block font-mono text-[8px] font-black uppercase text-[#0f4369] mb-1">
+                <label className="block text-[11px] font-semibold text-[#0f4369] mb-1">
                   3. Herramienta / Acción
                 </label>
                 <select
                   value={newActionTool}
                   onChange={(e) => setNewActionTool(e.target.value)}
-                  className="w-full px-2.5 py-2 text-xs font-mono font-bold bg-[#0f4369] text-white border-2 border-[#1c1c19]"
+                  className="w-full px-3 py-2 text-xs font-semibold bg-[#0f4369] text-white border border-[#0f4369] rounded-lg focus:outline-none"
                 >
                   {REVIT_TOOLS.map((t) => (
                     <option key={t.id} value={t.id}>
@@ -458,20 +457,20 @@ const RevitActionsTabView = ({
               </div>
 
               <div>
-                <label className="block font-mono text-[8px] font-black uppercase text-[#0f4369] mb-1">
-                  4. Nombre del Paso / Acción
+                <label className="block text-[11px] font-semibold text-[#0f4369] mb-1">
+                  4. Nombre del paso
                 </label>
                 <input
                   type="text"
                   value={newActionName}
                   onChange={(e) => setNewActionName(e.target.value)}
                   placeholder="Ej. Codificar Muros Nivel 1"
-                  className="w-full px-2.5 py-2 text-xs font-bold bg-white border-2 border-[#1c1c19]"
+                  className="w-full px-3 py-2 text-xs font-medium bg-white border border-[#1c1c19]/12 rounded-lg focus:outline-none focus:border-[#0f4369]"
                 />
               </div>
 
               <div>
-                <label className="block font-mono text-[8px] font-black uppercase text-[#72777f] mb-1">
+                <label className="block text-[11px] font-semibold text-[#72777f] mb-1">
                   Filtro: Tipo contiene
                 </label>
                 <input
@@ -479,12 +478,12 @@ const RevitActionsTabView = ({
                   value={newFilterType}
                   onChange={(e) => setNewFilterType(e.target.value)}
                   placeholder="Ej. 15cm / Ladrillo"
-                  className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-[#1c1c19]"
+                  className="w-full px-3 py-1.5 text-xs bg-white border border-[#1c1c19]/12 rounded-lg focus:outline-none focus:border-[#0f4369]"
                 />
               </div>
 
               <div>
-                <label className="block font-mono text-[8px] font-black uppercase text-[#72777f] mb-1">
+                <label className="block text-[11px] font-semibold text-[#72777f] mb-1">
                   Filtro: Nivel
                 </label>
                 <input
@@ -492,28 +491,28 @@ const RevitActionsTabView = ({
                   value={newFilterLevel}
                   onChange={(e) => setNewFilterLevel(e.target.value)}
                   placeholder="Ej. Nivel 1"
-                  className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-[#1c1c19]"
+                  className="w-full px-3 py-1.5 text-xs bg-white border border-[#1c1c19]/12 rounded-lg focus:outline-none focus:border-[#0f4369]"
                 />
               </div>
 
               <div>
-                <label className="block font-mono text-[8px] font-black uppercase text-[#72777f] mb-1">
-                  Parámetro Inicial (Clave = Valor)
+                <label className="block text-[11px] font-semibold text-[#72777f] mb-1">
+                  Parámetro inicial (Clave = Valor)
                 </label>
-                <div className="flex gap-1">
+                <div className="flex gap-1.5">
                   <input
                     type="text"
                     value={newParamKey}
                     onChange={(e) => setNewParamKey(e.target.value)}
                     placeholder="Comments"
-                    className="w-1/2 px-2 py-1.5 text-xs font-mono bg-white border border-[#1c1c19]"
+                    className="w-1/2 px-2.5 py-1.5 text-xs bg-white border border-[#1c1c19]/12 rounded-lg"
                   />
                   <input
                     type="text"
                     value={newParamVal}
                     onChange={(e) => setNewParamVal(e.target.value)}
                     placeholder="Valor..."
-                    className="w-1/2 px-2 py-1.5 text-xs font-mono bg-white border border-[#1c1c19]"
+                    className="w-1/2 px-2.5 py-1.5 text-xs bg-white border border-[#1c1c19]/12 rounded-lg"
                   />
                 </div>
               </div>
@@ -521,16 +520,16 @@ const RevitActionsTabView = ({
               <div className="flex items-end gap-2">
                 <button
                   type="submit"
-                  className="flex-1 py-2 bg-[#0f4369] text-white font-mono text-[10px] font-black uppercase border-2 border-[#1c1c19] hover:bg-[#1c1c19] transition-all"
+                  className="flex-1 py-2 bg-[#0f4369] hover:bg-[#0c3554] text-white rounded-lg text-xs font-semibold shadow-sm transition-colors"
                 >
-                  + AGREGAR AL ESQUEMA
+                  + Agregar
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowNewActionForm(false)}
-                  className="px-3 py-2 bg-white text-[#1c1c19] font-mono text-[10px] font-black uppercase border-2 border-[#1c1c19]"
+                  className="px-3 py-2 bg-white hover:bg-[#f6f3ee] text-[#1c1c19] border border-[#1c1c19]/15 rounded-lg text-xs font-semibold transition-colors"
                 >
-                  CERRAR
+                  Cerrar
                 </button>
               </div>
             </form>
@@ -538,53 +537,42 @@ const RevitActionsTabView = ({
         </div>
 
         {/* FILTER & GROUPING TOOLBAR */}
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-[#f6f3ee] border-2 border-[#1c1c19] p-3.5">
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-[9px] font-black uppercase text-[#72777f] mr-1">
-              ORGANIZAR POR:
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#f6f3ee] border border-[#1c1c19]/12 rounded-xl p-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-[#72777f] mr-1">
+              Organizar por:
             </span>
-            <button
-              type="button"
-              onClick={() => setGroupMode('branch')}
-              className={`px-3 py-1.5 font-mono text-[9px] font-black uppercase border border-[#1c1c19] flex items-center gap-1.5 ${
-                groupMode === 'branch'
-                  ? 'bg-[#0f4369] text-white'
-                  : 'bg-white text-[#1c1c19] hover:bg-gray-100'
-              }`}
-            >
-              <FolderTree size={12} /> Rama / Proceso
-            </button>
-            <button
-              type="button"
-              onClick={() => setGroupMode('category')}
-              className={`px-3 py-1.5 font-mono text-[9px] font-black uppercase border border-[#1c1c19] flex items-center gap-1.5 ${
-                groupMode === 'category'
-                  ? 'bg-[#0f4369] text-white'
-                  : 'bg-white text-[#1c1c19] hover:bg-gray-100'
-              }`}
-            >
-              <Layers size={12} /> Categoría Revit
-            </button>
-            <button
-              type="button"
-              onClick={() => setGroupMode('sequence')}
-              className={`px-3 py-1.5 font-mono text-[9px] font-black uppercase border border-[#1c1c19] flex items-center gap-1.5 ${
-                groupMode === 'sequence'
-                  ? 'bg-[#0f4369] text-white'
-                  : 'bg-white text-[#1c1c19] hover:bg-gray-100'
-              }`}
-            >
-              <ListOrdered size={12} /> Orden de Ejecución
-            </button>
+            {[
+              { id: 'branch', label: 'Rama / Proceso', icon: FolderTree },
+              { id: 'category', label: 'Categoría Revit', icon: Layers },
+              { id: 'sequence', label: 'Secuencia', icon: ListOrdered },
+            ].map((m) => {
+              const Icon = m.icon;
+              const active = groupMode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setGroupMode(m.id)}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold border flex items-center gap-1.5 transition-colors ${
+                    active
+                      ? 'bg-[#0f4369] text-white border-[#0f4369] shadow-sm'
+                      : 'bg-white text-[#1c1c19] border-[#1c1c19]/12 hover:border-[#0f4369]/40'
+                  }`}
+                >
+                  <Icon size={12} /> {m.label}
+                </button>
+              );
+            })}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
-              className="px-2.5 py-1.5 font-mono text-[9px] font-bold bg-white border border-[#1c1c19]"
+              className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white border border-[#1c1c19]/12 focus:outline-none focus:border-[#0f4369]"
             >
-              <option value="ALL">Todas las Categorías ({REVIT_CATEGORIES.length})</option>
+              <option value="ALL">Todas las categorías ({REVIT_CATEGORIES.length})</option>
               {REVIT_CATEGORIES.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.icon} {c.label}
@@ -595,9 +583,9 @@ const RevitActionsTabView = ({
             <select
               value={filterTool}
               onChange={(e) => setFilterTool(e.target.value)}
-              className="px-2.5 py-1.5 font-mono text-[9px] font-bold bg-white border border-[#1c1c19]"
+              className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white border border-[#1c1c19]/12 focus:outline-none focus:border-[#0f4369]"
             >
-              <option value="ALL">Todas las Herramientas ({REVIT_TOOLS.length})</option>
+              <option value="ALL">Todas las herramientas ({REVIT_TOOLS.length})</option>
               {REVIT_TOOLS.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.icon} {t.label}
@@ -608,50 +596,54 @@ const RevitActionsTabView = ({
             <button
               type="button"
               onClick={() => setShowJsonPanel(!showJsonPanel)}
-              className={`px-3 py-1.5 font-mono text-[9px] font-black uppercase border border-[#1c1c19] flex items-center gap-1.5 ${
-                showJsonPanel ? 'bg-[#1c1c19] text-white' : 'bg-white text-[#1c1c19]'
+              className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold border flex items-center gap-1.5 transition-colors ${
+                showJsonPanel
+                  ? 'bg-[#1c1c19] text-white border-[#1c1c19]'
+                  : 'bg-white text-[#1c1c19] border-[#1c1c19]/12 hover:bg-[#fcf9f4]'
               }`}
             >
-              <Code2 size={12} /> {showJsonPanel ? 'Ocultar JSON Receptor' : 'Ver JSON Receptor'}
+              <Code2 size={13} /> {showJsonPanel ? 'Ocultar JSON' : 'Ver JSON'}
             </button>
           </div>
         </div>
 
         {/* MAIN WORKSPACE GRID: ACTIONS LIST + LIVE PLUGIN JSON PREVIEW */}
-        <div className={`grid grid-cols-1 ${showJsonPanel ? 'lg:grid-cols-12' : ''} gap-6`}>
+        <div className={`grid grid-cols-1 ${showJsonPanel ? 'lg:grid-cols-12' : ''} gap-5`}>
           {/* LEFT / MAIN COLUMN: ORGANIZED ACTIONS */}
-          <div className={showJsonPanel ? 'lg:col-span-8 space-y-6' : 'space-y-6'}>
+          <div className={showJsonPanel ? 'lg:col-span-8 space-y-5' : 'space-y-5'}>
             {groupedActions.length === 0 ? (
-              <div className="bg-white border-2 border-dashed border-[#1c1c19]/40 p-12 text-center space-y-4">
-                <Cpu size={40} className="mx-auto text-[#0f4369]" />
-                <h3 className="text-lg font-black uppercase">
-                  No hay acciones de Revit en este filtro / esquema
+              <div className="bg-white border border-dashed border-[#1c1c19]/20 rounded-xl p-12 text-center space-y-3">
+                <div className="w-12 h-12 rounded-xl bg-[#0f4369]/8 text-[#0f4369] flex items-center justify-center mx-auto">
+                  <Cpu size={24} />
+                </div>
+                <h3 className="text-base font-bold text-[#1c1c19]">
+                  No hay acciones de Revit en este filtro
                 </h3>
                 <p className="text-xs text-[#72777f] max-w-md mx-auto">
-                  Puedes convertir cualquier nodo del mapa en una Acción de Revit haciendo clic en el icono de chip (⚡), usar los botones de Proceso Tipo arriba, o inyectar un JSON generado con IA.
+                  Convierte cualquier nodo del mapa en una Acción de Revit con el icono de chip, usa un proceso tipo arriba, o inyecta un JSON generado con IA.
                 </p>
               </div>
             ) : (
               groupedActions.map((group) => (
                 <div
                   key={group.groupTitle}
-                  className="bg-white border-2 border-[#1c1c19] shadow-[6px_6px_0_0_rgba(28,28,25,1)] overflow-hidden"
+                  className="bg-white border border-[#1c1c19]/12 rounded-xl shadow-sm overflow-hidden"
                 >
                   {/* Group Header */}
-                  <div className="bg-[#0f4369] text-white px-4 py-2.5 flex items-center justify-between border-b-2 border-[#1c1c19]">
-                    <div className="flex items-center gap-2">
-                      <FolderTree size={14} className="text-yellow-400" />
-                      <h3 className="font-mono text-xs font-black uppercase tracking-wider">
+                  <div className="bg-[#0f4369] text-white px-4 py-3 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <FolderTree size={15} className="text-amber-300 shrink-0" />
+                      <h3 className="text-xs font-semibold truncate">
                         {group.groupTitle}
                       </h3>
                     </div>
-                    <span className="px-2 py-0.5 bg-white/15 font-mono text-[9px] font-black uppercase">
-                      {group.items.length} ACCIÓN(ES)
+                    <span className="px-2 py-0.5 rounded-md bg-white/15 text-[11px] font-semibold shrink-0">
+                      {group.items.length} {group.items.length === 1 ? 'acción' : 'acciones'}
                     </span>
                   </div>
 
                   {/* Group Action Cards */}
-                  <div className="divide-y-2 divide-[#1c1c19]/15">
+                  <div className="divide-y divide-[#1c1c19]/10">
                     {group.items.map((item) => {
                       const catInfo =
                         REVIT_CATEGORIES.find((c) => c.id === item.category) || REVIT_CATEGORIES[0];
@@ -662,7 +654,7 @@ const RevitActionsTabView = ({
                         <div
                           key={item.nodeId}
                           className={`p-4 transition-colors ${
-                            item.enabled ? 'bg-white' : 'bg-gray-100 opacity-60'
+                            item.enabled ? 'bg-white' : 'bg-[#f6f3ee]/70 opacity-65'
                           }`}
                         >
                           {/* Top Row: Order, Toggle, Title, Category, Tool, Controls */}
@@ -673,10 +665,10 @@ const RevitActionsTabView = ({
                                 onClick={() =>
                                   handleUpdateAction(item, { enabled: !item.enabled })
                                 }
-                                className={`mt-0.5 p-1 border border-[#1c1c19] ${
+                                className={`mt-0.5 p-1 rounded-lg border transition-colors ${
                                   item.enabled
-                                    ? 'bg-green-500 text-white'
-                                    : 'bg-gray-200 text-gray-500'
+                                    ? 'bg-emerald-600 text-white border-emerald-600'
+                                    : 'bg-[#f6f3ee] text-[#72777f] border-[#1c1c19]/15'
                                 }`}
                                 title={
                                   item.enabled
@@ -688,25 +680,25 @@ const RevitActionsTabView = ({
                               </button>
 
                               <div>
-                                <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                                  <span className="px-1.5 py-0.5 bg-[#1c1c19] text-yellow-400 font-mono text-[9px] font-black">
-                                    PASO #{item.order}
+                                <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                                  <span className="px-2 py-0.5 rounded-md bg-[#1c1c19] text-amber-300 font-mono text-[11px] font-semibold">
+                                    Paso #{item.order}
                                   </span>
-                                  <span className="px-2 py-0.5 bg-[#e0f2fe] text-[#0f4369] border border-[#0f4369]/30 font-mono text-[9px] font-black uppercase">
+                                  <span className="px-2 py-0.5 rounded-md bg-sky-50 text-[#0f4369] border border-sky-200/70 text-[11px] font-semibold">
                                     {catInfo.icon} {catInfo.label}
                                   </span>
-                                  <span className="px-2 py-0.5 bg-[#0f4369] text-white font-mono text-[9px] font-black uppercase">
+                                  <span className="px-2 py-0.5 rounded-md bg-[#0f4369] text-white text-[11px] font-semibold">
                                     {toolInfo.icon} {toolInfo.label}
                                   </span>
-                                  <span className="font-mono text-[8px] text-[#72777f]">
-                                    Ruta: {item.fullPath}
+                                  <span className="text-[11px] text-[#72777f]">
+                                    {item.fullPath}
                                   </span>
                                 </div>
-                                <h4 className="text-sm font-black uppercase tracking-tight">
+                                <h4 className="text-sm font-semibold text-[#1c1c19]">
                                   {item.nodeName}
                                 </h4>
                                 {item.description && (
-                                  <p className="text-[11px] text-[#5a5d62] mt-0.5">
+                                  <p className="text-xs text-[#72777f] mt-0.5">
                                     {item.description}
                                   </p>
                                 )}
@@ -718,48 +710,48 @@ const RevitActionsTabView = ({
                               <button
                                 type="button"
                                 onClick={() => handleMoveOrder(item, -1)}
-                                className="p-1.5 bg-[#fcf9f4] hover:bg-[#1c1c19] hover:text-white border border-[#1c1c19]"
+                                className="p-1.5 bg-[#f6f3ee] hover:bg-[#1c1c19] hover:text-white border border-[#1c1c19]/12 rounded-lg transition-colors"
                                 title="Subir orden"
                               >
-                                <ArrowUp size={12} />
+                                <ArrowUp size={13} />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleMoveOrder(item, 1)}
-                                className="p-1.5 bg-[#fcf9f4] hover:bg-[#1c1c19] hover:text-white border border-[#1c1c19]"
+                                className="p-1.5 bg-[#f6f3ee] hover:bg-[#1c1c19] hover:text-white border border-[#1c1c19]/12 rounded-lg transition-colors"
                                 title="Bajar orden"
                               >
-                                <ArrowDown size={12} />
+                                <ArrowDown size={13} />
                               </button>
                               {onSwitchToCanvas && (
                                 <button
                                   type="button"
                                   onClick={() => onSwitchToCanvas(item.nodeId)}
-                                  className="px-2 py-1 bg-[#fcf9f4] hover:bg-[#0f4369] hover:text-white border border-[#1c1c19] font-mono text-[8px] font-black uppercase flex items-center gap-1"
+                                  className="px-2.5 py-1.5 bg-[#f6f3ee] hover:bg-[#0f4369] hover:text-white border border-[#1c1c19]/12 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors"
                                   title="Ver nodo en el Mapa Visual"
                                 >
-                                  <Eye size={11} /> Mapa
+                                  <Eye size={12} /> Mapa
                                 </button>
                               )}
                               {onDeleteNode && (
                                 <button
                                   type="button"
                                   onClick={() => onDeleteNode(item.nodeId)}
-                                  className="p-1.5 text-red-600 hover:bg-red-600 hover:text-white border border-red-200"
+                                  className="p-1.5 text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 rounded-lg transition-colors"
                                   title="Eliminar acción del esquema"
                                 >
-                                  <Trash2 size={12} />
+                                  <Trash2 size={13} />
                                 </button>
                               )}
                             </div>
                           </div>
 
                           {/* Inline Quick Editors: Category, Tool, Filters & Parameters */}
-                          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 bg-[#f8fafc] p-3 border border-[#1c1c19]/20">
+                          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 bg-[#fcf9f4] p-3.5 rounded-xl border border-[#1c1c19]/10">
                             {/* Category & Tool Selectors */}
                             <div className="md:col-span-4 space-y-2">
                               <div>
-                                <label className="block font-mono text-[7.5px] font-black uppercase text-[#72777f]">
+                                <label className="block text-[11px] font-semibold text-[#72777f] mb-1">
                                   Categoría Revit
                                 </label>
                                 <select
@@ -767,7 +759,7 @@ const RevitActionsTabView = ({
                                   onChange={(e) =>
                                     handleUpdateAction(item, { category: e.target.value })
                                   }
-                                  className="w-full px-2 py-1 text-[10px] font-mono font-bold bg-white border border-[#1c1c19]/40"
+                                  className="w-full px-2.5 py-1.5 text-xs font-medium bg-white border border-[#1c1c19]/12 rounded-lg focus:outline-none focus:border-[#0f4369]"
                                 >
                                   {REVIT_CATEGORIES.map((c) => (
                                     <option key={c.id} value={c.id}>
@@ -777,7 +769,7 @@ const RevitActionsTabView = ({
                                 </select>
                               </div>
                               <div>
-                                <label className="block font-mono text-[7.5px] font-black uppercase text-[#72777f]">
+                                <label className="block text-[11px] font-semibold text-[#72777f] mb-1">
                                   Herramienta Revit
                                 </label>
                                 <select
@@ -785,7 +777,7 @@ const RevitActionsTabView = ({
                                   onChange={(e) =>
                                     handleUpdateAction(item, { tool: e.target.value })
                                   }
-                                  className="w-full px-2 py-1 text-[10px] font-mono font-bold bg-white border border-[#1c1c19]/40"
+                                  className="w-full px-2.5 py-1.5 text-xs font-medium bg-white border border-[#1c1c19]/12 rounded-lg focus:outline-none focus:border-[#0f4369]"
                                 >
                                   {REVIT_TOOLS.map((t) => (
                                     <option key={t.id} value={t.id}>
@@ -798,10 +790,10 @@ const RevitActionsTabView = ({
 
                             {/* Filters */}
                             <div className="md:col-span-4 space-y-1.5">
-                              <span className="flex items-center gap-1 font-mono text-[8px] font-black uppercase text-[#0f4369]">
-                                <Filter size={9} /> Filtros de Selección
+                              <span className="flex items-center gap-1 text-[11px] font-semibold text-[#0f4369]">
+                                <Filter size={11} /> Filtros de selección
                               </span>
-                              <div className="grid grid-cols-2 gap-1">
+                              <div className="grid grid-cols-2 gap-1.5">
                                 <input
                                   type="text"
                                   value={item.filter?.type_name || ''}
@@ -811,7 +803,7 @@ const RevitActionsTabView = ({
                                     })
                                   }
                                   placeholder="Tipo..."
-                                  className="px-1.5 py-1 text-[9px] font-mono bg-white border border-[#1c1c19]/30"
+                                  className="px-2 py-1.5 text-[11px] bg-white border border-[#1c1c19]/12 rounded-lg focus:outline-none focus:border-[#0f4369]"
                                 />
                                 <input
                                   type="text"
@@ -822,7 +814,7 @@ const RevitActionsTabView = ({
                                     })
                                   }
                                   placeholder="Familia..."
-                                  className="px-1.5 py-1 text-[9px] font-mono bg-white border border-[#1c1c19]/30"
+                                  className="px-2 py-1.5 text-[11px] bg-white border border-[#1c1c19]/12 rounded-lg focus:outline-none focus:border-[#0f4369]"
                                 />
                                 <input
                                   type="text"
@@ -833,7 +825,7 @@ const RevitActionsTabView = ({
                                     })
                                   }
                                   placeholder="Nivel..."
-                                  className="px-1.5 py-1 text-[9px] font-mono bg-white border border-[#1c1c19]/30"
+                                  className="px-2 py-1.5 text-[11px] bg-white border border-[#1c1c19]/12 rounded-lg focus:outline-none focus:border-[#0f4369]"
                                 />
                                 <input
                                   type="text"
@@ -844,20 +836,20 @@ const RevitActionsTabView = ({
                                     })
                                   }
                                   placeholder="Texto/Plano..."
-                                  className="px-1.5 py-1 text-[9px] font-mono bg-white border border-[#1c1c19]/30"
+                                  className="px-2 py-1.5 text-[11px] bg-white border border-[#1c1c19]/12 rounded-lg focus:outline-none focus:border-[#0f4369]"
                                 />
                               </div>
                             </div>
 
                             {/* Parameters */}
                             <div className="md:col-span-4 space-y-1.5">
-                              <span className="flex items-center gap-1 font-mono text-[8px] font-black uppercase text-[#0f4369]">
-                                <Sliders size={9} /> Parámetros Objetivo
+                              <span className="flex items-center gap-1 text-[11px] font-semibold text-[#0f4369]">
+                                <Sliders size={11} /> Parámetros objetivo
                               </span>
-                              <div className="space-y-1 max-h-24 overflow-y-auto">
+                              <div className="space-y-1.5 max-h-24 overflow-y-auto">
                                 {Object.entries(item.parameters || {}).map(([pk, pv]) => (
-                                  <div key={pk} className="flex items-center gap-1">
-                                    <span className="px-1.5 py-0.5 bg-[#1c1c19] text-white font-mono text-[8px] font-bold truncate max-w-[90px]">
+                                  <div key={pk} className="flex items-center gap-1.5">
+                                    <span className="px-2 py-1 bg-[#1c1c19] text-white rounded-md font-mono text-[11px] font-medium truncate max-w-[100px]">
                                       {pk}
                                     </span>
                                     <input
@@ -871,7 +863,7 @@ const RevitActionsTabView = ({
                                           }
                                         })
                                       }
-                                      className="flex-1 px-1.5 py-0.5 text-[9px] font-mono bg-white border border-[#1c1c19]/30"
+                                      className="flex-1 px-2 py-1 text-[11px] bg-white border border-[#1c1c19]/12 rounded-md focus:outline-none focus:border-[#0f4369]"
                                     />
                                   </div>
                                 ))}
@@ -890,32 +882,32 @@ const RevitActionsTabView = ({
           {/* RIGHT COLUMN: LIVE REVIT PLUGIN PAYLOAD & RECEIVER INSTRUCTIONS */}
           {showJsonPanel && (
             <div className="lg:col-span-4 space-y-4">
-              <div className="bg-[#1c1c19] text-white border-[3px] border-[#1c1c19] shadow-[8px_8px_0_0_rgba(15,67,105,1)] p-5 sticky top-24">
-                <div className="flex items-center justify-between mb-3">
+              <div className="bg-[#1c1c19] text-white rounded-2xl shadow-md border border-[#1c1c19]/12 p-5 sticky top-24">
+                <div className="flex items-center justify-between gap-2 mb-3">
                   <div>
-                    <span className="font-mono text-[8px] font-black uppercase text-yellow-400 tracking-widest">
-                      SALIDA PARA REVIEW PLUGIN (.RVT)
+                    <span className="text-[11px] font-semibold text-amber-300">
+                      Salida Review Plugin (.RVT)
                     </span>
-                    <h3 className="text-sm font-black uppercase tracking-tight">
-                      JSON de Cola de Acciones Revit
+                    <h3 className="text-sm font-bold tracking-tight">
+                      JSON de cola de acciones
                     </h3>
                   </div>
                   <button
                     type="button"
                     onClick={handleCopyPluginJson}
-                    className="px-3 py-1.5 bg-yellow-400 text-[#1c1c19] hover:bg-white font-mono text-[9px] font-black uppercase flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-lg bg-amber-400 text-[#1c1c19] hover:bg-white text-[11px] font-semibold flex items-center gap-1 transition-colors shrink-0"
                   >
                     {copiedPayload ? <Check size={12} /> : <Copy size={12} />}
-                    {copiedPayload ? 'Copiado' : 'Copiar JSON'}
+                    {copiedPayload ? 'Copiado' : 'Copiar'}
                   </button>
                 </div>
 
-                <p className="text-[10px] text-white/70 mb-3 leading-relaxed">
-                  Pega este JSON directamente en la pestaña{' '}
-                  <strong className="text-yellow-400">⚡ Esquemas & Acciones IA</strong> dentro del Plugin de Revit (o cárgalo desde la nube en el plugin) para simular y ejecutar toda la secuencia en tu modelo activo.
+                <p className="text-xs text-white/75 mb-3 leading-relaxed">
+                  Pega este JSON en la pestaña{' '}
+                  <strong className="text-amber-300">Esquemas &amp; Acciones IA</strong> dentro del Plugin de Revit para simular y ejecutar toda la secuencia en tu modelo activo.
                 </p>
 
-                <pre className="w-full h-[420px] overflow-y-auto p-3 bg-black/70 text-green-300 font-mono text-[9.5px] border border-white/15 leading-relaxed">
+                <pre className="w-full h-[420px] overflow-y-auto p-3.5 bg-black/60 text-emerald-300 font-mono text-[11px] rounded-xl border border-white/10 leading-relaxed">
                   {JSON.stringify(compiledPayload, null, 2)}
                 </pre>
               </div>

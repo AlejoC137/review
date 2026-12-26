@@ -32,8 +32,8 @@ export default function PreBEPEsquemaDetails({ plan }) {
 
   if (loading) {
     return (
-      <div className="p-4 bg-gray-50 border border-dashed border-gray-300 text-[10px] text-gray-500 font-mono flex items-center gap-2">
-        <div className="w-3 h-3 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
+      <div className="p-4 bg-[#fcf9f4] border border-dashed border-[#1c1c19]/20 rounded-xl text-[11px] text-[#72777f] font-mono flex items-center gap-2">
+        <div className="w-3.5 h-3.5 border border-[#0f4369] border-t-transparent rounded-full animate-spin"></div>
         Cargando detalles del esquema...
       </div>
     );
@@ -52,7 +52,7 @@ export default function PreBEPEsquemaDetails({ plan }) {
 
   if (combinedData.length === 0) {
     return (
-      <div className="p-4 bg-[#fcf9f4] border border-gray-300 text-[10px] uppercase text-gray-500 italic">
+      <div className="p-4 bg-[#fcf9f4] border border-[#1c1c19]/12 rounded-xl text-[11px] uppercase text-[#72777f] italic">
         Este esquema no tiene nodos o tareas configuradas.
       </div>
     );
@@ -60,18 +60,18 @@ export default function PreBEPEsquemaDetails({ plan }) {
 
   return (
     <div className="mt-4">
-      <div className="overflow-x-auto border border-[#1c1c19] shadow-[2px_2px_0_0_rgba(28,28,25,1)] bg-white max-w-full">
-        <table className="w-full text-[10px] border-collapse font-sans">
+      <div className="overflow-x-auto border border-[#1c1c19]/12 rounded-xl shadow-sm bg-white max-w-full">
+        <table className="w-full text-[11px] border-collapse font-sans">
           <thead>
-            <tr className="bg-[#1c1c19] text-white border-b-2 border-[#1c1c19]">
-              <th className="p-2.5 text-left font-mono font-bold uppercase tracking-wider border-r border-gray-700">Nodo / Tarea</th>
-              <th className="p-2.5 text-left font-mono font-bold uppercase tracking-wider border-r border-gray-700">Tipo</th>
-              <th className="p-2.5 text-left font-mono font-bold uppercase tracking-wider border-r border-gray-700">Roles Asignados</th>
-              <th className="p-2.5 text-left font-mono font-bold uppercase tracking-wider border-r border-gray-700">Estado</th>
-              <th className="p-2.5 text-left font-mono font-bold uppercase tracking-wider">Enlaces / Fecha</th>
+            <tr className="bg-[#f6f3ee] text-[#1c1c19] border-b border-[#1c1c19]/12">
+              <th className="px-3 py-2.5 text-left font-mono text-[10.5px] font-semibold uppercase tracking-wider border-r border-[#1c1c19]/10">Nodo / Tarea</th>
+              <th className="px-3 py-2.5 text-left font-mono text-[10.5px] font-semibold uppercase tracking-wider border-r border-[#1c1c19]/10">Tipo</th>
+              <th className="px-3 py-2.5 text-left font-mono text-[10.5px] font-semibold uppercase tracking-wider border-r border-[#1c1c19]/10">Roles Asignados</th>
+              <th className="px-3 py-2.5 text-left font-mono text-[10.5px] font-semibold uppercase tracking-wider border-r border-[#1c1c19]/10">Estado</th>
+              <th className="px-3 py-2.5 text-left font-mono text-[10.5px] font-semibold uppercase tracking-wider">Enlaces / Fecha</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-[#1c1c19]/10">
             {combinedData.map((node, idx) => {
               const details = node.plan_details;
               const roles = details.roles || [];
@@ -79,51 +79,51 @@ export default function PreBEPEsquemaDetails({ plan }) {
               const isOptional = details.isOptional;
 
               return (
-                <tr key={node.id || idx} className="border-b border-gray-200 hover:bg-[#fcf9f4] transition-colors">
-                  <td className="p-2.5 border-r border-gray-200 align-top max-w-[200px]">
+                <tr key={node.id || idx} className="hover:bg-[#fcf9f4] transition-colors">
+                  <td className="px-3 py-2.5 border-r border-[#1c1c19]/10 align-top max-w-[220px]">
                     <div className="flex items-start gap-2">
-                      <Network size={12} className="text-[#0f4369] mt-0.5 shrink-0" />
+                      <Network size={13} className="text-[#0f4369] mt-0.5 shrink-0" />
                       <div>
-                        <span className="font-bold text-[#1c1c19] uppercase break-words">{node.name || node.label || 'Nodo Sin Nombre'}</span>
-                        {isOptional && <span className="ml-1 text-[8px] bg-gray-200 text-gray-600 px-1 py-0.5 rounded">OPCIONAL</span>}
+                        <span className="font-semibold text-[#1c1c19] uppercase break-words">{node.name || node.label || 'Nodo Sin Nombre'}</span>
+                        {isOptional && <span className="ml-1.5 text-[10.5px] bg-[#f6f3ee] text-[#72777f] border border-[#1c1c19]/12 px-1.5 py-0.5 rounded-md">OPCIONAL</span>}
                       </div>
                     </div>
                   </td>
-                  <td className="p-2.5 border-r border-gray-200 align-top uppercase text-gray-600 font-mono">
+                  <td className="px-3 py-2.5 border-r border-[#1c1c19]/10 align-top uppercase text-[#72777f] font-mono">
                     {node.type || 'Standard'}
                   </td>
-                  <td className="p-2.5 border-r border-gray-200 align-top">
+                  <td className="px-3 py-2.5 border-r border-[#1c1c19]/10 align-top">
                     {roles.length > 0 ? (
                       <div className="flex flex-wrap gap-1">
                         {roles.map((r, i) => (
-                          <span key={i} className="text-[8px] bg-[#0f4369]/10 text-[#0f4369] px-1.5 py-0.5 rounded font-bold uppercase border border-[#0f4369]/20">
+                          <span key={i} className="text-[10.5px] bg-[#0f4369]/8 text-[#0f4369] px-1.5 py-0.5 rounded-md font-semibold uppercase border border-[#0f4369]/20">
                             {r}
                           </span>
                         ))}
                       </div>
                     ) : (
-                      <span className="text-[9px] text-gray-400 italic">No asignado</span>
+                      <span className="text-[10.5px] text-[#72777f]/70 italic">No asignado</span>
                     )}
                   </td>
-                  <td className="p-2.5 border-r border-gray-200 align-top">
-                    <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${status.toLowerCase() === 'completado' || status.toLowerCase() === 'done' ? 'bg-green-100 text-green-800 border border-green-300' : 'bg-amber-100 text-amber-800 border border-amber-300'}`}>
+                  <td className="px-3 py-2.5 border-r border-[#1c1c19]/10 align-top">
+                    <span className={`text-[10.5px] font-semibold uppercase px-2 py-0.5 rounded-md inline-block ${status.toLowerCase() === 'completado' || status.toLowerCase() === 'done' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}>
                       {status}
                     </span>
                   </td>
-                  <td className="p-2.5 align-top">
+                  <td className="px-3 py-2.5 align-top">
                     <div className="flex flex-col gap-1.5">
                       {details.url && (
-                        <a href={details.url} target="_blank" rel="noopener noreferrer" className="text-[9px] text-blue-600 hover:underline flex items-center gap-1 break-all">
-                          <LinkIcon size={10} /> Enlace adjunto
+                        <a href={details.url} target="_blank" rel="noopener noreferrer" className="text-[10.5px] text-[#0f4369] hover:underline flex items-center gap-1 break-all">
+                          <LinkIcon size={11} /> Enlace adjunto
                         </a>
                       )}
                       {(details.startDate || details.endDate) && (
-                        <div className="text-[9px] text-gray-600 flex items-center gap-1 font-mono">
-                          <Calendar size={10} /> {details.startDate || '-'} al {details.endDate || '-'}
+                        <div className="text-[10.5px] text-[#72777f] flex items-center gap-1 font-mono">
+                          <Calendar size={11} /> {details.startDate || '-'} al {details.endDate || '-'}
                         </div>
                       )}
                       {!details.url && !details.startDate && !details.endDate && (
-                        <span className="text-[9px] text-gray-400 italic">-</span>
+                        <span className="text-[10.5px] text-[#72777f]/70 italic">-</span>
                       )}
                     </div>
                   </td>

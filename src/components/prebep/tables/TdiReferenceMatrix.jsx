@@ -9,30 +9,32 @@ export const TdiReferenceMatrix = () => {
   ];
 
   return (
-    <div className="border border-[#1c1c19] overflow-hidden my-3 w-full text-left">
-      <div className="bg-[#0f4369] text-white text-[9px] font-black uppercase tracking-wider px-3 py-1">
+    <div className="bg-white border border-[#1c1c19]/12 rounded-xl overflow-hidden shadow-sm my-3 w-full text-left">
+      <div className="bg-[#0f4369] text-white text-[10.5px] font-semibold uppercase tracking-wider px-3 py-2">
         DEFINICIÓN DE NIVELES TDI (TAMAÑO DE DETALLE DE INFORMACIÓN)
       </div>
-      <table className="w-full text-left border-collapse">
-        <thead>
-          <tr className="bg-[#e5e0d8] text-[#1c1c19] border-b border-[#1c1c19]">
-            <th className="p-1.5 border-r border-[#1c1c19] text-[8px] font-black uppercase w-16">NIVEL TDI</th>
-            <th className="p-1.5 border-r border-[#1c1c19] text-[8px] font-black uppercase w-20">DENOMINACIÓN</th>
-            <th className="p-1.5 border-r border-[#1c1c19] text-[8px] font-black uppercase w-24">GEOMETRÍA TÍPICA</th>
-            <th className="p-1.5 text-[8px] font-black uppercase">REQUISITOS DE INFORMACIÓN NO GEOMÉTRICA (DATOS)</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-gray-300">
-          {tdiDefinitions.map((item, idx) => (
-            <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-[#fcf9f4]'}>
-              <td className="p-1.5 border-r border-gray-300 text-[8px] font-black text-[#0f4369] font-mono">{item.tdi}</td>
-              <td className="p-1.5 border-r border-gray-300 text-[8px] font-bold text-gray-700">{item.nivel}</td>
-              <td className="p-1.5 border-r border-gray-300 text-[8px] font-mono text-gray-600">{item.geom}</td>
-              <td className="p-1.5 text-[8px] text-gray-700">{item.desc}</td>
+      <div className="w-full overflow-x-auto">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="bg-[#f6f3ee] text-[#1c1c19] border-b border-[#1c1c19]/12">
+              <th className="px-2.5 py-2 border-r border-[#1c1c19]/10 text-[10.5px] font-semibold uppercase tracking-wider w-20">NIVEL TDI</th>
+              <th className="px-2.5 py-2 border-r border-[#1c1c19]/10 text-[10.5px] font-semibold uppercase tracking-wider w-24">DENOMINACIÓN</th>
+              <th className="px-2.5 py-2 border-r border-[#1c1c19]/10 text-[10.5px] font-semibold uppercase tracking-wider w-28">GEOMETRÍA TÍPICA</th>
+              <th className="px-2.5 py-2 text-[10.5px] font-semibold uppercase tracking-wider">REQUISITOS DE INFORMACIÓN NO GEOMÉTRICA (DATOS)</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-[#1c1c19]/10">
+            {tdiDefinitions.map((item, idx) => (
+              <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-[#fcf9f4]/70'}>
+                <td className="px-2.5 py-2 border-r border-[#1c1c19]/10 text-[10.5px] font-bold text-[#0f4369] font-mono">{item.tdi}</td>
+                <td className="px-2.5 py-2 border-r border-[#1c1c19]/10 text-[10.5px] font-semibold text-[#1c1c19]">{item.nivel}</td>
+                <td className="px-2.5 py-2 border-r border-[#1c1c19]/10 text-[10.5px] font-mono text-[#72777f]">{item.geom}</td>
+                <td className="px-2.5 py-2 text-[10.5px] text-[#1c1c19]/85 leading-relaxed">{item.desc}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 };

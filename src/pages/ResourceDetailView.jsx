@@ -3,16 +3,14 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useResources } from '../hooks/useResources';
 import { useAuth } from '../context/AuthContext';
 import { useMediaServer } from '../context/MediaServerContext';
-import ResourcePlaceholder from '../components/ui/ResourcePlaceholder';
-import { 
-  ArrowLeft, ExternalLink, Box, Database, Eye, X, 
-  BookOpen, FileText, Download, Printer, Edit3, 
-  ChevronDown, ChevronUp, Clock, Info, Compass, HelpCircle,
-  ChevronLeft, ChevronRight
+import {
+  ArrowLeft, ExternalLink, Box, Database, Eye,
+  BookOpen, FileText, Download, Printer, Edit3,
+  ChevronDown, Clock, Info, Compass, HelpCircle,
+  ChevronLeft, ChevronRight, Lock
 } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import ContentBlockEditor from '../components/modules/ContentBlockEditor';
-import { Lock } from 'lucide-react';
 
 // --- SUB-COMPONENT: INLINE SUB-DOCUMENT VIEWER ---
 function InlineSubdocViewer({ resource }) {
@@ -50,27 +48,27 @@ function InlineSubdocViewer({ resource }) {
     }
     load();
     return () => { isMounted = false; };
-  }, [resource, fetchResourceBlocks]);
+  }, [resource, fetchResourceBlocks, isDemo]);
 
   if (loading) {
     return (
-      <div className="p-12 text-center bg-[#fcf9f4] border-t-2 border-[#1c1c19] flex items-center justify-center gap-3">
-        <div className="animate-spin rounded-full h-5 w-5 border-2 border-[#0f4369] border-t-transparent"></div>
-        <span className="text-[10px] font-black uppercase tracking-widest text-[#72777f]">Cargando Documento Inline...</span>
+      <div className="p-8 text-center bg-[#fcf9f4] border-t border-[#1c1c19]/10 flex items-center justify-center gap-3">
+        <div className="animate-spin rounded-full h-4 w-4 border border-[#0f4369] border-t-transparent"></div>
+        <span className="text-xs font-medium text-[#72777f]">Cargando documento...</span>
       </div>
     );
   }
 
   if (blocks.length === 0) {
     return (
-      <div className="p-8 text-center text-[10px] italic text-[#72777f] uppercase bg-[#fcf9f4] border-t-2 border-[#1c1c19]">
+      <div className="p-6 text-center text-xs text-[#72777f] bg-[#fcf9f4] border-t border-[#1c1c19]/10">
         Este documento no contiene información estructurada aún.
       </div>
     );
   }
 
   return (
-    <div className="bg-[#fcf9f4] px-6 py-8 border-t-2 border-[#1c1c19] animate-in fade-in duration-300 relative">
+    <div className="bg-[#fcf9f4] px-6 py-6 border-t border-[#1c1c19]/10 animate-in fade-in duration-300 relative">
       <ContentBlockEditor
         blocks={blocks}
         onChange={() => {}}
@@ -81,11 +79,18 @@ function InlineSubdocViewer({ resource }) {
       {isDemo && (
         <div className="mt-8 relative">
           <div className="absolute bottom-full left-0 w-full h-24 bg-gradient-to-t from-[#fcf9f4] to-transparent pointer-events-none"></div>
-          <div className="bg-[#1c1c19] text-white p-6 border-2 border-[#0f4369] text-center shadow-[4px_4px_0_0_rgba(15,67,105,0.5)]">
-            <Lock className="w-8 h-8 text-[#0f4369] mx-auto mb-3" />
-            <h4 className="font-display font-black uppercase text-sm tracking-widest mb-2">Modo Demo Activo</h4>
-            <p className="text-xs opacity-80 mb-4 max-w-sm mx-auto">Adquiere una licencia de plataforma para desbloquear el 100% del contenido técnico, manuales y plantillas.</p>
-            <a href="mailto:contacto@arca.com" className="inline-block bg-[#0f4369] text-white font-bold px-6 py-2 text-[10px] tracking-widest uppercase hover:bg-white hover:text-[#1c1c19] transition-all">Solicitar Acceso Total</a>
+          <div className="bg-[#1c1c19] text-white p-6 rounded-xl border border-[#0f4369]/40 text-center shadow-md">
+            <Lock className="w-7 h-7 text-sky-400 mx-auto mb-3" />
+            <h4 className="font-semibold text-sm mb-1.5">Modo Demo activo</h4>
+            <p className="text-xs text-white/75 mb-4 max-w-sm mx-auto leading-relaxed">
+              Adquiere una licencia de plataforma para desbloquear el 100% del contenido técnico, manuales y plantillas.
+            </p>
+            <a
+              href="mailto:contacto@arca.com"
+              className="inline-block bg-[#0f4369] text-white font-medium px-5 py-2 rounded-lg text-xs hover:bg-white hover:text-[#1c1c19] transition-colors"
+            >
+              Solicitar acceso total
+            </a>
           </div>
         </div>
       )}
@@ -105,7 +110,7 @@ function estimateReadingTime(blocks, manualText) {
   } else if (manualText) {
     wordCount = manualText.split(/\s+/).length;
   }
-  
+
   const minutes = Math.ceil(wordCount / 200);
   return minutes > 0 ? `${minutes} min` : 'Lectura rápida';
 }
@@ -126,8 +131,7 @@ export default function ResourceDetailView() {
   const [blocks, setBlocks] = useState([]);
   const [associatedEsquemas, setAssociatedEsquemas] = useState([]);
   const [showSidebar, setShowSidebar] = useState(true);
-  
-  // Hierarchy state
+
   const [subdocs, setSubdocs] = useState({ manuals: [], templates: [], requirements: [] });
   const [parentProtocol, setParentProtocol] = useState(null);
   const [siblingDocs, setSiblingDocs] = useState([]);
@@ -139,14 +143,12 @@ export default function ResourceDetailView() {
       setLoading(true);
       const data = await fetchResourceById(resourceId);
       if (data) {
-        // Security check
         if (!isAdmin && data.published === false) {
           navigate('/resources');
           return;
         }
         setResource(data);
 
-        // Fetch blocks
         const blockData = await fetchResourceBlocks(resourceId);
         let activeBlocks = [];
         if (blockData && blockData.length > 0) {
@@ -166,24 +168,19 @@ export default function ResourceDetailView() {
         }
 
         setBlocks(activeBlocks);
-
-        // Fetch Associated Esquemas
         fetchAssociatedEsquemas(data.id);
 
-        // Fetch Hierarchy (Parent/Children/Siblings)
         if (data.category === 'Protocolo') {
-          // Clear subdocument parent states
           setParentProtocol(null);
           setSiblingDocs([]);
-          
-          // Query child documents
+
           const { data: children, error: childErr } = await supabase
             .from('resources')
             .select('*')
             .eq('image_url', data.id)
             .order('sort_order', { ascending: true })
             .order('title', { ascending: true });
-          
+
           if (!childErr && children) {
             setSubdocs({
               manuals: children.filter(c => c.category === 'Manual'),
@@ -192,38 +189,33 @@ export default function ResourceDetailView() {
             });
           }
         } else if (['Manual', 'Plantilla', 'Requisito', 'manual', 'plantilla', 'requisito'].includes(data.category?.toLowerCase()) && data.image_url) {
-          // Clear protocol child states
           setSubdocs({ manuals: [], templates: [], requirements: [] });
-          
-          // Fetch parent protocol
+
           const { data: parentData, error: parentErr } = await supabase
             .from('resources')
             .select('*')
             .eq('id', data.image_url)
             .single();
-          
+
           if (!parentErr && parentData) {
             setParentProtocol(parentData);
           }
 
-          // Fetch siblings
           const { data: siblings, error: sibErr } = await supabase
             .from('resources')
             .select('*')
             .eq('image_url', data.image_url)
             .order('sort_order', { ascending: true })
             .order('title', { ascending: true });
-          
+
           if (!sibErr && siblings) {
             setSiblingDocs(siblings.filter(s => s.id !== data.id));
           }
         } else {
-          // Plain resource
           setSubdocs({ manuals: [], templates: [], requirements: [] });
           setParentProtocol(null);
           setSiblingDocs([]);
         }
-
       } else {
         navigate('/');
       }
@@ -232,17 +224,16 @@ export default function ResourceDetailView() {
     loadResource();
   }, [resourceId, fetchResourceById, fetchResourceBlocks, navigate, isAdmin]);
 
-  // Extract ToC Headings from blocks
   useEffect(() => {
     if (blocks && blocks.length > 0) {
       const headings = [];
-      blocks.forEach((block, blockIdx) => {
+      blocks.forEach((block) => {
         if (block.type === 'text' && block.content) {
           const lines = block.content.split('\n');
           lines.forEach(line => {
             const match = line.match(/^(#{2,4})\s+(.+)$/);
             if (match) {
-              const level = match[1].length; // 2, 3, or 4
+              const level = match[1].length;
               const text = match[2].replace(/[_*`#]/g, '').trim();
               const id = text
                 .toLowerCase()
@@ -286,7 +277,7 @@ export default function ResourceDetailView() {
         if (!esq) return null;
 
         const nodeName = nodeNameMap[link.node_id];
-        if (!nodeName) return null; // Filter out legacy/deleted nodes in public view
+        if (!nodeName) return null;
 
         return {
           esquema_id: esq.id,
@@ -322,11 +313,9 @@ export default function ResourceDetailView() {
   if (loading) {
     return (
       <div className="flex-1 flex justify-center items-center h-full min-h-[60vh]">
-        <div className="flex flex-col items-center gap-4">
-          <div className="animate-spin rounded-full h-10 w-10 border-4 border-[#0f4369] border-t-transparent"></div>
-          <div className="font-display font-bold text-[#1c1c19] uppercase tracking-widest text-xs bg-[#f6f3ee] border-2 border-[#1c1c19] shadow-[4px_4px_0_0_rgba(28,28,25,0.1)] px-6 py-3">
-            CARGANDO_RECURSO...
-          </div>
+        <div className="flex items-center gap-3 bg-white border border-[#1c1c19]/12 rounded-xl shadow-sm px-6 py-4">
+          <div className="animate-spin rounded-full h-5 w-5 border border-[#0f4369] border-t-transparent"></div>
+          <span className="text-sm font-medium text-[#1c1c19]">Cargando recurso...</span>
         </div>
       </div>
     );
@@ -339,111 +328,87 @@ export default function ResourceDetailView() {
 
   return (
     <div className="container mx-auto relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-24 pt-6 px-4 lg:px-8">
-      
       {/* Top Header Navigation Panel */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8 pb-4 border-b border-[#1c1c19]/10">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6 pb-4 border-b border-[#1c1c19]/10">
         <button
           onClick={() => navigate(-1)}
-          className="flex items-center text-[10px] font-display font-bold tracking-widest uppercase text-[#1c1c19] hover:bg-[#1c1c19] hover:text-white transition-all border-2 border-[#1c1c19] px-4 py-2 bg-[#fcf9f4] shadow-[3px_3px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px]"
+          className="inline-flex items-center gap-2 text-xs font-medium text-[#1c1c19] bg-white hover:bg-[#f6f3ee] transition-colors border border-[#1c1c19]/15 rounded-lg px-3.5 py-2 shadow-sm"
         >
-          <ArrowLeft className="mr-2" size={14} strokeWidth={2.5} />
-          VOLVER
+          <ArrowLeft size={14} />
+          Volver
         </button>
 
-        <div className="flex items-center gap-2 text-[10px] font-mono text-[#72777f] uppercase">
-          <span>PROYECTO</span>
-          <span>/</span>
+        <div className="flex items-center gap-2 text-xs text-[#72777f] flex-wrap">
+          <span>Proyecto</span>
+          <span className="opacity-40">/</span>
           {parentProtocol ? (
             <>
-              <Link to={`/resourceView/${parentProtocol.id}`} className="hover:text-[#0f4369] hover:underline font-bold transition-all">
-                {parentProtocol.title.substring(0, 25)}{parentProtocol.title.length > 25 && '...'}
+              <Link to={`/resourceView/${parentProtocol.id}`} className="hover:text-[#0f4369] hover:underline font-medium transition-colors">
+                {parentProtocol.title.substring(0, 28)}{parentProtocol.title.length > 28 && '...'}
               </Link>
-              <span>/</span>
+              <span className="opacity-40">/</span>
             </>
           ) : (
             <>
-              <span>PROTOCOLOS</span>
-              <span>/</span>
+              <span>Protocolos</span>
+              <span className="opacity-40">/</span>
             </>
           )}
-          <span className="text-[#1c1c19] font-bold">{resource.title.substring(0, 30)}{resource.title.length > 30 && '...'}</span>
+          <span className="text-[#1c1c19] font-semibold">
+            {resource.title.substring(0, 34)}{resource.title.length > 34 && '...'}
+          </span>
         </div>
 
         {isUnlocked && (
           <button
             onClick={() => navigate(`/admin/resourceEdit/${resource.id}`)}
-            className="flex items-center gap-2 text-[10px] font-display font-bold tracking-widest uppercase text-white bg-[#0f4369] hover:bg-[#1c1c19] transition-all border-2 border-[#1c1c19] px-4 py-2 shadow-[3px_3px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px]"
+            className="inline-flex items-center gap-2 text-xs font-medium text-white bg-[#0f4369] hover:bg-[#0b3350] transition-colors rounded-lg px-4 py-2 shadow-sm"
           >
-            <Edit3 size={12} />
-            EDITAR DOCUMENTO
+            <Edit3 size={13} />
+            Editar documento
           </button>
         )}
       </div>
 
       {/* Main Flex Layout */}
-      <div className="flex flex-col lg:flex-row items-start w-full relative">
-        
+      <div className="flex flex-col lg:flex-row items-start w-full relative gap-6">
         {/* LEFT COLUMN: Main content reader */}
-        <div className="flex-1 min-w-0 space-y-8 relative">
-          
-          {/* Sticky Toggler Container */}
-          <div 
-            className="hidden lg:block sticky z-40 pointer-events-none"
-            style={{ 
-              position: 'sticky', 
-              top: '320px', 
-              height: '0px',
-              width: '100%',
-              left: 0
-            }}
-          >
+        <div className="flex-1 min-w-0 space-y-6 relative w-full">
+          {/* Sticky sidebar toggle on desktop */}
+          <div className="hidden lg:block sticky top-24 h-0 z-40 pointer-events-none">
             <button
               onClick={() => setShowSidebar(!showSidebar)}
-              className="absolute bg-[#1c1c19] text-white p-1 z-50 hover:bg-[#0f4369] opacity-40 hover:opacity-100 transition-all duration-300 flex-col items-center justify-center border border-white/20 shadow-[2px_2px_0_0_rgba(0,0,0,0.2)] pointer-events-auto"
-              style={{ 
-                right: '-44px',
-                top: '0px',
-                transform: 'translateY(-50%)'
-              }}
+              className="absolute -right-3 top-0 -translate-y-1/2 w-6 h-10 rounded-full bg-white border border-[#1c1c19]/15 text-[#72777f] hover:text-[#0f4369] hover:border-[#0f4369]/40 shadow-sm flex items-center justify-center transition-colors pointer-events-auto"
               title={showSidebar ? "Ocultar barra lateral" : "Mostrar barra lateral"}
             >
-              {showSidebar ? <ChevronRight size={12} strokeWidth={3} /> : <ChevronLeft size={12} strokeWidth={3} />}
+              {showSidebar ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
             </button>
           </div>
-          
-          <article className="w-full bg-[#fcf9f4] border-2 border-[#1c1c19] shadow-[8px_8px_0_0_rgba(28,28,25,0.15)] relative overflow-hidden p-6 md:p-12">
-            
-            {/* Ribbon Decoration */}
-            <div className="absolute top-0 right-0 w-32 h-32 overflow-hidden pointer-events-none">
-              <div className="absolute top-6 -right-10 bg-[#0f4369] text-white font-display font-bold text-[8px] py-1 px-12 rotate-45 tracking-[0.2em] uppercase text-center border-b border-[#1c1c19] shadow-[0_2px_4px_rgba(0,0,0,0.15)]">
-                {resource.category}
-              </div>
-            </div>
 
+          <article className="w-full bg-white border border-[#1c1c19]/12 rounded-2xl shadow-sm relative overflow-hidden p-6 md:p-10">
             {/* Document Header Info */}
-            <div className="flex flex-wrap items-center gap-2 mb-6">
-              <span className="text-[9px] font-display font-black text-white bg-[#0f4369] border border-[#1c1c19] px-2 py-0.5 tracking-wider uppercase">
+            <div className="flex flex-wrap items-center gap-2.5 mb-5">
+              <span className="inline-flex items-center text-[11px] font-semibold text-[#0f4369] bg-[#0f4369]/8 border border-[#0f4369]/20 px-2.5 py-0.5 rounded-full">
                 {getCategoryLabel(resource.category)}
               </span>
-              <span className="text-[#72777f] font-mono text-[9px]">//</span>
-              <span className="text-[9px] font-mono text-[#72777f] uppercase">
-                REF_ID: {resource.id.substring(0, 8)}
+              <span className="text-[11px] font-mono text-[#72777f]">
+                REF: {resource.id.substring(0, 8)}
               </span>
-              <span className="text-[#72777f] font-mono text-[9px]">//</span>
-              <span className="text-[9px] font-mono text-[#72777f] flex items-center gap-1">
-                <Clock size={10} /> {totalReadingTime}
+              <span className="text-[#1c1c19]/20">•</span>
+              <span className="text-xs text-[#72777f] flex items-center gap-1">
+                <Clock size={12} /> {totalReadingTime}
               </span>
             </div>
 
             {/* Title */}
-            <h1 className="text-2xl md:text-4xl text-[#1c1c19] tracking-tight font-display font-black mb-6 uppercase leading-none border-b-2 border-[#1c1c19] pb-4">
+            <h1 className="text-2xl md:text-3xl text-[#1c1c19] font-bold tracking-tight mb-5 leading-tight border-b border-[#1c1c19]/10 pb-5">
               {resource.title}
             </h1>
 
             {/* Description */}
             {resource.description && (
-              <div className="border-l-4 border-[#0f4369] pl-5 py-1 mb-8">
-                <p className="text-[#1c1c19]/80 text-sm md:text-base leading-relaxed font-sans italic">
+              <div className="border-l-2 border-[#0f4369] pl-4 py-0.5 mb-7 bg-[#fcf9f4] rounded-r-lg pr-4">
+                <p className="text-[#1c1c19]/80 text-sm md:text-base leading-relaxed">
                   {resource.description}
                 </p>
               </div>
@@ -451,111 +416,102 @@ export default function ResourceDetailView() {
 
             {/* Cover Image if exists */}
             {resource.image_url && !['Manual', 'Plantilla', 'Requisito', 'manual', 'plantilla', 'requisito'].includes(resource.category?.toLowerCase()) && (
-              <div className="mb-10 border-2 border-[#1c1c19] overflow-hidden max-h-96">
-                <img 
-                  src={resolveMediaUrl(resource.image_url)} 
-                  alt={resource.title} 
-                  className="w-full h-full object-cover mix-blend-multiply opacity-90"
+              <div className="mb-8 rounded-xl border border-[#1c1c19]/12 overflow-hidden max-h-96 bg-[#f6f3ee]">
+                <img
+                  src={resolveMediaUrl(resource.image_url)}
+                  alt={resource.title}
+                  className="w-full h-full object-cover"
                 />
               </div>
             )}
 
-            {/* SUB-DOCUMENTS HIERARCHY SECTION (Only if Protocolo has children) */}
+            {/* SUB-DOCUMENTS HIERARCHY SECTION */}
             {resource.category === 'Protocolo' && hasSubdocs && (
-              <div className="mt-10 mb-12 border-2 border-[#1c1c19] bg-white p-6 md:p-8 shadow-[4px_4px_0_0_rgba(28,28,25,0.05)]">
-                <h3 className="font-display font-black text-sm text-[#1c1c19] uppercase tracking-wider mb-6 pb-2 border-b border-[#1c1c19]/10 flex items-center gap-2">
+              <div className="mt-8 mb-10 border border-[#1c1c19]/12 rounded-xl bg-[#fcf9f4] p-5 md:p-6">
+                <h3 className="text-sm font-semibold text-[#1c1c19] mb-5 pb-2.5 border-b border-[#1c1c19]/10 flex items-center gap-2">
                   <BookOpen size={16} className="text-[#0f4369]" />
-                  ESTRUCTURA DE DOCUMENTOS RELACIONADOS
+                  Estructura de documentos relacionados
                 </h3>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Manuales Secundarios */}
                   <div>
-                    <span className="block text-[9px] font-black text-[#72777f] uppercase tracking-widest mb-3 pb-1 border-b border-[#1c1c19]/5">
-                      MANUALES SECUNDARIOS ({subdocs.manuals.length})
+                    <span className="block text-[11px] font-semibold text-[#72777f] uppercase tracking-wider mb-3">
+                      Manuales secundarios ({subdocs.manuals.length})
                     </span>
                     {subdocs.manuals.length === 0 ? (
-                      <p className="text-[10px] text-[#72777f] italic uppercase">No hay manuales asociados</p>
+                      <p className="text-xs text-[#72777f] italic">No hay manuales asociados.</p>
                     ) : (
-                      <div className="space-y-3">
+                      <div className="space-y-2.5">
                         {subdocs.manuals.map(m => (
-                          <div 
-                            key={m.id} 
-                            className={`border-2 border-[#1c1c19] transition-all bg-white overflow-hidden shadow-[2px_2px_0_0_rgba(28,28,25,0.1)] hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5`}
-                          >
+                          <div key={m.id} className="border border-[#1c1c19]/12 rounded-xl bg-white overflow-hidden shadow-sm">
                             <div className="p-3 flex items-center justify-between gap-3">
-                              <div 
+                              <div
                                 className="flex-1 min-w-0 cursor-pointer flex items-center gap-2.5 group"
                                 onClick={() => setExpandedSubdocId(expandedSubdocId === m.id ? null : m.id)}
                               >
-                                <div className="w-7 h-7 bg-[#f6f3ee] border border-[#1c1c19] text-[#1c1c19] flex items-center justify-center shrink-0">
-                                  <FileText size={12} />
+                                <div className="w-8 h-8 rounded-lg bg-[#f6f3ee] text-[#0f4369] flex items-center justify-center shrink-0">
+                                  <FileText size={14} />
                                 </div>
                                 <div className="truncate">
-                                  <h4 className="text-[10px] font-bold text-[#1c1c19] uppercase truncate group-hover:text-[#0f4369] transition-colors">{m.title}</h4>
-                                  <span className="text-[8px] text-[#72777f] uppercase font-mono block">
-                                    {estimateReadingTime(null, m.manual)} // CLICK PARA LEER
+                                  <h4 className="text-xs font-semibold text-[#1c1c19] truncate group-hover:text-[#0f4369] transition-colors">{m.title}</h4>
+                                  <span className="text-[11px] text-[#72777f] block">
+                                    {estimateReadingTime(null, m.manual)} · Clic para leer
                                   </span>
                                 </div>
                               </div>
-                              
-                              <div className="flex items-center gap-1.5">
+
+                              <div className="flex items-center gap-1.5 shrink-0">
                                 <button
                                   onClick={() => setExpandedSubdocId(expandedSubdocId === m.id ? null : m.id)}
-                                  className="p-1 bg-[#f6f3ee] border border-[#1c1c19] text-[#1c1c19] hover:bg-[#1c1c19] hover:text-white transition-all"
+                                  className="p-1.5 rounded-lg bg-[#f6f3ee] text-[#1c1c19] hover:bg-[#e5e2dd] transition-colors"
                                   title="Ver en línea"
                                 >
-                                  <ChevronDown size={12} className={`transition-transform duration-300 ${expandedSubdocId === m.id ? 'rotate-180' : ''}`} />
+                                  <ChevronDown size={14} className={`transition-transform duration-300 ${expandedSubdocId === m.id ? 'rotate-180' : ''}`} />
                                 </button>
                                 <button
                                   onClick={() => navigate(`/resourceView/${m.id}`)}
-                                  className="p-1 bg-[#0f4369] border border-[#1c1c19] text-white hover:bg-[#1c1c19] transition-all"
+                                  className="p-1.5 rounded-lg bg-[#0f4369] text-white hover:bg-[#0b3350] transition-colors"
                                   title="Ir a página de recurso"
                                 >
-                                  <Eye size={12} />
+                                  <Eye size={14} />
                                 </button>
                               </div>
                             </div>
 
-                            {/* Inline Content Block for secondary manual */}
-                            {expandedSubdocId === m.id && (
-                              <InlineSubdocViewer resource={m} />
-                            )}
+                            {expandedSubdocId === m.id && <InlineSubdocViewer resource={m} />}
                           </div>
                         ))}
                       </div>
                     )}
                   </div>
 
-                  {/* Plantillas de Descarga */}
-                  <div className="space-y-6">
+                  {/* Plantillas y Requisitos */}
+                  <div className="space-y-5">
                     <div>
-                      <span className="block text-[9px] font-black text-[#72777f] uppercase tracking-widest mb-3 pb-1 border-b border-[#1c1c19]/5">
-                        PLANTILLAS Y RECURSOS ({subdocs.templates.length})
+                      <span className="block text-[11px] font-semibold text-[#72777f] uppercase tracking-wider mb-3">
+                        Plantillas y recursos ({subdocs.templates.length})
                       </span>
                       {subdocs.templates.length === 0 ? (
-                        <p className="text-[10px] text-[#72777f] italic uppercase">No hay plantillas asociadas</p>
+                        <p className="text-xs text-[#72777f] italic">No hay plantillas asociadas.</p>
                       ) : (
-                        <div className="space-y-3">
+                        <div className="space-y-2.5">
                           {subdocs.templates.map(t => (
-                            <div 
-                              key={t.id} 
-                              className="border-2 border-[#1c1c19] bg-white shadow-[2px_2px_0_0_rgba(28,28,25,0.1)] hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-all p-3 flex items-center justify-between gap-3"
-                            >
-                              <div 
+                            <div key={t.id} className="border border-[#1c1c19]/12 rounded-xl bg-white shadow-sm p-3 flex items-center justify-between gap-3">
+                              <div
                                 className="flex-1 min-w-0 cursor-pointer flex items-center gap-2.5"
                                 onClick={() => navigate(`/resourceView/${t.id}`)}
                               >
-                                <div className="w-7 h-7 bg-[#0f4369] text-white border border-[#1c1c19] flex items-center justify-center shrink-0">
-                                  <Download size={12} />
+                                <div className="w-8 h-8 rounded-lg bg-[#0f4369] text-white flex items-center justify-center shrink-0">
+                                  <Download size={14} />
                                 </div>
                                 <div className="truncate">
-                                  <h4 className="text-[10px] font-bold text-[#1c1c19] uppercase truncate hover:text-[#0f4369] transition-colors">{t.title}</h4>
-                                  <span className="text-[8px] text-[#72777f] uppercase block font-mono">PLANTILLA DESCARGABLE</span>
+                                  <h4 className="text-xs font-semibold text-[#1c1c19] truncate hover:text-[#0f4369] transition-colors">{t.title}</h4>
+                                  <span className="text-[11px] text-[#72777f] block">Plantilla descargable</span>
                                 </div>
                               </div>
-                              
-                              <div className="flex items-center gap-1.5">
+
+                              <div className="flex items-center gap-1.5 shrink-0">
                                 {t.url ? (
                                   <a
                                     href={isDemo ? "#" : t.url}
@@ -567,20 +523,20 @@ export default function ResourceDetailView() {
                                     }}
                                     target={isDemo ? "_self" : "_blank"}
                                     rel="noopener noreferrer"
-                                    className="p-1 bg-[#1c1c19] text-white hover:bg-[#333] border border-[#1c1c19] transition-all"
+                                    className="p-1.5 rounded-lg bg-[#1c1c19] text-white hover:bg-[#0f4369] transition-colors"
                                     title="Descargar plantilla"
                                   >
-                                    <Download size={12} />
+                                    <Download size={14} />
                                   </a>
                                 ) : (
-                                  <span className="text-[8px] bg-red-100 text-red-700 px-1 border border-red-200 font-mono">SIN URL</span>
+                                  <span className="text-[11px] bg-red-50 text-red-700 px-2 py-0.5 rounded-md border border-red-200">Sin URL</span>
                                 )}
                                 <button
                                   onClick={() => navigate(`/resourceView/${t.id}`)}
-                                  className="p-1 bg-[#f6f3ee] border border-[#1c1c19] text-[#1c1c19] hover:bg-[#1c1c19] hover:text-white transition-all"
+                                  className="p-1.5 rounded-lg bg-[#f6f3ee] text-[#1c1c19] hover:bg-[#e5e2dd] transition-colors"
                                   title="Ver detalles"
                                 >
-                                  <Eye size={12} />
+                                  <Eye size={14} />
                                 </button>
                               </div>
                             </div>
@@ -589,50 +545,44 @@ export default function ResourceDetailView() {
                       )}
                     </div>
 
-                    {/* Requirements / Requisitos Normativos if any */}
                     {subdocs.requirements.length > 0 && (
                       <div>
-                        <span className="block text-[9px] font-black text-[#72777f] uppercase tracking-widest mb-3 pb-1 border-b border-[#1c1c19]/5">
-                          REQUISITOS ASOCIADOS ({subdocs.requirements.length})
+                        <span className="block text-[11px] font-semibold text-[#72777f] uppercase tracking-wider mb-3">
+                          Requisitos asociados ({subdocs.requirements.length})
                         </span>
-                        <div className="space-y-3">
+                        <div className="space-y-2.5">
                           {subdocs.requirements.map(req => (
-                            <div 
-                              key={req.id} 
-                              className="border-2 border-[#1c1c19] bg-white shadow-[2px_2px_0_0_rgba(28,28,25,0.1)] hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-all"
-                            >
+                            <div key={req.id} className="border border-[#1c1c19]/12 rounded-xl bg-white shadow-sm overflow-hidden">
                               <div className="p-3 flex items-center justify-between gap-3">
-                                <div 
+                                <div
                                   className="flex-1 min-w-0 cursor-pointer flex items-center gap-2.5"
                                   onClick={() => setExpandedSubdocId(expandedSubdocId === req.id ? null : req.id)}
                                 >
-                                  <div className="w-7 h-7 bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
-                                    <FileText size={12} />
+                                  <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                                    <FileText size={14} />
                                   </div>
                                   <div className="truncate">
-                                    <h4 className="text-[10px] font-bold text-[#1c1c19] uppercase truncate hover:text-[#0f4369] transition-colors">{req.title}</h4>
-                                    <span className="text-[8px] text-[#72777f] uppercase font-mono block">REQUISITO TÉCNICO</span>
+                                    <h4 className="text-xs font-semibold text-[#1c1c19] truncate hover:text-[#0f4369] transition-colors">{req.title}</h4>
+                                    <span className="text-[11px] text-[#72777f] block">Requisito técnico</span>
                                   </div>
                                 </div>
-                                <div className="flex items-center gap-1.5">
+                                <div className="flex items-center gap-1.5 shrink-0">
                                   <button
                                     onClick={() => setExpandedSubdocId(expandedSubdocId === req.id ? null : req.id)}
-                                    className="p-1 bg-[#f6f3ee] border border-[#1c1c19] text-[#1c1c19] hover:bg-[#1c1c19] hover:text-white transition-all"
+                                    className="p-1.5 rounded-lg bg-[#f6f3ee] text-[#1c1c19] hover:bg-[#e5e2dd] transition-colors"
                                   >
-                                    <ChevronDown size={12} className={`transition-transform duration-300 ${expandedSubdocId === req.id ? 'rotate-180' : ''}`} />
+                                    <ChevronDown size={14} className={`transition-transform duration-300 ${expandedSubdocId === req.id ? 'rotate-180' : ''}`} />
                                   </button>
                                   <button
                                     onClick={() => navigate(`/resourceView/${req.id}`)}
-                                    className="p-1 bg-[#0f4369] border border-[#1c1c19] text-white hover:bg-[#1c1c19] transition-all"
+                                    className="p-1.5 rounded-lg bg-[#0f4369] text-white hover:bg-[#0b3350] transition-colors"
                                   >
-                                    <Eye size={12} />
+                                    <Eye size={14} />
                                   </button>
                                 </div>
                               </div>
-                              
-                              {expandedSubdocId === req.id && (
-                                <InlineSubdocViewer resource={req} />
-                              )}
+
+                              {expandedSubdocId === req.id && <InlineSubdocViewer resource={req} />}
                             </div>
                           ))}
                         </div>
@@ -643,45 +593,47 @@ export default function ResourceDetailView() {
               </div>
             )}
 
-            {/* Document Content Blocks (Documentation) */}
-            <div className="mt-8">
+            {/* Document Content Blocks */}
+            <div className="mt-6">
               {blocks.length === 0 ? (
-                <div className="p-8 text-center border-2 border-dashed border-[#d8d3cc] bg-white/50">
-                  <p className="text-[10px] font-display uppercase tracking-widest text-[#72777f] flex items-center justify-center gap-2">
-                    <HelpCircle size={14} />
+                <div className="p-10 text-center border border-dashed border-[#1c1c19]/15 rounded-xl bg-[#fcf9f4]">
+                  <p className="text-xs text-[#72777f] flex items-center justify-center gap-2">
+                    <HelpCircle size={15} />
                     Este recurso no posee bloques de contenido documentados.
                   </p>
                 </div>
               ) : (
                 <div className="prose prose-slate max-w-none">
-                  <div className="flex items-center gap-3 mb-8">
-                    <div className="h-[1px] flex-1 bg-[#1c1c19]/10"></div>
-                    <span className="text-[9px] font-display font-black text-[#1c1c19]/50 uppercase tracking-[0.3em]">
-                      FIN_RESUMEN_INICIAL // COMIENZO_DE_LECTURA
+                  <div className="flex items-center gap-3 mb-7">
+                    <div className="h-px flex-1 bg-[#1c1c19]/10"></div>
+                    <span className="text-[11px] font-medium text-[#72777f] uppercase tracking-wider">
+                      Contenido del documento
                     </span>
-                    <div className="h-[1px] flex-1 bg-[#1c1c19]/10"></div>
+                    <div className="h-px flex-1 bg-[#1c1c19]/10"></div>
                   </div>
-                  
-                  {/* Render content blocks with 15px font size for optimized reading */}
+
                   <ContentBlockEditor
                     blocks={blocks}
-                    onChange={() => { }}
-                    onUploadImage={() => { }}
+                    onChange={() => {}}
+                    onUploadImage={() => {}}
                     isEditing={false}
                     fontSize={15}
                   />
 
                   {isDemo && (
                     <div className="mt-12 relative w-full">
-                      <div className="absolute bottom-full left-0 w-full h-32 bg-gradient-to-t from-[#fcf9f4] to-transparent pointer-events-none"></div>
-                      <div className="bg-[#1c1c19] text-white p-8 md:p-12 border-4 border-[#0f4369] text-center shadow-[8px_8px_0_0_rgba(15,67,105,1)]">
-                        <Lock className="w-12 h-12 text-[#0f4369] mx-auto mb-4" />
-                        <h4 className="font-display font-black uppercase text-xl md:text-2xl tracking-widest mb-3">Modo Demo Restringido</h4>
-                        <p className="text-sm opacity-80 mb-6 max-w-lg mx-auto leading-relaxed">
+                      <div className="absolute bottom-full left-0 w-full h-28 bg-gradient-to-t from-white to-transparent pointer-events-none"></div>
+                      <div className="bg-[#1c1c19] text-white p-8 md:p-10 rounded-2xl border border-[#0f4369]/40 text-center shadow-lg">
+                        <Lock className="w-10 h-10 text-sky-400 mx-auto mb-3" />
+                        <h4 className="font-semibold text-lg md:text-xl mb-2">Modo Demo restringido</h4>
+                        <p className="text-sm text-white/75 mb-6 max-w-lg mx-auto leading-relaxed">
                           Has llegado al límite de la vista previa. Adquiere una licencia oficial para desbloquear la base de datos completa de protocolos, manuales operativos, plantillas descargables y esquemas BIM.
                         </p>
-                        <a href="mailto:contacto@arca.com" className="inline-block bg-white text-[#1c1c19] font-black px-8 py-4 text-xs md:text-sm tracking-widest uppercase hover:bg-[#0f4369] hover:text-white border-2 border-transparent transition-all shadow-[4px_4px_0_0_rgba(255,255,255,0.3)]">
-                          Solicitar Licencia
+                        <a
+                          href="mailto:contacto@arca.com"
+                          className="inline-block bg-white text-[#1c1c19] font-semibold px-6 py-3 rounded-lg text-xs hover:bg-[#0f4369] hover:text-white transition-colors"
+                        >
+                          Solicitar licencia
                         </a>
                       </div>
                     </div>
@@ -689,33 +641,27 @@ export default function ResourceDetailView() {
                 </div>
               )}
             </div>
-
           </article>
         </div>
 
-        {/* RIGHT COLUMN: Sticky Sidebar tools & metadata */}
-        <div 
-          className={`
-            space-y-6 lg:sticky lg:top-6 relative lg:border-l lg:border-[#1c1c19]/10 
-            transition-all duration-300 ease-in-out overflow-hidden shrink-0
-            ${showSidebar ? 'w-full lg:w-[360px] lg:max-w-[360px] lg:pl-8 lg:ml-8 opacity-100' : 'w-full lg:w-[72px] lg:max-w-[72px] lg:pl-4 lg:ml-8 opacity-100'}
-          `}
+        {/* RIGHT COLUMN: Sticky Sidebar */}
+        <div
+          className={`space-y-4 lg:sticky lg:top-6 relative transition-all duration-300 ease-in-out shrink-0 ${
+            showSidebar ? 'w-full lg:w-[310px]' : 'w-full lg:w-[56px]'
+          }`}
         >
           {!showSidebar ? (
-            /* COLLAPSED VERSION: Icons only */
-            <div className="flex flex-col items-center gap-4 w-full animate-in fade-in duration-200 pt-2 print:hidden">
-              {/* Parent Protocol Link */}
+            <div className="flex flex-col items-center gap-3 w-full animate-in fade-in duration-200 print:hidden">
               {parentProtocol && (
                 <Link
                   to={`/resourceView/${parentProtocol.id}`}
-                  className="w-10 h-10 bg-white border-2 border-[#1c1c19] flex items-center justify-center text-[#1c1c19] hover:bg-[#e5e2dd] transition-colors shadow-[2px_2px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[1px] hover:translate-y-[1px]"
+                  className="w-10 h-10 rounded-xl bg-white border border-[#1c1c19]/12 flex items-center justify-center text-[#0f4369] hover:bg-[#f6f3ee] transition-colors shadow-sm"
                   title={`Protocolo Maestro: ${parentProtocol.title}`}
                 >
-                  <Box size={16} className="text-[#0f4369]" />
+                  <Box size={16} />
                 </Link>
               )}
 
-              {/* Source/Drive URL */}
               {resource.url && (
                 <a
                   href={isDemo ? "#" : resource.url}
@@ -727,14 +673,13 @@ export default function ResourceDetailView() {
                   }}
                   target={isDemo ? "_self" : "_blank"}
                   rel="noopener noreferrer"
-                  className="w-10 h-10 bg-[#1c1c19] text-white flex items-center justify-center hover:bg-[#333] transition-colors shadow-[2px_2px_0_0_rgba(15,67,105,1)]"
+                  className="w-10 h-10 rounded-xl bg-[#0f4369] text-white flex items-center justify-center hover:bg-[#0b3350] transition-colors shadow-sm"
                   title="Abrir enlace externo (Drive)"
                 >
                   <ExternalLink size={16} />
                 </a>
               )}
 
-              {/* Print Protocol Button */}
               {resource.category === 'Protocolo' && (
                 <button
                   onClick={() => {
@@ -744,32 +689,32 @@ export default function ResourceDetailView() {
                       window.open(`/print/protocol/${resource.id}`, '_blank');
                     }
                   }}
-                  className="w-10 h-10 bg-[#f6f3ee] border-2 border-[#1c1c19] text-[#1c1c19] flex items-center justify-center hover:bg-[#1c1c19] hover:text-white transition-colors"
+                  className="w-10 h-10 rounded-xl bg-white border border-[#1c1c19]/12 text-[#1c1c19] flex items-center justify-center hover:bg-[#f6f3ee] transition-colors shadow-sm"
                   title="Imprimir protocolo y anexos"
                 >
                   <Printer size={16} />
                 </button>
               )}
-              
-              {/* Table of Contents Trigger */}
+
               {tocHeadings.length > 0 && (
                 <div className="relative group">
                   <button
-                    className="w-10 h-10 bg-white border-2 border-[#1c1c19] text-[#1c1c19] flex items-center justify-center hover:bg-[#e5e2dd] transition-colors shadow-[2px_2px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[1px] hover:translate-y-[1px]"
-                    title="Ver Índice de Lectura"
+                    className="w-10 h-10 rounded-xl bg-white border border-[#1c1c19]/12 text-[#1c1c19] flex items-center justify-center hover:bg-[#f6f3ee] transition-colors shadow-sm"
+                    title="Ver índice de lectura"
                   >
                     <Info size={16} />
                   </button>
-                  {/* Hover dropdown list for TOC */}
-                  <div className="absolute right-12 top-0 z-50 bg-[#fcf9f4] border-2 border-[#1c1c19] p-4 shadow-[4px_4px_0_0_rgba(28,28,25,0.15)] w-64 hidden group-hover:block max-h-[300px] overflow-y-auto custom-scrollbar">
-                    <span className="block text-[8px] font-black text-[#72777f] uppercase tracking-widest mb-2 border-b border-[#1c1c19]/10">Índice de Lectura</span>
+                  <div className="absolute right-12 top-0 z-50 bg-white border border-[#1c1c19]/12 rounded-xl p-4 shadow-lg w-64 hidden group-hover:block max-h-[300px] overflow-y-auto custom-scrollbar">
+                    <span className="block text-[11px] font-semibold text-[#72777f] uppercase tracking-wider mb-2 pb-1.5 border-b border-[#1c1c19]/10">
+                      Índice de lectura
+                    </span>
                     <nav className="space-y-1">
                       {tocHeadings.map((h, i) => (
                         <button
                           key={i}
                           onClick={() => handleScrollToHeading(h.id)}
-                          className="w-full text-left py-1 px-1 border-l-2 hover:border-[#0f4369] border-[#1c1c19]/10 hover:bg-[#f6f3ee] text-[#1c1c19]/70 hover:text-[#0f4369] font-mono text-[8px] uppercase tracking-tight block transition-all"
-                          style={{ paddingLeft: `${(h.level - 1) * 6}px` }}
+                          className="w-full text-left py-1 px-2 rounded-md hover:bg-[#f6f3ee] text-[#1c1c19]/80 hover:text-[#0f4369] text-xs block transition-colors"
+                          style={{ paddingLeft: `${(h.level - 1) * 8}px` }}
                         >
                           {h.text}
                         </button>
@@ -779,37 +724,30 @@ export default function ResourceDetailView() {
                 </div>
               )}
 
-              {/* Associated BIM Schemas Trigger */}
               {associatedEsquemas.length > 0 && (
                 <div className="relative group">
                   <button
-                    className="w-10 h-10 bg-white border-2 border-[#1c1c19] text-[#1c1c19] flex items-center justify-center hover:bg-[#e5e2dd] transition-colors shadow-[2px_2px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[1px] hover:translate-y-[1px]"
-                    title="Ver Vinculación Esquemas BIM"
+                    className="w-10 h-10 rounded-xl bg-white border border-[#1c1c19]/12 text-[#1c1c19] flex items-center justify-center hover:bg-[#f6f3ee] transition-colors shadow-sm"
+                    title="Ver vinculaciones BIM"
                   >
                     <Database size={16} />
                   </button>
-                  {/* Hover dropdown list for BIM schemas */}
-                  <div className="absolute right-12 top-0 z-50 bg-[#fcf9f4] border-2 border-[#1c1c19] p-4 shadow-[4px_4px_0_0_rgba(28,28,25,0.15)] w-64 hidden group-hover:block space-y-2">
-                    <span className="block text-[8px] font-black text-[#72777f] uppercase tracking-widest mb-2 border-b border-[#1c1c19]/10">Vinculaciones BIM</span>
+                  <div className="absolute right-12 top-0 z-50 bg-white border border-[#1c1c19]/12 rounded-xl p-4 shadow-lg w-64 hidden group-hover:block space-y-2">
+                    <span className="block text-[11px] font-semibold text-[#72777f] uppercase tracking-wider mb-2 pb-1.5 border-b border-[#1c1c19]/10">
+                      Vinculaciones BIM
+                    </span>
                     {associatedEsquemas.map((assoc, i) => (
-                      <div 
-                        key={i} 
-                        className="p-2 bg-white border border-[#1c1c19] flex flex-col gap-1 hover:border-[#0f4369] transition-all"
-                      >
-                        <div className="flex justify-between items-start gap-1">
-                          <span className="text-[6px] font-mono bg-[#f6f3ee] text-[#0f4369] px-1 border border-[#1c1c19]/10 font-bold uppercase">
-                            {assoc.esquema_name}
-                          </span>
+                      <div key={i} className="p-2.5 bg-[#fcf9f4] border border-[#1c1c19]/10 rounded-lg flex flex-col gap-1">
+                        <div className="flex justify-between items-center gap-1">
+                          <span className="text-[11px] text-[#0f4369] font-medium truncate">{assoc.esquema_name}</span>
                           <button
                             onClick={() => navigate(`/esquemas/${assoc.esquema_id}?selectedNode=${assoc.node_id}`)}
                             className="text-[#0f4369] hover:text-[#1c1c19]"
                           >
-                            <Eye size={10} />
+                            <Eye size={12} />
                           </button>
                         </div>
-                        <span className="text-[8px] font-bold text-[#1c1c19] uppercase truncate">
-                          {assoc.node_name}
-                        </span>
+                        <span className="text-xs font-medium text-[#1c1c19] truncate">{assoc.node_name}</span>
                       </div>
                     ))}
                   </div>
@@ -817,178 +755,168 @@ export default function ResourceDetailView() {
               )}
             </div>
           ) : (
-            /* EXPANDED VERSION: Full content cards */
-            <div className="w-full lg:w-[320px] space-y-6 animate-in fade-in duration-200">
-          
-          {/* Quick Actions Card */}
-          <div className="bg-[#fcf9f4] border-2 border-[#1c1c19] p-6 shadow-[4px_4px_0_0_rgba(28,28,25,0.1)]">
-            <h3 className="font-display font-black text-[10px] text-[#1c1c19]/60 uppercase tracking-widest mb-4 pb-2 border-b border-[#1c1c19]/10 flex items-center gap-2">
-              <Compass size={14} />
-              ACCIONES_Y_ENLACES
-            </h3>
+            <div className="w-full space-y-4 animate-in fade-in duration-200">
+              {/* Quick Actions Card */}
+              <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-5 shadow-sm">
+                <h3 className="text-xs font-semibold text-[#72777f] uppercase tracking-wider mb-4 pb-2 border-b border-[#1c1c19]/10 flex items-center gap-2">
+                  <Compass size={14} className="text-[#0f4369]" />
+                  Acciones y enlaces
+                </h3>
 
-            <div className="space-y-4">
-              {/* Parent Protocol Link if it has one */}
-              {parentProtocol && (
-                <div className="p-3.5 bg-white border-2 border-[#1c1c19] flex flex-col gap-2">
-                  <span className="text-[8px] font-black text-[#0f4369] uppercase tracking-widest flex items-center gap-1">
-                    <Box size={10} /> PROTOCOLO MAESTRO PADRE
-                  </span>
-                  <Link 
-                    to={`/resourceView/${parentProtocol.id}`}
-                    className="text-[11px] font-black uppercase text-[#1c1c19] hover:text-[#0f4369] hover:underline leading-tight"
-                  >
-                    {parentProtocol.title}
-                  </Link>
-                </div>
-              )}
-
-              {/* Source/Drive URL */}
-              {resource.url ? (
-                <a
-                  href={isDemo ? "#" : resource.url}
-                  onClick={(e) => {
-                    if (isDemo) {
-                      e.preventDefault();
-                      alert("Los enlaces externos a Drive están restringidos en Modo Demo.");
-                    }
-                  }}
-                  target={isDemo ? "_self" : "_blank"}
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 w-full text-[10px] font-display font-black tracking-widest uppercase text-white bg-[#1c1c19] border-2 border-[#1c1c19] py-3 hover:bg-[#333] hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-all shadow-[3px_3px_0_0_rgba(15,67,105,1)]"
-                >
-                  <ExternalLink size={14} />
-                  ABRIR ENLACE EXTERNO (DRIVE)
-                </a>
-              ) : (
-                <div className="text-center p-3 text-[9px] font-bold text-[#72777f] bg-white border border-dashed border-[#d8d3cc] uppercase tracking-wider">
-                  Sin enlace de Drive configurado
-                </div>
-              )}
-
-              {/* Print Protocol Button */}
-              {resource.category === 'Protocolo' && (
-                <button
-                  onClick={() => {
-                    if (isDemo) {
-                      alert("La impresión y exportación de protocolos está deshabilitada en el Modo Demo.");
-                    } else {
-                      window.open(`/print/protocol/${resource.id}`, '_blank');
-                    }
-                  }}
-                  className="flex items-center justify-center gap-2 w-full text-[10px] font-display font-bold tracking-widest uppercase text-[#1c1c19] bg-[#f6f3ee] border-2 border-[#1c1c19] py-3 hover:bg-[#1c1c19] hover:text-white transition-all"
-                >
-                  <Printer size={14} />
-                  IMPRIMIR PROTOCOLO Y ANEXOS
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Sibling Manuals Navigation Card (Only for sub-documents) */}
-          {siblingDocs.length > 0 && (
-            <div className="bg-[#fcf9f4] border-2 border-[#1c1c19] p-6 shadow-[4px_4px_0_0_rgba(28,28,25,0.1)]">
-              <h3 className="font-display font-black text-[10px] text-[#1c1c19]/60 uppercase tracking-widest mb-4 pb-2 border-b border-[#1c1c19]/10 flex items-center gap-2">
-                <FileText size={14} />
-                DOCUMENTOS DEL PROTOCOLO
-              </h3>
-
-              <div className="space-y-2">
-                {/* Highlight current sub-document */}
-                <div className="p-2.5 bg-[#0f4369] text-white border border-[#1c1c19] flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 rounded-full bg-white shrink-0"></div>
-                  <span className="text-[10px] font-black uppercase truncate">{resource.title}</span>
-                  <span className="text-[7px] font-mono ml-auto opacity-75">ACTUAL</span>
-                </div>
-
-                {/* Sibling navigation */}
-                {siblingDocs.map(sib => (
-                  <Link
-                    key={sib.id}
-                    to={`/resourceView/${sib.id}`}
-                    className="p-2.5 bg-white border border-[#1c1c19] hover:bg-[#f6f3ee] flex items-center gap-2 group transition-all"
-                  >
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#72777f] group-hover:bg-[#0f4369] shrink-0"></div>
-                    <span className="text-[10px] font-bold text-[#1c1c19] group-hover:text-[#0f4369] uppercase truncate transition-colors">
-                      {sib.title}
-                    </span>
-                    <span className="text-[7px] font-mono ml-auto text-[#72777f] uppercase">
-                      {sib.category}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Table of Contents (Outline) Card */}
-          {tocHeadings.length > 0 && (
-            <div className="bg-[#fcf9f4] border-2 border-[#1c1c19] p-6 shadow-[4px_4px_0_0_rgba(28,28,25,0.1)] max-h-[400px] overflow-y-auto custom-scrollbar">
-              <h3 className="font-display font-black text-[10px] text-[#1c1c19]/60 uppercase tracking-widest mb-4 pb-2 border-b border-[#1c1c19]/10 flex items-center gap-2">
-                <Info size={14} />
-                ÍNDICE DE LECTURA
-              </h3>
-              
-              <nav className="space-y-1">
-                {tocHeadings.map((h, i) => (
-                  <button
-                    key={i}
-                    onClick={() => handleScrollToHeading(h.id)}
-                    className="w-full text-left py-1 px-2 border-l-2 hover:border-[#0f4369] border-[#1c1c19]/10 hover:bg-[#f6f3ee] text-[#1c1c19]/70 hover:text-[#0f4369] font-mono text-[9px] uppercase tracking-tight block transition-all"
-                    style={{ paddingLeft: `${(h.level - 1) * 8}px` }}
-                  >
-                    <span className="text-[8px] opacity-40 mr-1.5">#</span>
-                    {h.text}
-                  </button>
-                ))}
-              </nav>
-            </div>
-          )}
-
-          {/* Associated BIM Schemas Card */}
-          <div className="bg-[#fcf9f4] border-2 border-[#1c1c19] p-6 shadow-[4px_4px_0_0_rgba(28,28,25,0.1)]">
-            <h3 className="font-display font-black text-[10px] text-[#1c1c19]/60 uppercase tracking-widest mb-4 pb-2 border-b border-[#1c1c19]/10 flex items-center gap-2">
-              <Database size={14} />
-              VINCULACIÓN ESQUEMAS BIM
-            </h3>
-
-            {associatedEsquemas.length === 0 ? (
-              <div className="p-4 border border-dashed border-[#d8d3cc] text-center bg-white/50 text-[9px] font-bold text-[#72777f] uppercase tracking-wider">
-                Sin vinculaciones en el BEP
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {associatedEsquemas.map((assoc, i) => (
-                  <div 
-                    key={i} 
-                    className="p-3 bg-white border border-[#1c1c19] flex flex-col gap-1.5 hover:border-[#0f4369] transition-all"
-                  >
-                    <div className="flex justify-between items-start gap-2">
-                      <span className="text-[7px] font-mono bg-[#f6f3ee] text-[#0f4369] px-1.5 py-0.5 border border-[#1c1c19]/10 font-bold uppercase tracking-wider">
-                        {assoc.esquema_name}
+                <div className="space-y-3">
+                  {parentProtocol && (
+                    <div className="p-3 bg-[#f6f3ee] border border-[#1c1c19]/10 rounded-lg flex flex-col gap-1">
+                      <span className="text-[11px] font-medium text-[#0f4369] flex items-center gap-1">
+                        <Box size={12} /> Protocolo maestro
                       </span>
-                      <button
-                        onClick={() => navigate(`/esquemas/${assoc.esquema_id}?selectedNode=${assoc.node_id}`)}
-                        className="text-[#0f4369] hover:text-[#1c1c19]"
-                        title="Ver esquema completo"
+                      <Link
+                        to={`/resourceView/${parentProtocol.id}`}
+                        className="text-xs font-semibold text-[#1c1c19] hover:text-[#0f4369] hover:underline leading-snug"
                       >
-                        <Eye size={12} />
-                      </button>
+                        {parentProtocol.title}
+                      </Link>
                     </div>
-                    <span className="text-[9px] font-bold text-[#1c1c19] uppercase leading-tight">
-                      {assoc.node_name}
-                    </span>
-                  </div>
-                ))}
+                  )}
+
+                  {resource.url ? (
+                    <a
+                      href={isDemo ? "#" : resource.url}
+                      onClick={(e) => {
+                        if (isDemo) {
+                          e.preventDefault();
+                          alert("Los enlaces externos a Drive están restringidos en Modo Demo.");
+                        }
+                      }}
+                      target={isDemo ? "_self" : "_blank"}
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-2 w-full text-xs font-medium text-white bg-[#0f4369] hover:bg-[#0b3350] rounded-lg py-2.5 transition-colors shadow-sm"
+                    >
+                      <ExternalLink size={14} />
+                      Abrir enlace externo
+                    </a>
+                  ) : (
+                    <div className="text-center p-3 text-xs text-[#72777f] bg-[#fcf9f4] border border-dashed border-[#1c1c19]/15 rounded-lg">
+                      Sin enlace externo configurado
+                    </div>
+                  )}
+
+                  {resource.category === 'Protocolo' && (
+                    <button
+                      onClick={() => {
+                        if (isDemo) {
+                          alert("La impresión y exportación de protocolos está deshabilitada en el Modo Demo.");
+                        } else {
+                          window.open(`/print/protocol/${resource.id}`, '_blank');
+                        }
+                      }}
+                      className="flex items-center justify-center gap-2 w-full text-xs font-medium text-[#1c1c19] bg-[#f6f3ee] border border-[#1c1c19]/12 rounded-lg py-2.5 hover:bg-[#e5e2dd] transition-colors"
+                    >
+                      <Printer size={14} />
+                      Imprimir protocolo
+                    </button>
+                  )}
+                </div>
               </div>
-            )}
-          </div>
-        </div>
-        )}
-        </div>
 
+              {/* Sibling Manuals Navigation Card */}
+              {siblingDocs.length > 0 && (
+                <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-5 shadow-sm">
+                  <h3 className="text-xs font-semibold text-[#72777f] uppercase tracking-wider mb-3 pb-2 border-b border-[#1c1c19]/10 flex items-center gap-2">
+                    <FileText size={14} className="text-[#0f4369]" />
+                    Documentos del protocolo
+                  </h3>
+
+                  <div className="space-y-1.5">
+                    <div className="px-3 py-2 bg-[#0f4369] text-white rounded-lg flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white shrink-0"></span>
+                      <span className="text-xs font-medium truncate">{resource.title}</span>
+                      <span className="text-[11px] ml-auto opacity-75">Actual</span>
+                    </div>
+
+                    {siblingDocs.map(sib => (
+                      <Link
+                        key={sib.id}
+                        to={`/resourceView/${sib.id}`}
+                        className="px-3 py-2 bg-[#fcf9f4] border border-[#1c1c19]/10 rounded-lg hover:bg-[#f6f3ee] flex items-center gap-2 group transition-colors"
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#72777f]/50 group-hover:bg-[#0f4369] shrink-0"></span>
+                        <span className="text-xs font-medium text-[#1c1c19] group-hover:text-[#0f4369] truncate transition-colors">
+                          {sib.title}
+                        </span>
+                        <span className="text-[11px] ml-auto text-[#72777f] shrink-0">
+                          {sib.category}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Table of Contents */}
+              {tocHeadings.length > 0 && (
+                <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-5 shadow-sm max-h-[380px] overflow-y-auto custom-scrollbar">
+                  <h3 className="text-xs font-semibold text-[#72777f] uppercase tracking-wider mb-3 pb-2 border-b border-[#1c1c19]/10 flex items-center gap-2">
+                    <Info size={14} className="text-[#0f4369]" />
+                    Índice de lectura
+                  </h3>
+
+                  <nav className="space-y-0.5">
+                    {tocHeadings.map((h, i) => (
+                      <button
+                        key={i}
+                        onClick={() => handleScrollToHeading(h.id)}
+                        className="w-full text-left py-1.5 px-2 rounded-md border-l border-[#1c1c19]/10 hover:border-[#0f4369] hover:bg-[#f6f3ee] text-[#1c1c19]/75 hover:text-[#0f4369] text-xs block transition-colors"
+                        style={{ paddingLeft: `${(h.level - 1) * 10}px` }}
+                      >
+                        {h.text}
+                      </button>
+                    ))}
+                  </nav>
+                </div>
+              )}
+
+              {/* Associated BIM Schemas */}
+              <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-5 shadow-sm">
+                <h3 className="text-xs font-semibold text-[#72777f] uppercase tracking-wider mb-3 pb-2 border-b border-[#1c1c19]/10 flex items-center gap-2">
+                  <Database size={14} className="text-[#0f4369]" />
+                  Vinculación esquemas BIM
+                </h3>
+
+                {associatedEsquemas.length === 0 ? (
+                  <div className="p-3 border border-dashed border-[#1c1c19]/15 rounded-lg text-center bg-[#fcf9f4] text-xs text-[#72777f]">
+                    Sin vinculaciones en el BEP
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {associatedEsquemas.map((assoc, i) => (
+                      <div
+                        key={i}
+                        className="p-3 bg-[#fcf9f4] border border-[#1c1c19]/10 rounded-lg flex flex-col gap-1 hover:border-[#0f4369]/30 transition-colors"
+                      >
+                        <div className="flex justify-between items-center gap-2">
+                          <span className="text-[11px] bg-white text-[#0f4369] px-2 py-0.5 rounded-md border border-[#1c1c19]/10 font-medium truncate">
+                            {assoc.esquema_name}
+                          </span>
+                          <button
+                            onClick={() => navigate(`/esquemas/${assoc.esquema_id}?selectedNode=${assoc.node_id}`)}
+                            className="text-[#0f4369] hover:text-[#1c1c19] shrink-0"
+                            title="Ver esquema completo"
+                          >
+                            <Eye size={13} />
+                          </button>
+                        </div>
+                        <span className="text-xs font-medium text-[#1c1c19] leading-snug">
+                          {assoc.node_name}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
-
     </div>
   );
 }

@@ -177,18 +177,18 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
 
   return (
     <div
-      className="px-4 py-3 border-t-2 border-[#1c1c19]/15 bg-white/85 backdrop-blur-sm space-y-2.5 cursor-default"
+      className="px-3.5 py-3 border-t border-[#1c1c19]/10 bg-white/95 rounded-b-xl space-y-2.5 cursor-default text-[#1c1c19]"
       onMouseDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >
       {/* Top Bar: Current Type + Switch Option */}
-      <div className="flex items-center justify-between">
-        <span className="font-mono text-[8px] font-black uppercase tracking-widest text-[#0f4369]">
-          {blockType === 'unselected' && 'SELECCIONAR FORMATO DE NODO'}
-          {blockType === 'text' && '📝 TEXTO / NOTA TÉCNICA'}
-          {blockType === 'image' && '🖼️ IMAGEN / DIAGRAMA'}
-          {blockType === 'vease' && '🔗 VÉASE (IR A ESQUEMA)'}
-          {blockType === 'revit_action' && '⚡ ACCIÓN / PROCESO REVIT'}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold text-[#0f4369]">
+          {blockType === 'unselected' && 'Formato de nodo'}
+          {blockType === 'text' && 'Texto / Nota técnica'}
+          {blockType === 'image' && 'Imagen / Diagrama'}
+          {blockType === 'vease' && 'Véase (ir a esquema)'}
+          {blockType === 'revit_action' && 'Acción Revit'}
         </span>
 
         {blockType !== 'unselected' && (
@@ -197,19 +197,19 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
               <button
                 type="button"
                 onClick={() => handleSelectType('revit_action')}
-                className="flex items-center gap-1 px-1.5 py-0.5 text-[8px] font-mono font-black uppercase bg-[#0f4369] text-white border border-[#1c1c19] hover:bg-[#e62020] transition-colors"
+                className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#0f4369] text-white hover:bg-[#0c3554] transition-colors"
                 title="Convertir este nodo en una Acción de Revit"
               >
-                <Cpu size={9} /> + CAPA REVIT
+                <Cpu size={11} /> Capa Revit
               </button>
             )}
             <button
               type="button"
               onClick={() => setBlockType('unselected')}
-              className="flex items-center gap-1 px-1.5 py-0.5 text-[8px] font-mono font-black uppercase text-[#72777f] hover:text-[#1c1c19] hover:bg-black/5 border border-transparent hover:border-[#1c1c19]/20 transition-colors"
+              className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium text-[#72777f] hover:text-[#1c1c19] hover:bg-[#f6f3ee] transition-colors"
               title="Cambiar tipo de contenido"
             >
-              <RefreshCw size={9} /> Cambiar tipo
+              <RefreshCw size={11} /> Cambiar
             </button>
           </div>
         )}
@@ -217,37 +217,37 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
 
       {/* OPTION SELECTOR (4 exclusive options including REVIT ACTION) */}
       {blockType === 'unselected' && (
-        <div className="grid grid-cols-2 gap-1.5 pt-1">
+        <div className="grid grid-cols-2 gap-1.5 pt-0.5">
           <button
             type="button"
             onClick={() => handleSelectType('revit_action')}
-            className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 bg-[#0f4369] text-white border-2 border-[#1c1c19] hover:bg-[#1c1c19] font-mono text-[8px] font-black uppercase transition-all shadow-[2px_2px_0_0_rgba(28,28,25,1)] hover:shadow-none"
+            className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 bg-[#0f4369] text-white rounded-lg hover:bg-[#0c3554] text-[11px] font-semibold shadow-sm transition-colors"
           >
-            <Cpu size={14} className="text-yellow-400" />
+            <Cpu size={15} className="text-amber-300" />
             <span>Acción Revit</span>
           </button>
           <button
             type="button"
             onClick={() => handleSelectType('text')}
-            className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 bg-[#fcf9f4] hover:bg-[#0f4369] hover:text-white text-[#1c1c19] border-2 border-[#1c1c19] font-mono text-[8px] font-black uppercase transition-all shadow-[2px_2px_0_0_rgba(28,28,25,1)] hover:shadow-none"
+            className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 bg-[#f6f3ee] hover:bg-[#0f4369] hover:text-white text-[#1c1c19] border border-[#1c1c19]/12 rounded-lg text-[11px] font-semibold transition-colors"
           >
-            <Type size={14} />
+            <Type size={15} />
             <span>Texto / Proceso</span>
           </button>
           <button
             type="button"
             onClick={() => handleSelectType('image')}
-            className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 bg-[#fcf9f4] hover:bg-[#0f4369] hover:text-white text-[#1c1c19] border-2 border-[#1c1c19] font-mono text-[8px] font-black uppercase transition-all shadow-[2px_2px_0_0_rgba(28,28,25,1)] hover:shadow-none"
+            className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 bg-[#f6f3ee] hover:bg-[#0f4369] hover:text-white text-[#1c1c19] border border-[#1c1c19]/12 rounded-lg text-[11px] font-semibold transition-colors"
           >
-            <ImageIcon size={14} />
+            <ImageIcon size={15} />
             <span>Imagen</span>
           </button>
           <button
             type="button"
             onClick={() => handleSelectType('vease')}
-            className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 bg-[#fcf9f4] hover:bg-amber-400 text-[#1c1c19] border-2 border-[#1c1c19] font-mono text-[8px] font-black uppercase transition-all shadow-[2px_2px_0_0_rgba(28,28,25,1)] hover:shadow-none"
+            className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-lg text-[11px] font-semibold transition-colors"
           >
-            <ExternalLink size={14} />
+            <ExternalLink size={15} />
             <span>Véase</span>
           </button>
         </div>
@@ -267,15 +267,15 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
             }}
             placeholder="Escribe el contenido o protocolo técnico de este nodo..."
             rows={Math.min(8, Math.max(3, (content || '').split('\n').length))}
-            className="w-full p-2 text-[11px] font-medium text-[#1c1c19] bg-white border border-[#1c1c19]/30 focus:border-[#0f4369] focus:outline-none resize-y leading-relaxed"
+            className="w-full p-2.5 text-xs text-[#1c1c19] bg-[#fcf9f4] border border-[#1c1c19]/12 rounded-lg focus:bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 focus:outline-none resize-y leading-relaxed"
           />
           {isDirty && (
             <button
               type="button"
               onClick={() => commitSave('text', content)}
-              className="w-full py-1 bg-green-600 text-white font-mono text-[9px] font-black uppercase tracking-widest flex items-center justify-center gap-1 border border-[#1c1c19]"
+              className="w-full py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors"
             >
-              <Check size={11} /> Guardar Texto
+              <Check size={12} /> Guardar texto
             </button>
           )}
         </div>
@@ -284,7 +284,7 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
       {/* OPTION 2: IMAGE */}
       {blockType === 'image' && (
         <div className="space-y-2">
-          <div className="flex gap-1">
+          <div className="flex gap-1.5">
             <input
               type="text"
               value={content?.startsWith('data:image') ? '' : content}
@@ -295,11 +295,11 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
               onBlur={() => {
                 if (isDirty) commitSave('image', content);
               }}
-              placeholder="Pega URL de imagen (https://...)"
-              className="flex-1 px-2 py-1.5 text-[10px] font-mono bg-white border border-[#1c1c19]/30 focus:border-[#0f4369] focus:outline-none"
+              placeholder="URL de imagen (https://...)"
+              className="flex-1 px-2.5 py-1.5 text-xs bg-[#fcf9f4] border border-[#1c1c19]/12 rounded-lg focus:bg-white focus:border-[#0f4369] focus:outline-none"
             />
-            <label className="px-2.5 py-1.5 bg-[#0f4369] text-white font-mono text-[9px] font-black uppercase cursor-pointer hover:bg-[#1c1c19] transition-colors flex items-center gap-1 border border-[#1c1c19]">
-              <Upload size={11} />
+            <label className="px-2.5 py-1.5 bg-[#0f4369] hover:bg-[#0c3554] text-white rounded-lg text-[11px] font-semibold cursor-pointer transition-colors flex items-center gap-1 shrink-0">
+              <Upload size={12} />
               <span>Subir</span>
               <input
                 type="file"
@@ -310,11 +310,11 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
             </label>
           </div>
           {content && (
-            <div className="overflow-hidden border border-[#1c1c19]/20 bg-[#fcf9f4] p-1">
+            <div className="overflow-hidden border border-[#1c1c19]/12 rounded-lg bg-[#fcf9f4] p-1">
               <img
                 src={content}
                 alt={node.name}
-                className="w-full max-h-44 object-contain bg-white"
+                className="w-full max-h-44 object-contain bg-white rounded"
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';
                 }}
@@ -334,7 +334,7 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
               setContent(val);
               commitSave('vease', val);
             }}
-            className="w-full px-2 py-1.5 text-[10px] font-mono font-bold bg-[#fef9c3] border border-[#1c1c19]/40 text-[#1c1c19] focus:outline-none"
+            className="w-full px-2.5 py-1.5 text-xs font-medium bg-amber-50 border border-amber-200 rounded-lg text-[#1c1c19] focus:outline-none focus:border-[#0f4369]"
           >
             <option value="">— Seleccionar esquema destino —</option>
             {allSchemas.map((s) => (
@@ -348,12 +348,12 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
             <button
               type="button"
               onClick={() => onNavigateSchema && onNavigateSchema(content)}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 bg-[#1c1c19] text-white hover:bg-[#0f4369] font-mono text-[9px] font-black uppercase tracking-wider transition-colors"
+              className="w-full flex items-center justify-between px-3 py-1.5 bg-[#1c1c19] text-white hover:bg-[#0f4369] rounded-lg text-[11px] font-semibold transition-colors"
             >
               <span className="truncate">
                 Ir a: {allSchemas.find((s) => String(s.id) === String(content))?.title || 'Esquema vinculado'}
               </span>
-              <ExternalLink size={11} />
+              <ExternalLink size={12} className="shrink-0 ml-1" />
             </button>
           )}
         </div>
@@ -361,17 +361,17 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
 
       {/* OPTION 4: REVIT ACTION LAYER */}
       {blockType === 'revit_action' && (
-        <div className="space-y-2.5 bg-[#f8fafc] border-2 border-[#0f4369]/30 p-2.5">
+        <div className="space-y-2.5 bg-[#f6f3ee] border border-[#0f4369]/20 rounded-lg p-3">
           {/* Row 1: Category & Tool */}
           <div className="grid grid-cols-1 gap-2">
             <div>
-              <label className="flex items-center gap-1 font-mono text-[8px] font-black uppercase text-[#0f4369] mb-0.5">
-                <Layers size={10} /> Categoría Revit (BuiltInCategory)
+              <label className="flex items-center gap-1 text-[11px] font-semibold text-[#0f4369] mb-1">
+                <Layers size={11} /> Categoría Revit
               </label>
               <select
                 value={revitAction.category || 'Walls'}
                 onChange={(e) => updateRevitField('category', e.target.value)}
-                className="w-full px-2 py-1.5 text-[10px] font-mono font-bold bg-white border border-[#1c1c19] text-[#1c1c19] focus:outline-none focus:border-[#0f4369]"
+                className="w-full px-2.5 py-1.5 text-xs font-medium bg-white border border-[#1c1c19]/12 rounded-lg text-[#1c1c19] focus:outline-none focus:border-[#0f4369]"
               >
                 {REVIT_CATEGORIES.map((cat) => (
                   <option key={cat.id} value={cat.id}>
@@ -382,13 +382,13 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
             </div>
 
             <div>
-              <label className="flex items-center gap-1 font-mono text-[8px] font-black uppercase text-[#0f4369] mb-0.5">
-                <Wrench size={10} /> Herramienta / Acción del Plugin
+              <label className="flex items-center gap-1 text-[11px] font-semibold text-[#0f4369] mb-1">
+                <Wrench size={11} /> Herramienta / Acción
               </label>
               <select
                 value={revitAction.tool || 'modify_parameters'}
                 onChange={(e) => handleSelectToolPreset(e.target.value)}
-                className="w-full px-2 py-1.5 text-[10px] font-mono font-bold bg-[#0f4369] text-white border border-[#1c1c19] focus:outline-none"
+                className="w-full px-2.5 py-1.5 text-xs font-semibold bg-[#0f4369] text-white border border-[#0f4369] rounded-lg focus:outline-none"
               >
                 {REVIT_TOOLS.map((tool) => (
                   <option key={tool.id} value={tool.id}>
@@ -396,16 +396,16 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
                   </option>
                 ))}
               </select>
-              <p className="text-[9px] text-[#72777f] mt-0.5 leading-snug">
+              <p className="text-[11px] text-[#72777f] mt-1 leading-snug">
                 {currentToolInfo?.description}
               </p>
             </div>
           </div>
 
           {/* Row 2: Order & Phase */}
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-3 gap-2">
             <div>
-              <label className="block font-mono text-[7px] font-black uppercase text-[#72777f]">
+              <label className="block text-[11px] font-semibold text-[#72777f] mb-0.5">
                 Orden #
               </label>
               <input
@@ -413,11 +413,11 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
                 min="1"
                 value={revitAction.order || 1}
                 onChange={(e) => updateRevitField('order', Number(e.target.value) || 1)}
-                className="w-full px-1.5 py-1 text-[10px] font-mono font-black bg-white border border-[#1c1c19]/40"
+                className="w-full px-2 py-1 text-xs font-semibold font-mono bg-white border border-[#1c1c19]/12 rounded-lg"
               />
             </div>
             <div className="col-span-2">
-              <label className="block font-mono text-[7px] font-black uppercase text-[#72777f]">
+              <label className="block text-[11px] font-semibold text-[#72777f] mb-0.5">
                 Fase / Etapa
               </label>
               <input
@@ -425,19 +425,19 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
                 value={revitAction.phase || ''}
                 onChange={(e) => updateRevitField('phase', e.target.value)}
                 placeholder="Ej. Fase 1: Normalización"
-                className="w-full px-2 py-1 text-[10px] font-mono bg-white border border-[#1c1c19]/40"
+                className="w-full px-2 py-1 text-xs bg-white border border-[#1c1c19]/12 rounded-lg"
               />
             </div>
           </div>
 
           {/* Row 3: Selection Filters */}
-          <div className="border-t border-[#1c1c19]/15 pt-2">
-            <div className="flex items-center justify-between mb-1">
-              <span className="flex items-center gap-1 font-mono text-[8px] font-black uppercase text-[#1c1c19]">
-                <Filter size={9} /> Filtro de Elementos en Revit
+          <div className="border-t border-[#1c1c19]/10 pt-2">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="flex items-center gap-1 text-[11px] font-semibold text-[#1c1c19]">
+                <Filter size={11} className="text-[#0f4369]" /> Filtros
               </span>
-              <span className="font-mono text-[7px] text-[#72777f] uppercase">
-                Vacío = Todos en {revitAction.category}
+              <span className="text-[11px] text-[#72777f]">
+                Vacío = Todos
               </span>
             </div>
             <div className="grid grid-cols-2 gap-1.5">
@@ -446,8 +446,8 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
                 value={revitAction.filter?.type_name || ''}
                 onChange={(e) => updateRevitFilter('type_name', e.target.value)}
                 onBlur={() => isDirty && commitSave('revit_action', content, revitAction)}
-                placeholder="Tipo contiene (ej. 15cm)"
-                className="px-1.5 py-1 text-[9px] font-mono bg-white border border-[#1c1c19]/30 focus:border-[#0f4369] focus:outline-none"
+                placeholder="Tipo contiene..."
+                className="px-2 py-1 text-[11px] bg-white border border-[#1c1c19]/12 rounded-lg focus:border-[#0f4369] focus:outline-none"
               />
               <input
                 type="text"
@@ -455,38 +455,38 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
                 onChange={(e) => updateRevitFilter('family_name', e.target.value)}
                 onBlur={() => isDirty && commitSave('revit_action', content, revitAction)}
                 placeholder="Familia contiene..."
-                className="px-1.5 py-1 text-[9px] font-mono bg-white border border-[#1c1c19]/30 focus:border-[#0f4369] focus:outline-none"
+                className="px-2 py-1 text-[11px] bg-white border border-[#1c1c19]/12 rounded-lg focus:border-[#0f4369] focus:outline-none"
               />
               <input
                 type="text"
                 value={revitAction.filter?.level_name || ''}
                 onChange={(e) => updateRevitFilter('level_name', e.target.value)}
                 onBlur={() => isDirty && commitSave('revit_action', content, revitAction)}
-                placeholder="Nivel (ej. Nivel 1)"
-                className="px-1.5 py-1 text-[9px] font-mono bg-white border border-[#1c1c19]/30 focus:border-[#0f4369] focus:outline-none"
+                placeholder="Nivel..."
+                className="px-2 py-1 text-[11px] bg-white border border-[#1c1c19]/12 rounded-lg focus:border-[#0f4369] focus:outline-none"
               />
               <input
                 type="text"
                 value={revitAction.filter?.search_text || ''}
                 onChange={(e) => updateRevitFilter('search_text', e.target.value)}
                 onBlur={() => isDirty && commitSave('revit_action', content, revitAction)}
-                placeholder="Texto libre / Plano..."
-                className="px-1.5 py-1 text-[9px] font-mono bg-white border border-[#1c1c19]/30 focus:border-[#0f4369] focus:outline-none"
+                placeholder="Texto libre..."
+                className="px-2 py-1 text-[11px] bg-white border border-[#1c1c19]/12 rounded-lg focus:border-[#0f4369] focus:outline-none"
               />
             </div>
           </div>
 
           {/* Row 4: Parameters Key-Value Editor */}
-          <div className="border-t border-[#1c1c19]/15 pt-2">
-            <div className="flex items-center justify-between mb-1">
-              <span className="flex items-center gap-1 font-mono text-[8px] font-black uppercase text-[#0f4369]">
-                <Sliders size={9} /> Parámetros / Configuración de Acción
+          <div className="border-t border-[#1c1c19]/10 pt-2">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="flex items-center gap-1 text-[11px] font-semibold text-[#0f4369]">
+                <Sliders size={11} /> Parámetros
               </span>
             </div>
 
             {/* Quick Suggested Parameter Pills */}
             {currentCategoryInfo?.sampleParams && (
-              <div className="flex flex-wrap gap-1 mb-1.5">
+              <div className="flex flex-wrap gap-1 mb-2">
                 {currentCategoryInfo.sampleParams.slice(0, 4).map((paramName) => (
                   <button
                     key={paramName}
@@ -496,7 +496,7 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
                         updateRevitParam(paramName, '');
                       }
                     }}
-                    className="px-1.5 py-0.5 bg-[#e0f2fe] hover:bg-[#0f4369] hover:text-white text-[#0f4369] font-mono text-[7px] font-bold border border-[#0f4369]/30 transition-colors"
+                    className="px-2 py-0.5 bg-sky-50 hover:bg-[#0f4369] hover:text-white text-[#0f4369] rounded-md text-[11px] font-medium border border-sky-200/70 transition-colors"
                     title={`Añadir parámetro ${paramName}`}
                   >
                     + {paramName}
@@ -505,10 +505,10 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
               </div>
             )}
 
-            <div className="space-y-1 max-h-36 overflow-y-auto pr-0.5">
+            <div className="space-y-1.5 max-h-36 overflow-y-auto pr-0.5">
               {Object.entries(revitAction.parameters || {}).map(([pKey, pVal]) => (
                 <div key={pKey} className="flex items-center gap-1">
-                  <span className="px-1.5 py-1 bg-[#1c1c19] text-white font-mono text-[8px] font-bold min-w-[85px] truncate" title={pKey}>
+                  <span className="px-2 py-1 bg-[#1c1c19] text-white rounded-md font-mono text-[11px] font-medium min-w-[85px] truncate" title={pKey}>
                     {pKey}
                   </span>
                   <input
@@ -521,41 +521,41 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
                     }}
                     onBlur={() => isDirty && commitSave('revit_action', content, revitAction)}
                     placeholder="Valor..."
-                    className="flex-1 px-1.5 py-1 text-[9px] font-mono bg-white border border-[#1c1c19]/30 focus:border-[#0f4369] focus:outline-none"
+                    className="flex-1 px-2 py-1 text-[11px] bg-white border border-[#1c1c19]/12 rounded-md focus:border-[#0f4369] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => updateRevitParam(pKey, null)}
-                    className="p-1 text-red-600 hover:bg-red-50"
+                    className="p-1 text-red-600 hover:bg-red-50 rounded-md transition-colors"
                     title="Eliminar parámetro"
                   >
-                    <Trash2 size={10} />
+                    <Trash2 size={12} />
                   </button>
                 </div>
               ))}
             </div>
 
             {/* Add new custom parameter */}
-            <div className="flex items-center gap-1 mt-1.5">
+            <div className="flex items-center gap-1 mt-2">
               <input
                 type="text"
                 value={newParamKey}
                 onChange={(e) => setNewParamKey(e.target.value)}
-                placeholder="Parámetro (ej. Comments)"
-                className="w-2/5 px-1.5 py-1 text-[8px] font-mono bg-white border border-[#1c1c19]/30"
+                placeholder="Parámetro"
+                className="w-2/5 px-2 py-1 text-[11px] bg-white border border-[#1c1c19]/12 rounded-md"
               />
               <input
                 type="text"
                 value={newParamVal}
                 onChange={(e) => setNewParamVal(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleAddParam()}
-                placeholder="Valor a inyectar..."
-                className="flex-1 px-1.5 py-1 text-[8px] font-mono bg-white border border-[#1c1c19]/30"
+                placeholder="Valor..."
+                className="flex-1 px-2 py-1 text-[11px] bg-white border border-[#1c1c19]/12 rounded-md"
               />
               <button
                 type="button"
                 onClick={handleAddParam}
-                className="px-2 py-1 bg-[#0f4369] text-white font-mono text-[8px] font-black uppercase hover:bg-[#1c1c19]"
+                className="px-2.5 py-1 bg-[#0f4369] hover:bg-[#0c3554] text-white rounded-md text-xs font-semibold transition-colors"
               >
                 +
               </button>
@@ -573,7 +573,7 @@ const ContentBlockEditor = ({ node, allSchemas = [], onNavigateSchema, onSaveCon
               }}
               onBlur={() => isDirty && commitSave('revit_action', content, revitAction)}
               placeholder="Nota o protocolo de esta acción..."
-              className="w-full px-2 py-1 text-[9px] font-mono bg-white border border-[#1c1c19]/25 text-[#5a5d62]"
+              className="w-full px-2.5 py-1.5 text-[11px] bg-white border border-[#1c1c19]/12 rounded-lg text-[#72777f]"
             />
           </div>
         </div>
@@ -660,19 +660,19 @@ const MindMapNode = ({
     : null;
 
   const getHeaderStyles = () => {
-    if (isSelected) return 'bg-[#0f4369] text-white ring-4 ring-[#0f4369]/20';
+    if (isSelected) return 'bg-[#0f4369] text-white';
     if (isRoot) return 'bg-[#1c1c19] text-white';
-    if (isRevitNode) return 'bg-[#f0f9ff] text-[#1c1c19]';
+    if (isRevitNode) return 'bg-sky-50/90 text-[#1c1c19]';
     if (node.depth === 1) return 'bg-white text-[#1c1c19]';
     return 'bg-[#fcf9f4] text-[#1c1c19]';
   };
 
   const getBorderStyles = () => {
-    if (isSelected) return 'border-[3px] border-[#0f4369] shadow-[8px_8px_0_0_rgba(15,67,105,1)]';
-    if (isRoot) return 'border-[3px] border-[#0f4369] shadow-[8px_8px_0_0_rgba(15,67,105,0.4)]';
-    if (isRevitNode) return 'border-[2.5px] border-[#0284c7] shadow-[6px_6px_0_0_rgba(2,132,199,0.85)]';
-    if (node.depth === 1) return 'border-2 border-[#1c1c19] shadow-[6px_6px_0_0_rgba(28,28,25,1)]';
-    return 'border border-[#1c1c19]/30 shadow-[4px_4px_0_0_rgba(28,28,25,0.08)]';
+    if (isSelected) return 'border border-[#0f4369] ring-2 ring-[#0f4369]/35 shadow-lg';
+    if (isRoot) return 'border border-[#0f4369]/60 shadow-lg ring-1 ring-[#0f4369]/20';
+    if (isRevitNode) return 'border border-sky-300 shadow-md';
+    if (node.depth === 1) return 'border border-[#1c1c19]/15 shadow-md';
+    return 'border border-[#1c1c19]/12 shadow-sm';
   };
 
   const handlePortMouseDown = (e, portSide) => {
@@ -717,7 +717,7 @@ const MindMapNode = ({
             onCompleteConnect(node.id, 'right');
           }
         }}
-        className={`absolute -right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-[#0f4369] border-2 border-white shadow-md cursor-crosshair z-50 flex items-center justify-center transition-all hover:scale-125 hover:bg-[#e62020] ${
+        className={`absolute -right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-[#0f4369] ring-2 ring-white shadow-md cursor-crosshair z-50 flex items-center justify-center transition-all hover:scale-125 hover:bg-rose-600 ${
           isConnecting || isCreatorMode
             ? 'opacity-100 scale-110'
             : 'opacity-0 group-hover:opacity-100'
@@ -736,7 +736,7 @@ const MindMapNode = ({
             onCompleteConnect(node.id, 'left');
           }
         }}
-        className={`absolute -left-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-[#0f4369] border-2 border-white shadow-md cursor-crosshair z-50 flex items-center justify-center transition-all hover:scale-125 hover:bg-[#e62020] ${
+        className={`absolute -left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-[#0f4369] ring-2 ring-white shadow-md cursor-crosshair z-50 flex items-center justify-center transition-all hover:scale-125 hover:bg-rose-600 ${
           isConnecting || isCreatorMode
             ? 'opacity-100 scale-110'
             : 'opacity-0 group-hover:opacity-100'
@@ -755,7 +755,7 @@ const MindMapNode = ({
             onCompleteConnect(node.id, 'top');
           }
         }}
-        className={`absolute left-1/2 -top-3 -translate-x-1/2 w-4 h-4 rounded-full bg-[#0f4369] border-2 border-white shadow-md cursor-crosshair z-50 flex items-center justify-center transition-all hover:scale-125 hover:bg-[#e62020] ${
+        className={`absolute left-1/2 -top-2.5 -translate-x-1/2 w-4 h-4 rounded-full bg-[#0f4369] ring-2 ring-white shadow-md cursor-crosshair z-50 flex items-center justify-center transition-all hover:scale-125 hover:bg-rose-600 ${
           isConnecting ? 'opacity-100 scale-110' : 'opacity-0 group-hover:opacity-90'
         }`}
         title="Conectar desde arriba"
@@ -772,7 +772,7 @@ const MindMapNode = ({
             onCompleteConnect(node.id, 'bottom');
           }
         }}
-        className={`absolute left-1/2 -bottom-3 -translate-x-1/2 w-4 h-4 rounded-full bg-[#0f4369] border-2 border-white shadow-md cursor-crosshair z-50 flex items-center justify-center transition-all hover:scale-125 hover:bg-[#e62020] ${
+        className={`absolute left-1/2 -bottom-2.5 -translate-x-1/2 w-4 h-4 rounded-full bg-[#0f4369] ring-2 ring-white shadow-md cursor-crosshair z-50 flex items-center justify-center transition-all hover:scale-125 hover:bg-rose-600 ${
           isConnecting ? 'opacity-100 scale-110' : 'opacity-0 group-hover:opacity-90'
         }`}
         title="Conectar desde abajo"
@@ -783,7 +783,7 @@ const MindMapNode = ({
       {/* FLOATING MINI PALETTE + QUICK ACTIONS ON HOVER */}
       <div
         onMouseDown={(e) => e.stopPropagation()}
-        className="absolute -top-8 right-0 flex items-center gap-1 bg-[#1c1c19] text-white px-2 py-1 border border-white/20 shadow-md opacity-0 group-hover:opacity-100 transition-opacity z-40"
+        className="absolute -top-9 right-0 flex items-center gap-1 bg-[#1c1c19] text-white px-2 py-1 rounded-lg border border-white/15 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity z-40"
       >
         {/* Color Dots */}
         <div className="flex items-center gap-1 pr-1.5 mr-1 border-r border-white/20">
@@ -818,12 +818,12 @@ const MindMapNode = ({
               });
             }
           }}
-          className={`p-0.5 transition-colors ${
-            isRevitNode ? 'text-cyan-300 hover:text-white' : 'text-white/70 hover:text-cyan-300'
+          className={`p-0.5 rounded transition-colors ${
+            isRevitNode ? 'text-sky-300 hover:text-white' : 'text-white/70 hover:text-sky-300'
           }`}
           title={isRevitNode ? 'Quitar Capa de Acción Revit' : 'Activar Capa de Acción Revit en este nodo'}
         >
-          <Cpu size={12} />
+          <Cpu size={13} />
         </button>
 
         {/* Rename Title Button */}
@@ -833,10 +833,10 @@ const MindMapNode = ({
             e.stopPropagation();
             setIsEditingTitle(true);
           }}
-          className="p-0.5 hover:text-yellow-400 transition-colors"
+          className="p-0.5 rounded hover:text-amber-300 transition-colors"
           title="Editar título del nodo"
         >
-          <Edit3 size={11} />
+          <Edit3 size={12} />
         </button>
 
         {/* JSON / AI Branch Modal */}
@@ -846,10 +846,10 @@ const MindMapNode = ({
             e.stopPropagation();
             onOpenJsonModal(node);
           }}
-          className="p-0.5 hover:text-yellow-400 transition-colors"
+          className="p-0.5 rounded hover:text-amber-300 transition-colors"
           title="Operaciones JSON / IA de esta rama (Esquema + Revit)"
         >
-          <FileJson size={12} />
+          <FileJson size={13} />
         </button>
 
         {/* Quick Add Child Right */}
@@ -859,10 +859,10 @@ const MindMapNode = ({
             e.stopPropagation();
             onQuickAdd(node, 'right');
           }}
-          className="p-0.5 hover:text-green-400 transition-colors"
+          className="p-0.5 rounded hover:text-emerald-300 transition-colors"
           title="Añadir sub-nodo"
         >
-          <Plus size={13} strokeWidth={3} />
+          <Plus size={14} />
         </button>
 
         {/* Delete Node */}
@@ -873,10 +873,10 @@ const MindMapNode = ({
               e.stopPropagation();
               onDeleteNode(node.id);
             }}
-            className="p-0.5 hover:text-red-400 transition-colors"
+            className="p-0.5 rounded hover:text-rose-400 transition-colors"
             title="Eliminar nodo"
           >
-            <Trash2 size={12} />
+            <Trash2 size={13} />
           </button>
         )}
       </div>
@@ -895,22 +895,22 @@ const MindMapNode = ({
           e.stopPropagation();
           onSelect(node.id, e.shiftKey || e.ctrlKey || e.metaKey);
         }}
-        className={`flex flex-col transition-all duration-200 ${getHeaderStyles()} ${getBorderStyles()} ${
+        className={`flex flex-col rounded-xl overflow-hidden transition-all duration-200 ${getHeaderStyles()} ${getBorderStyles()} ${
           isIsolated ? 'ring-4 ring-amber-400' : ''
         }`}
       >
         {/* REVIT ACTION TOP STRIP BADGE (when node has Revit Layer) */}
         {isRevitNode && (
-          <div className="bg-[#0f4369] text-white px-3 py-1 flex items-center justify-between border-b border-[#1c1c19]/20">
+          <div className="bg-[#0f4369] text-white px-3 py-1.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="px-1.5 py-0.2 bg-yellow-400 text-[#1c1c19] font-mono text-[8px] font-black uppercase">
+              <span className="px-1.5 py-0.5 bg-amber-400 text-[#1c1c19] rounded font-mono text-[11px] font-semibold leading-none">
                 #{node.revitAction?.order || 1}
               </span>
-              <span className="font-mono text-[8px] font-black uppercase tracking-wider truncate">
+              <span className="text-[11px] font-semibold truncate">
                 {revitCat?.icon || '🧱'} {node.revitAction?.category || 'Walls'}
               </span>
             </div>
-            <span className="px-1.5 py-0.5 bg-white/15 text-cyan-200 font-mono text-[7.5px] font-black uppercase tracking-widest">
+            <span className="px-1.5 py-0.5 bg-white/15 text-sky-100 rounded text-[11px] font-medium shrink-0">
               {revitTool?.shortLabel || node.revitAction?.tool || 'MOD_PARAMS'}
             </span>
           </div>
@@ -919,24 +919,24 @@ const MindMapNode = ({
         {/* Header Content */}
         <div className="p-3.5 flex items-center justify-between gap-2">
           <div className="flex flex-col flex-1 min-w-0">
-            <div className="flex items-center gap-1.5 mb-1">
+            <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
               <span
-                className={`font-mono text-[7px] font-black uppercase tracking-[0.2em] px-1.5 py-0.5 rounded-sm ${
+                className={`text-[11px] font-semibold px-2 py-0.5 rounded-md leading-none ${
                   isSelected || isRoot
                     ? 'bg-white/20 text-white'
-                    : 'bg-[#1c1c19]/10 text-[#72777f]'
+                    : 'bg-[#1c1c19]/8 text-[#72777f]'
                 }`}
               >
-                {isRoot ? 'ORIGEN' : `NIVEL 0${node.depth}`}
+                {isRoot ? 'Origen' : `Nivel ${node.depth}`}
               </span>
               {node.blockType === 'vease' && (
-                <span className="font-mono text-[7px] font-black uppercase px-1.5 py-0.5 bg-amber-300 text-[#1c1c19]">
-                  VÉASE
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md leading-none bg-amber-200 text-amber-950">
+                  Véase
                 </span>
               )}
               {isRevitNode && (
-                <span className="font-mono text-[7px] font-black uppercase px-1.5 py-0.5 bg-cyan-500 text-white">
-                  REVIT API
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md leading-none bg-sky-600 text-white">
+                  Revit API
                 </span>
               )}
             </div>
@@ -957,7 +957,7 @@ const MindMapNode = ({
                     setIsEditingTitle(false);
                   }
                 }}
-                className="w-full px-1.5 py-0.5 text-xs font-black uppercase tracking-tight bg-white text-[#1c1c19] border-2 border-[#0f4369] focus:outline-none"
+                className="w-full px-2 py-1 text-xs font-semibold bg-white text-[#1c1c19] border border-[#0f4369] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0f4369]/20"
               />
             ) : (
               <h4
@@ -965,12 +965,12 @@ const MindMapNode = ({
                   e.stopPropagation();
                   setIsEditingTitle(true);
                 }}
-                className={`font-black tracking-tight leading-snug break-words ${
+                className={`font-semibold tracking-tight leading-snug break-words ${
                   isRoot
-                    ? 'text-base uppercase'
+                    ? 'text-base'
                     : node.depth === 1
-                    ? 'text-xs uppercase'
-                    : 'text-[11px]'
+                    ? 'text-sm'
+                    : 'text-xs'
                 }`}
                 title="Doble clic para renombrar título"
               >
@@ -980,13 +980,13 @@ const MindMapNode = ({
 
             {/* Compact summary of Revit Parameters when collapsed */}
             {isRevitNode && !node.isTextExpanded && node.revitAction?.parameters && (
-              <div className="mt-1.5 flex flex-wrap gap-1">
+              <div className="mt-2 flex flex-wrap gap-1">
                 {Object.entries(node.revitAction.parameters)
                   .slice(0, 2)
                   .map(([k, v]) => (
                     <span
                       key={k}
-                      className="px-1.5 py-0.5 bg-[#0f4369]/10 text-[#0f4369] border border-[#0f4369]/20 font-mono text-[7.5px] font-bold truncate max-w-[140px]"
+                      className="px-2 py-0.5 bg-[#0f4369]/8 text-[#0f4369] border border-[#0f4369]/15 rounded-md font-mono text-[11px] font-medium truncate max-w-[160px]"
                     >
                       {k}: {String(v)}
                     </span>
@@ -1003,10 +1003,12 @@ const MindMapNode = ({
                 e.stopPropagation();
                 onToggleText(node.id);
               }}
-              className={`w-6 h-6 flex items-center justify-center rounded border transition-all ${
+              className={`w-7 h-7 flex items-center justify-center rounded-lg border transition-colors ${
                 node.isTextExpanded
-                  ? 'bg-[#1c1c19] text-white border-white/20'
-                  : 'bg-black/5 text-[#1c1c19] border-transparent hover:border-[#1c1c19]/20'
+                  ? 'bg-[#1c1c19] text-white border-[#1c1c19]'
+                  : isSelected || isRoot
+                    ? 'bg-white/15 text-white border-white/20 hover:bg-white/25'
+                    : 'bg-[#f6f3ee] text-[#1c1c19] border-[#1c1c19]/10 hover:border-[#1c1c19]/25'
               }`}
               title={
                 node.isTextExpanded
@@ -1014,7 +1016,7 @@ const MindMapNode = ({
                   : 'Abrir configuración Revit / contenido'
               }
             >
-              {node.isTextExpanded ? <EyeOff size={11} /> : <Eye size={11} />}
+              {node.isTextExpanded ? <EyeOff size={13} /> : <Eye size={13} />}
             </button>
 
             {/* Branch Expansion Toggle */}
@@ -1025,17 +1027,17 @@ const MindMapNode = ({
                   e.stopPropagation();
                   onToggleBranch(node.id);
                 }}
-                className={`w-6 h-6 flex items-center justify-center rounded border transition-all ${
+                className={`w-7 h-7 flex items-center justify-center rounded-lg border transition-colors ${
                   node.isBranchExpanded
-                    ? 'bg-[#0f4369] text-white border-white/20'
-                    : 'bg-white text-[#0f4369] border-[#0f4369]'
+                    ? 'bg-[#0f4369] text-white border-[#0f4369]'
+                    : 'bg-white text-[#0f4369] border-[#0f4369]/30 hover:border-[#0f4369]'
                 }`}
                 title={node.isBranchExpanded ? 'Contraer sub-rama' : 'Expandir sub-rama'}
               >
                 {node.isBranchExpanded ? (
-                  <ChevronDown size={13} strokeWidth={3} />
+                  <ChevronDown size={14} />
                 ) : (
-                  <ChevronRight size={13} strokeWidth={3} />
+                  <ChevronRight size={14} />
                 )}
               </button>
             )}

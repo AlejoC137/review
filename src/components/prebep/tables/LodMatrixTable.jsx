@@ -10,13 +10,13 @@ export const LodMatrixTable = ({
 }) => {
   const getPhaseColor = (discipline, lod) => {
     const disc = (discipline || '').toLowerCase();
-    if (disc.includes('estruct')) return 'bg-sky-50 text-sky-800 border-sky-300';
-    if (disc.includes('arquit')) return 'bg-amber-50 text-amber-800 border-amber-300';
-    if (disc.includes('hidro') || disc.includes('plom') || disc.includes('sanit')) return 'bg-cyan-50 text-cyan-800 border-cyan-300';
-    if (disc.includes('elec')) return 'bg-yellow-50 text-yellow-800 border-yellow-300';
-    if (disc.includes('hvac') || disc.includes('clima') || disc.includes('mec')) return 'bg-emerald-50 text-emerald-800 border-emerald-300';
-    if (disc.includes('incend')) return 'bg-rose-50 text-rose-800 border-rose-300';
-    return 'bg-slate-50 text-slate-800 border-slate-300';
+    if (disc.includes('estruct')) return 'bg-sky-50 text-sky-800 border-sky-200';
+    if (disc.includes('arquit')) return 'bg-amber-50 text-amber-800 border-amber-200';
+    if (disc.includes('hidro') || disc.includes('plom') || disc.includes('sanit')) return 'bg-cyan-50 text-cyan-800 border-cyan-200';
+    if (disc.includes('elec')) return 'bg-yellow-50 text-yellow-800 border-yellow-200';
+    if (disc.includes('hvac') || disc.includes('clima') || disc.includes('mec')) return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+    if (disc.includes('incend')) return 'bg-rose-50 text-rose-800 border-rose-200';
+    return 'bg-[#f6f3ee] text-[#1c1c19] border-[#1c1c19]/15';
   };
 
   const parseNotes = (notesString, staticEl) => {
@@ -81,64 +81,64 @@ export const LodMatrixTable = ({
     : (specialties && specialties.length > 0 ? specialties.map(s => s.nombre || s.name) : ['General']);
 
   return (
-    <div className="border border-[#1c1c19] overflow-hidden my-3 w-full text-left">
+    <div className="border border-[#1c1c19]/12 rounded-xl overflow-hidden my-3 w-full text-left bg-white shadow-sm">
       <div className="w-full overflow-x-auto">
         <table className="w-full text-left border-collapse table-fixed">
           <thead>
-            <tr className="bg-[#1c1c19] text-white">
+            <tr className="bg-[#0f4369] text-white">
               {visibleColumns.includes('disciplina') && (
-                <th className="p-2 border-r border-gray-600 text-[10px] font-black uppercase tracking-wider w-[120px]">
-                  DISCIPLINA
+                <th className="px-2.5 py-2.5 border-r border-white/15 text-[11px] font-semibold uppercase tracking-wider w-[120px]">
+                  Disciplina
                 </th>
               )}
               {visibleColumns.includes('elemento') && (
-                <th className="p-2 border-r border-gray-600 text-[10px] font-black uppercase tracking-wider w-[180px]">
-                  ELEMENTO / SISTEMA
+                <th className="px-2.5 py-2.5 border-r border-white/15 text-[11px] font-semibold uppercase tracking-wider w-[180px]">
+                  Elemento / Sistema
                 </th>
               )}
               {visibleColumns.includes('tdi') && (
-                <th className="p-2 border-r border-gray-600 text-[10px] font-black uppercase tracking-wider text-center w-[70px]">
+                <th className="px-2 py-2.5 border-r border-white/15 text-[11px] font-semibold uppercase tracking-wider text-center w-[72px]">
                   TDI
                 </th>
               )}
               {visibleColumns.includes('lod') && (
-                <th className="p-2 border-r border-gray-600 text-[10px] font-black uppercase tracking-wider text-center w-[75px]">
+                <th className="px-2 py-2.5 border-r border-white/15 text-[11px] font-semibold uppercase tracking-wider text-center w-[78px]">
                   LOD
                 </th>
               )}
               {visibleColumns.includes('formato') && (
-                <th className="p-2 border-r border-gray-600 text-[10px] font-black uppercase tracking-wider text-center w-[90px]">
-                  FORMATO
+                <th className="px-2 py-2.5 border-r border-white/15 text-[11px] font-semibold uppercase tracking-wider text-center w-[95px]">
+                  Formato
                 </th>
               )}
               {visibleColumns.includes('fase_conceptual') && (
-                <th className="p-2 border-r border-gray-600 text-[9px] font-black uppercase tracking-wider text-center w-[85px] bg-[#2a2a26]">
+                <th className="px-2 py-2.5 border-r border-white/15 text-[11px] font-semibold uppercase tracking-wider text-center w-[92px] bg-[#0c3654]">
                   {formatPhase('diseno_conceptual')}
                 </th>
               )}
               {visibleColumns.includes('fase_anteproyecto') && (
-                <th className="p-2 border-r border-gray-600 text-[9px] font-black uppercase tracking-wider text-center w-[85px] bg-[#2a2a26]">
+                <th className="px-2 py-2.5 border-r border-white/15 text-[11px] font-semibold uppercase tracking-wider text-center w-[92px] bg-[#0c3654]">
                   {formatPhase('anteproyecto')}
                 </th>
               )}
               {visibleColumns.includes('fase_detallado') && (
-                <th className="p-2 border-r border-gray-600 text-[9px] font-black uppercase tracking-wider text-center w-[85px] bg-[#2a2a26]">
+                <th className="px-2 py-2.5 border-r border-white/15 text-[11px] font-semibold uppercase tracking-wider text-center w-[92px] bg-[#0c3654]">
                   {formatPhase('diseno_detallado')}
                 </th>
               )}
               {visibleColumns.includes('fase_documentacion') && (
-                <th className="p-2 border-r border-gray-600 text-[9px] font-black uppercase tracking-wider text-center w-[85px] bg-[#2a2a26]">
+                <th className="px-2 py-2.5 border-r border-white/15 text-[11px] font-semibold uppercase tracking-wider text-center w-[92px] bg-[#0c3654]">
                   {formatPhase('documentacion')}
                 </th>
               )}
               {visibleColumns.includes('notas') && (
-                <th className="p-2 text-[10px] font-black uppercase tracking-wider min-w-[140px]">
-                  NOTAS / REQUISITOS DE INFORMACIÓN
+                <th className="px-2.5 py-2.5 text-[11px] font-semibold uppercase tracking-wider min-w-[140px]">
+                  Notas / Requisitos
                 </th>
               )}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#1c1c19]">
+          <tbody className="divide-y divide-[#1c1c19]/10">
             {disciplines.map((discipline, dIdx) => {
               const discItems = lodTdi.filter(item => (item.disciplina || item.discipline || 'General') === discipline);
               const itemsToRender = discItems.length > 0
@@ -150,19 +150,19 @@ export const LodMatrixTable = ({
 
               return (
                 <React.Fragment key={dIdx}>
-                  <tr className="bg-[#e5e0d8] border-y border-[#1c1c19]">
-                    <td colSpan={visibleColumns.length} className="p-2">
+                  <tr className="bg-[#f6f3ee] border-y border-[#1c1c19]/12">
+                    <td colSpan={visibleColumns.length} className="px-3 py-2">
                       <div className="flex items-center justify-between">
-                        <span className="font-black text-[#0f4369] text-[10px] uppercase tracking-wider">
-                          DISCIPLINA: {discipline}
+                        <span className="font-bold text-[#0f4369] text-[11px] uppercase tracking-wider">
+                          Disciplina: {discipline}
                         </span>
                         {hasMultiple && (
                           <button
                             type="button"
                             onClick={() => toggleLodDiscipline(discipline)}
-                            className="no-print text-[9px] font-bold text-[#0f4369] hover:underline px-2 py-0.5 bg-white border border-[#1c1c19] rounded shadow-sm"
+                            className="no-print text-[11px] font-semibold text-[#0f4369] hover:bg-[#0f4369] hover:text-white px-2.5 py-0.5 bg-white border border-[#1c1c19]/12 rounded-md shadow-sm transition-colors"
                           >
-                            {isExpanded ? '▲ Colapsar' : `▼ Expandir (${itemsToRender.length} elementos)`}
+                            {isExpanded ? 'Colapsar' : `Expandir (${itemsToRender.length})`}
                           </button>
                         )}
                       </div>
@@ -179,64 +179,64 @@ export const LodMatrixTable = ({
                     return (
                       <tr key={row.id || rIdx} className={rIdx % 2 === 0 ? 'bg-white' : 'bg-[#fcf9f4]'}>
                         {visibleColumns.includes('disciplina') && (
-                          <td className="p-2 border-r border-[#1c1c19] text-[9px] font-bold text-gray-500 uppercase">
+                          <td className="px-2.5 py-2 border-r border-[#1c1c19]/10 text-[11px] font-medium text-[#72777f]">
                             {discipline}
                           </td>
                         )}
                         {visibleColumns.includes('elemento') && (
-                          <td className="p-2 border-r border-[#1c1c19] text-[9px] font-bold text-[#1c1c19]">
+                          <td className="px-2.5 py-2 border-r border-[#1c1c19]/10 text-[11px] font-semibold text-[#1c1c19]">
                             {elName}
                           </td>
                         )}
                         {visibleColumns.includes('tdi') && (
-                          <td className="p-2 border-r border-[#1c1c19] text-[9px] text-center font-bold">
-                            <span className="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-[8px] uppercase tracking-wider border border-blue-300 font-mono">
+                          <td className="px-1.5 py-2 border-r border-[#1c1c19]/10 text-[11px] text-center font-semibold">
+                            <span className="bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded-md border border-blue-200 font-mono text-[11px]">
                               {tdiVal}
                             </span>
                           </td>
                         )}
                         {visibleColumns.includes('lod') && (
-                          <td className="p-2 border-r border-[#1c1c19] text-[9px] text-center font-bold">
-                            <span className="bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded text-[8px] uppercase tracking-wider border border-indigo-300 font-mono">
+                          <td className="px-1.5 py-2 border-r border-[#1c1c19]/10 text-[11px] text-center font-semibold">
+                            <span className="bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded-md border border-indigo-200 font-mono text-[11px]">
                               {lodVal}
                             </span>
                           </td>
                         )}
                         {visibleColumns.includes('formato') && (
-                          <td className="p-2 border-r border-[#1c1c19] text-[8px] text-center text-gray-700 font-mono">
+                          <td className="px-1.5 py-2 border-r border-[#1c1c19]/10 text-[11px] text-center text-[#72777f] font-mono">
                             {parsed.formato}
                           </td>
                         )}
                         {visibleColumns.includes('fase_conceptual') && (
-                          <td className="p-2 border-r border-[#1c1c19] text-[8px] text-center font-mono">
-                            <span className={`px-1 py-0.5 rounded border text-[8px] ${getPhaseColor(discipline, parsed.conceptual)}`}>
+                          <td className="px-1.5 py-2 border-r border-[#1c1c19]/10 text-[11px] text-center font-mono">
+                            <span className={`px-1.5 py-0.5 rounded-md border text-[11px] inline-block ${getPhaseColor(discipline, parsed.conceptual)}`}>
                               {parsed.conceptual}
                             </span>
                           </td>
                         )}
                         {visibleColumns.includes('fase_anteproyecto') && (
-                          <td className="p-2 border-r border-[#1c1c19] text-[8px] text-center font-mono">
-                            <span className={`px-1 py-0.5 rounded border text-[8px] ${getPhaseColor(discipline, parsed.anteproyecto)}`}>
+                          <td className="px-1.5 py-2 border-r border-[#1c1c19]/10 text-[11px] text-center font-mono">
+                            <span className={`px-1.5 py-0.5 rounded-md border text-[11px] inline-block ${getPhaseColor(discipline, parsed.anteproyecto)}`}>
                               {parsed.anteproyecto}
                             </span>
                           </td>
                         )}
                         {visibleColumns.includes('fase_detallado') && (
-                          <td className="p-2 border-r border-[#1c1c19] text-[8px] text-center font-mono font-bold">
-                            <span className={`px-1 py-0.5 rounded border text-[8px] ${getPhaseColor(discipline, parsed.detallado)}`}>
+                          <td className="px-1.5 py-2 border-r border-[#1c1c19]/10 text-[11px] text-center font-mono font-semibold">
+                            <span className={`px-1.5 py-0.5 rounded-md border text-[11px] inline-block ${getPhaseColor(discipline, parsed.detallado)}`}>
                               {parsed.detallado}
                             </span>
                           </td>
                         )}
                         {visibleColumns.includes('fase_documentacion') && (
-                          <td className="p-2 border-r border-[#1c1c19] text-[8px] text-center font-mono font-bold">
-                            <span className={`px-1 py-0.5 rounded border text-[8px] ${getPhaseColor(discipline, parsed.documentacion)}`}>
+                          <td className="px-1.5 py-2 border-r border-[#1c1c19]/10 text-[11px] text-center font-mono font-semibold">
+                            <span className={`px-1.5 py-0.5 rounded-md border text-[11px] inline-block ${getPhaseColor(discipline, parsed.documentacion)}`}>
                               {parsed.documentacion}
                             </span>
                           </td>
                         )}
                         {visibleColumns.includes('notas') && (
-                          <td className="p-2 text-[8px] text-gray-600 italic">
+                          <td className="px-2.5 py-2 text-[11px] text-[#72777f] leading-snug">
                             {parsed.general}
                           </td>
                         )}

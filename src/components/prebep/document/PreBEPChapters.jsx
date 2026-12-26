@@ -79,7 +79,7 @@ export const PreBEPChapters = ({
             
             chapterContent = (
               <section className="w-full">
-                <h2 className="text-2xl font-black mb-4 border-b-2 border-[#1c1c19] pb-2 uppercase tracking-tight text-[#0f4369]">
+                <h2 className="text-xl font-bold mb-4 border-b border-[#1c1c19]/15 pb-2 uppercase tracking-tight text-[#0f4369]">
                   {getChapterNum(key)}. {customSec.title}
                 </h2>
                 {record ? (() => {
@@ -98,19 +98,19 @@ export const PreBEPChapters = ({
                         </div>
                       )}
                       {customSec.table !== 'resources' && visibleEntries.length > 0 && (
-                        <div className="mb-8 w-full">
+                        <div className="mb-8 w-full bg-white border border-[#1c1c19]/12 rounded-xl overflow-hidden shadow-sm">
                           {renderTableTitle(key)}
-                          <table className="w-full text-xs border-collapse mb-8 border border-gray-300 table-fixed">
+                          <table className="w-full text-xs border-collapse table-fixed">
                             <tbody>
                               <tr className="bg-[#f6f3ee]">
-                                <th colSpan="2" className="text-left p-2.5 font-bold tracking-widest uppercase border-b border-gray-300">
+                                <th colSpan="2" className="text-left px-3 py-2 text-[10.5px] font-semibold tracking-wider uppercase text-[#1c1c19] border-b border-[#1c1c19]/12">
                                   INFORMACIÓN DE {TABLE_METADATA[customSec.table]?.displayName || customSec.table}
                                 </th>
                               </tr>
                               {visibleEntries.map(([k, value]) => (
-                                <tr key={k} className="border-b border-gray-200">
-                                  <td className="p-2.5 font-semibold w-1/3 bg-gray-50 border-r border-gray-200 uppercase break-all">{k}</td>
-                                  <td className="p-2.5 font-medium break-words overflow-hidden">{renderObjectOrValue(value)}</td>
+                                <tr key={k} className="border-b border-[#1c1c19]/10 last:border-b-0">
+                                  <td className="px-3 py-2.5 text-[11px] font-semibold w-1/3 bg-[#fcf9f4] text-[#72777f] border-r border-[#1c1c19]/10 uppercase break-all">{k}</td>
+                                  <td className="px-3 py-2.5 text-[11px] font-medium text-[#1c1c19] break-words overflow-hidden">{renderObjectOrValue(value)}</td>
                                 </tr>
                               ))}
                             </tbody>
@@ -146,64 +146,68 @@ export const PreBEPChapters = ({
             case 'datos':
               chapterContent = (
                 <section className="w-full">
-                  <h2 className="text-2xl font-black mb-4 border-b-2 border-[#1c1c19] pb-2 uppercase tracking-tight text-[#0f4369]">
+                  <h2 className="text-xl font-bold mb-4 border-b border-[#1c1c19]/15 pb-2 uppercase tracking-tight text-[#0f4369]">
                     {getChapterNum(key)}. DATOS DEL PROYECTO
                   </h2>
                   <div className="mb-8 w-full">
                     {renderTableTitle('datos_gral')}
-                    <table className="w-full text-xs border-collapse border border-[#1c1c19] table-fixed">
-                      <tbody>
-                        <tr className="border-b border-[#1c1c19]">
-                          <td className="p-2.5 font-bold w-1/3 bg-[#f6f3ee] border-r border-[#1c1c19] uppercase tracking-wider">NOMBRE DEL PROYECTO</td>
-                          <td className="p-2.5 font-black uppercase text-[#0f4369]">{project?.name || '-'}</td>
-                        </tr>
-                        <tr className="border-b border-[#1c1c19]">
-                          <td className="p-2.5 font-bold w-1/3 bg-[#f6f3ee] border-r border-[#1c1c19] uppercase tracking-wider">TIPO DE PROYECTO</td>
-                          <td className="p-2.5 uppercase font-medium">{project?.tipo_proyecto || project?.type || '-'}</td>
-                        </tr>
-                        <tr className="border-b border-[#1c1c19]">
-                          <td className="p-2.5 font-bold w-1/3 bg-[#f6f3ee] border-r border-[#1c1c19] uppercase tracking-wider">FASE ACTUAL</td>
-                          <td className="p-2.5 uppercase font-medium">{project?.fase_actual || project?.phase || '-'}</td>
-                        </tr>
-                        <tr className="border-b border-[#1c1c19]">
-                          <td className="p-2.5 font-bold w-1/3 bg-[#f6f3ee] border-r border-[#1c1c19] uppercase tracking-wider">UBICACIÓN / DIRECCIÓN</td>
-                          <td className="p-2.5 uppercase font-medium">{project?.ubicacion || project?.location || '-'}</td>
-                        </tr>
-                        <tr className="border-b border-[#1c1c19]">
-                          <td className="p-2.5 font-bold w-1/3 bg-[#f6f3ee] border-r border-[#1c1c19] uppercase tracking-wider">CLIENTE</td>
-                          <td className="p-2.5 uppercase font-medium">{project?.cliente || project?.client || '-'}</td>
-                        </tr>
-                        <tr className="border-b border-[#1c1c19]">
-                          <td className="p-2.5 font-bold w-1/3 bg-[#f6f3ee] border-r border-[#1c1c19] uppercase tracking-wider">DESCRIPCIÓN GENERAL</td>
-                          <td className="p-2.5 uppercase font-medium leading-relaxed">{project?.descripcion || project?.description || '-'}</td>
-                        </tr>
-                      </tbody>
-                    </table>
+                    <div className="bg-white border border-[#1c1c19]/12 rounded-xl overflow-hidden shadow-sm">
+                      <table className="w-full text-xs border-collapse table-fixed">
+                        <tbody className="divide-y divide-[#1c1c19]/10">
+                          <tr>
+                            <td className="px-3 py-2.5 text-[10.5px] font-semibold w-1/3 bg-[#f6f3ee] text-[#1c1c19] border-r border-[#1c1c19]/10 uppercase tracking-wider">NOMBRE DEL PROYECTO</td>
+                            <td className="px-3 py-2.5 font-bold uppercase text-[#0f4369]">{project?.name || '-'}</td>
+                          </tr>
+                          <tr>
+                            <td className="px-3 py-2.5 text-[10.5px] font-semibold w-1/3 bg-[#f6f3ee] text-[#1c1c19] border-r border-[#1c1c19]/10 uppercase tracking-wider">TIPO DE PROYECTO</td>
+                            <td className="px-3 py-2.5 uppercase font-medium text-[#1c1c19]">{project?.tipo_proyecto || project?.type || '-'}</td>
+                          </tr>
+                          <tr>
+                            <td className="px-3 py-2.5 text-[10.5px] font-semibold w-1/3 bg-[#f6f3ee] text-[#1c1c19] border-r border-[#1c1c19]/10 uppercase tracking-wider">FASE ACTUAL</td>
+                            <td className="px-3 py-2.5 uppercase font-medium text-[#1c1c19]">{project?.fase_actual || project?.phase || '-'}</td>
+                          </tr>
+                          <tr>
+                            <td className="px-3 py-2.5 text-[10.5px] font-semibold w-1/3 bg-[#f6f3ee] text-[#1c1c19] border-r border-[#1c1c19]/10 uppercase tracking-wider">UBICACIÓN / DIRECCIÓN</td>
+                            <td className="px-3 py-2.5 uppercase font-medium text-[#1c1c19]">{project?.ubicacion || project?.location || '-'}</td>
+                          </tr>
+                          <tr>
+                            <td className="px-3 py-2.5 text-[10.5px] font-semibold w-1/3 bg-[#f6f3ee] text-[#1c1c19] border-r border-[#1c1c19]/10 uppercase tracking-wider">CLIENTE</td>
+                            <td className="px-3 py-2.5 uppercase font-medium text-[#1c1c19]">{project?.cliente || project?.client || '-'}</td>
+                          </tr>
+                          <tr>
+                            <td className="px-3 py-2.5 text-[10.5px] font-semibold w-1/3 bg-[#f6f3ee] text-[#1c1c19] border-r border-[#1c1c19]/10 uppercase tracking-wider">DESCRIPCIÓN GENERAL</td>
+                            <td className="px-3 py-2.5 uppercase font-medium text-[#1c1c19]/85 leading-relaxed">{project?.descripcion || project?.description || '-'}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
 
                   {pebInfo && (
                     <div className="mb-8 w-full">
                       {renderTableTitle('datos_areas')}
-                      <table className="w-full text-xs border-collapse border border-[#1c1c19] table-fixed">
-                        <tbody>
-                          <tr className="border-b border-[#1c1c19]">
-                            <td className="p-2.5 font-bold w-1/3 bg-[#f6f3ee] border-r border-[#1c1c19] uppercase tracking-wider">ÁREA TOTAL CONSTRUIDA</td>
-                            <td className="p-2.5 font-black uppercase text-[#0f4369]">{pebInfo.area_total || pebInfo.total_area || '-'} m²</td>
-                          </tr>
-                          <tr className="border-b border-[#1c1c19]">
-                            <td className="p-2.5 font-bold w-1/3 bg-[#f6f3ee] border-r border-[#1c1c19] uppercase tracking-wider">ÁREA DEL LOTE / TERRENO</td>
-                            <td className="p-2.5 uppercase font-medium">{pebInfo.area_lote || pebInfo.lot_area || '-'} m²</td>
-                          </tr>
-                          <tr className="border-b border-[#1c1c19]">
-                            <td className="p-2.5 font-bold w-1/3 bg-[#f6f3ee] border-r border-[#1c1c19] uppercase tracking-wider">NÚMERO DE PISOS / NIVELES</td>
-                            <td className="p-2.5 uppercase font-medium">{pebInfo.numero_pisos || pebInfo.floors_count || '-'}</td>
-                          </tr>
-                          <tr className="border-b border-[#1c1c19]">
-                            <td className="p-2.5 font-bold w-1/3 bg-[#f6f3ee] border-r border-[#1c1c19] uppercase tracking-wider">USO PRINCIPAL</td>
-                            <td className="p-2.5 uppercase font-medium">{pebInfo.uso_principal || pebInfo.main_use || '-'}</td>
-                          </tr>
-                        </tbody>
-                      </table>
+                      <div className="bg-white border border-[#1c1c19]/12 rounded-xl overflow-hidden shadow-sm">
+                        <table className="w-full text-xs border-collapse table-fixed">
+                          <tbody className="divide-y divide-[#1c1c19]/10">
+                            <tr>
+                              <td className="px-3 py-2.5 text-[10.5px] font-semibold w-1/3 bg-[#f6f3ee] text-[#1c1c19] border-r border-[#1c1c19]/10 uppercase tracking-wider">ÁREA TOTAL CONSTRUIDA</td>
+                              <td className="px-3 py-2.5 font-bold uppercase text-[#0f4369]">{pebInfo.area_total || pebInfo.total_area || '-'} m²</td>
+                            </tr>
+                            <tr>
+                              <td className="px-3 py-2.5 text-[10.5px] font-semibold w-1/3 bg-[#f6f3ee] text-[#1c1c19] border-r border-[#1c1c19]/10 uppercase tracking-wider">ÁREA DEL LOTE / TERRENO</td>
+                              <td className="px-3 py-2.5 uppercase font-medium text-[#1c1c19]">{pebInfo.area_lote || pebInfo.lot_area || '-'} m²</td>
+                            </tr>
+                            <tr>
+                              <td className="px-3 py-2.5 text-[10.5px] font-semibold w-1/3 bg-[#f6f3ee] text-[#1c1c19] border-r border-[#1c1c19]/10 uppercase tracking-wider">NÚMERO DE PISOS / NIVELES</td>
+                              <td className="px-3 py-2.5 uppercase font-medium text-[#1c1c19]">{pebInfo.numero_pisos || pebInfo.floors_count || '-'}</td>
+                            </tr>
+                            <tr>
+                              <td className="px-3 py-2.5 text-[10.5px] font-semibold w-1/3 bg-[#f6f3ee] text-[#1c1c19] border-r border-[#1c1c19]/10 uppercase tracking-wider">USO PRINCIPAL</td>
+                              <td className="px-3 py-2.5 uppercase font-medium text-[#1c1c19]">{pebInfo.uso_principal || pebInfo.main_use || '-'}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   )}
 
@@ -215,7 +219,7 @@ export const PreBEPChapters = ({
             case 'unidades':
               chapterContent = (
                 <section className="w-full">
-                  <h2 className="text-2xl font-black mb-4 border-b-2 border-[#1c1c19] pb-2 uppercase tracking-tight text-[#0f4369]">
+                  <h2 className="text-xl font-bold mb-4 border-b border-[#1c1c19]/15 pb-2 uppercase tracking-tight text-[#0f4369]">
                     {getChapterNum(key)}. SUB PROYECTOS / UNIDADES
                   </h2>
                   <p className="text-xs text-gray-600 mb-4 uppercase">
@@ -233,7 +237,7 @@ export const PreBEPChapters = ({
             case 'directorio':
               chapterContent = (
                 <section className="w-full">
-                  <h2 className="text-2xl font-black mb-4 border-b-2 border-[#1c1c19] pb-2 uppercase tracking-tight text-[#0f4369]">
+                  <h2 className="text-xl font-bold mb-4 border-b border-[#1c1c19]/15 pb-2 uppercase tracking-tight text-[#0f4369]">
                     {getChapterNum(key)}. EQUIPO BIM Y DIRECTORIO
                   </h2>
 
@@ -255,21 +259,21 @@ export const PreBEPChapters = ({
                   {specialties.length > 0 && (
                     <div className="mb-8 w-full">
                       {renderTableTitle('directorio_especialidades')}
-                      <div className="border border-[#1c1c19] overflow-hidden my-3 w-full text-left">
+                      <div className="bg-white border border-[#1c1c19]/12 rounded-xl overflow-hidden shadow-sm my-3 w-full text-left">
                         <table className="w-full text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#1c1c19] text-white">
-                              <th className="p-2 border-r border-gray-600 text-[10px] font-black uppercase tracking-wider w-24">CÓDIGO</th>
-                              <th className="p-2 border-r border-gray-600 text-[10px] font-black uppercase tracking-wider">ESPECIALIDAD</th>
-                              <th className="p-2 text-[10px] font-black uppercase tracking-wider">DESCRIPCIÓN</th>
+                            <tr className="bg-[#f6f3ee] text-[#1c1c19] border-b border-[#1c1c19]/12">
+                              <th className="px-2.5 py-2 border-r border-[#1c1c19]/10 text-[10.5px] font-semibold uppercase tracking-wider w-24">CÓDIGO</th>
+                              <th className="px-2.5 py-2 border-r border-[#1c1c19]/10 text-[10.5px] font-semibold uppercase tracking-wider">ESPECIALIDAD</th>
+                              <th className="px-2.5 py-2 text-[10.5px] font-semibold uppercase tracking-wider">DESCRIPCIÓN</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#1c1c19]">
+                          <tbody className="divide-y divide-[#1c1c19]/10">
                             {specialties.map((sp, idx) => (
-                              <tr key={sp.id || idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-[#fcf9f4]'}>
-                                <td className="p-2 border-r border-[#1c1c19] font-mono text-[9px] font-bold">{sp.codigo || sp.code || `ESP-${idx + 1}`}</td>
-                                <td className="p-2 border-r border-[#1c1c19] text-[9px] font-bold text-[#0f4369]">{sp.nombre || sp.name || '-'}</td>
-                                <td className="p-2 text-[9px] text-gray-700">{sp.descripcion || sp.description || '-'}</td>
+                              <tr key={sp.id || idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-[#fcf9f4]/70'}>
+                                <td className="px-2.5 py-2 border-r border-[#1c1c19]/10 font-mono text-[10.5px] font-semibold text-[#1c1c19]">{sp.codigo || sp.code || `ESP-${idx + 1}`}</td>
+                                <td className="px-2.5 py-2 border-r border-[#1c1c19]/10 text-[10.5px] font-semibold text-[#0f4369]">{sp.nombre || sp.name || '-'}</td>
+                                <td className="px-2.5 py-2 text-[10.5px] text-[#72777f]">{sp.descripcion || sp.description || '-'}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -286,7 +290,7 @@ export const PreBEPChapters = ({
             case 'software':
               chapterContent = (
                 <section className="w-full">
-                  <h2 className="text-2xl font-black mb-4 border-b-2 border-[#1c1c19] pb-2 uppercase tracking-tight text-[#0f4369]">
+                  <h2 className="text-xl font-bold mb-4 border-b border-[#1c1c19]/15 pb-2 uppercase tracking-tight text-[#0f4369]">
                     {getChapterNum(key)}. SOFTWARE Y PLATAFORMAS
                   </h2>
                   <div className="mb-8 w-full">
@@ -301,7 +305,7 @@ export const PreBEPChapters = ({
             case 'herramientas':
               chapterContent = (
                 <section className="w-full">
-                  <h2 className="text-2xl font-black mb-4 border-b-2 border-[#1c1c19] pb-2 uppercase tracking-tight text-[#0f4369]">
+                  <h2 className="text-xl font-bold mb-4 border-b border-[#1c1c19]/15 pb-2 uppercase tracking-tight text-[#0f4369]">
                     {getChapterNum(key)}. HERRAMIENTAS BIM Y ENTORNO COLABORATIVO
                   </h2>
                   <div className="mb-8 w-full">
@@ -316,7 +320,7 @@ export const PreBEPChapters = ({
             case 'requisitos':
               chapterContent = (
                 <section className="w-full">
-                  <h2 className="text-2xl font-black mb-4 border-b-2 border-[#1c1c19] pb-2 uppercase tracking-tight text-[#0f4369]">
+                  <h2 className="text-xl font-bold mb-4 border-b border-[#1c1c19]/15 pb-2 uppercase tracking-tight text-[#0f4369]">
                     {getChapterNum(key)}. REQUISITOS DEL CLIENTE (EIR / REQ)
                   </h2>
                   <div className="space-y-4 mb-8">
@@ -324,16 +328,16 @@ export const PreBEPChapters = ({
                       <p className="text-xs text-gray-500 italic p-4 border border-gray-200">No hay requisitos del cliente registrados.</p>
                     ) : (
                       requirements.map((req, idx) => (
-                        <div key={req.id || idx} className="p-4 border border-[#1c1c19] bg-[#fcf9f4] shadow-[4px_4px_0_0_rgba(28,28,25,1)]">
+                        <div key={req.id || idx} className="p-4 border border-[#1c1c19]/12 rounded-xl bg-white shadow-sm">
                           <div className="flex justify-between items-start mb-2">
-                            <span className="font-bold text-xs uppercase text-[#0f4369]">
+                            <span className="font-semibold text-xs uppercase text-[#0f4369]">
                               {req.codigo || req.code || `REQ-${idx + 1}`}: {req.titulo || req.title || req.nombre || 'Requisito'}
                             </span>
-                            <span className="text-[10px] font-mono bg-[#1c1c19] text-white px-2 py-0.5 uppercase">
+                            <span className="text-[10.5px] font-mono bg-[#f6f3ee] text-[#1c1c19] border border-[#1c1c19]/12 rounded-md px-2 py-0.5 uppercase">
                               {req.prioridad || req.priority || 'Normal'}
                             </span>
                           </div>
-                          <p className="text-xs text-gray-700 leading-relaxed uppercase">{req.descripcion || req.description || '-'}</p>
+                          <p className="text-xs text-[#72777f] leading-relaxed uppercase">{req.descripcion || req.description || '-'}</p>
                         </div>
                       ))
                     )}
@@ -346,7 +350,7 @@ export const PreBEPChapters = ({
             case 'lod_tdi':
               chapterContent = (
                 <section className="w-full">
-                  <h2 className="text-2xl font-black mb-4 border-b-2 border-[#1c1c19] pb-2 uppercase tracking-tight text-[#0f4369]">
+                  <h2 className="text-xl font-bold mb-4 border-b border-[#1c1c19]/15 pb-2 uppercase tracking-tight text-[#0f4369]">
                     {getChapterNum(key)}. MATRIZ DE INFORMACIÓN Y MODELADO (LOD / TDI)
                   </h2>
 
@@ -374,14 +378,14 @@ export const PreBEPChapters = ({
             case 'cde':
               chapterContent = (
                 <section className="w-full break-inside-avoid">
-                  <h2 className="text-2xl font-black mb-4 border-b-2 border-[#1c1c19] pb-2 uppercase tracking-tight text-[#0f4369]">
+                  <h2 className="text-xl font-bold mb-4 border-b border-[#1c1c19]/15 pb-2 uppercase tracking-tight text-[#0f4369]">
                     {getChapterNum(key)}. ESTRUCTURA DE CARPETAS CDE (COMMON DATA ENVIRONMENT)
                   </h2>
                   <p className="text-xs text-gray-600 mb-4 uppercase">
                     Estructura normalizada ISO 19650 para la gestión documental y contenedores de información.
                   </p>
                   
-                  <div className="border border-[#1c1c19] p-4 bg-[#fcf9f4] shadow-[4px_4px_0_0_rgba(28,28,25,1)] mb-8">
+                  <div className="border border-[#1c1c19]/12 rounded-xl p-4 bg-white shadow-sm mb-8">
                     <PreBEPCdeTree projectId={projectId} />
                   </div>
 
@@ -393,8 +397,8 @@ export const PreBEPChapters = ({
             case 'protocolos':
               chapterContent = (
                 <section className="w-full">
-                  <div className="flex justify-between items-center mb-4 border-b-2 border-[#1c1c19] pb-2">
-                    <h2 className="text-2xl font-black uppercase tracking-tight text-[#0f4369]">
+                  <div className="flex justify-between items-center mb-4 border-b border-[#1c1c19]/15 pb-2">
+                    <h2 className="text-xl font-bold uppercase tracking-tight text-[#0f4369]">
                       {getChapterNum(key)}. PROTOCOLOS Y ESTÁNDARES DE MODELADO
                     </h2>
                   </div>
@@ -406,19 +410,19 @@ export const PreBEPChapters = ({
                       orderedProtocols.map((proto, idx) => {
                         const isExpanded = expandedProtocols[proto.id] ?? showFullProtocols;
                         return (
-                          <div key={proto.id || idx} className="border border-[#1c1c19] p-4 bg-[#fcf9f4] shadow-[4px_4px_0_0_rgba(28,28,25,1)]">
+                          <div key={proto.id || idx} className="border border-[#1c1c19]/12 rounded-xl p-4 bg-white shadow-sm">
                             <div className="flex justify-between items-start mb-2">
-                              <span className="font-black text-sm uppercase text-[#0f4369]">
+                              <span className="font-bold text-sm uppercase text-[#0f4369]">
                                 {proto.codigo || proto.code || `PROT-${idx + 1}`}: {proto.nombre || proto.name || proto.titulo || 'Protocolo'}
                               </span>
                               <div className="flex items-center gap-2">
-                                <span className="text-[10px] font-mono bg-blue-100 text-blue-900 border border-blue-300 px-2 py-0.5 uppercase">
+                                <span className="text-[10.5px] font-mono bg-[#0f4369]/8 text-[#0f4369] border border-[#0f4369]/20 rounded-md px-2 py-0.5 uppercase">
                                   {proto.categoria || proto.category || 'Estándar'}
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => toggleProtocol(proto.id)}
-                                  className="no-print text-xs font-bold text-gray-600 hover:text-black border border-gray-300 px-1.5 py-0.5 rounded bg-white"
+                                  className="no-print text-[11px] font-semibold text-[#72777f] hover:text-[#1c1c19] border border-[#1c1c19]/15 px-2 py-0.5 rounded-lg bg-[#fcf9f4]"
                                 >
                                   {isExpanded ? '▲ Colapsar' : '▼ Expandir'}
                                 </button>
@@ -437,11 +441,11 @@ export const PreBEPChapters = ({
 
                                 {proto.children && proto.children.length > 0 && (
                                   <div className="mt-4 pt-4 border-t border-gray-300 space-y-4">
-                                    <h4 className="text-[11px] font-black uppercase text-[#0f4369] tracking-wider">SUB-ÍTEMS / SECCIONES DEL PROTOCOLO</h4>
+                                    <h4 className="text-[11px] font-semibold uppercase text-[#0f4369] tracking-wider">SUB-ÍTEMS / SECCIONES DEL PROTOCOLO</h4>
                                     {proto.children.map((child, cIdx) => {
                                       const isChildExpanded = expandedSubItems[child.id] ?? showFullProtocols;
                                       return (
-                                        <div key={child.id || cIdx} className="p-3 bg-white border border-gray-300 rounded shadow-sm">
+                                        <div key={child.id || cIdx} className="p-3 bg-[#fcf9f4] border border-[#1c1c19]/12 rounded-xl">
                                           <div className="flex justify-between items-start mb-1">
                                             <span className="font-bold text-xs uppercase text-gray-800">
                                               {child.codigo || child.code || `${cIdx + 1}.`} {child.nombre || child.name || child.titulo || 'Sub-ítem'}
@@ -485,7 +489,7 @@ export const PreBEPChapters = ({
             case 'materiales':
               chapterContent = (
                 <section className="w-full">
-                  <h2 className="text-2xl font-black mb-4 border-b-2 border-[#1c1c19] pb-2 uppercase tracking-tight text-[#0f4369]">
+                  <h2 className="text-xl font-bold mb-4 border-b border-[#1c1c19]/15 pb-2 uppercase tracking-tight text-[#0f4369]">
                     {getChapterNum(key)}. BASE DE DATOS DE MATERIALES
                   </h2>
                   <div className="mb-8 w-full">
@@ -500,7 +504,7 @@ export const PreBEPChapters = ({
             case 'documentos':
               chapterContent = (
                 <section className="w-full">
-                  <h2 className="text-2xl font-black mb-4 border-b-2 border-[#1c1c19] pb-2 uppercase tracking-tight text-[#0f4369]">
+                  <h2 className="text-xl font-bold mb-4 border-b border-[#1c1c19]/15 pb-2 uppercase tracking-tight text-[#0f4369]">
                     {getChapterNum(key)}. DOCUMENTOS ASOCIADOS
                   </h2>
                   <div className="space-y-3 mb-8">
@@ -508,12 +512,12 @@ export const PreBEPChapters = ({
                       <p className="text-xs text-gray-500 italic p-4 border border-gray-200">No hay documentos registrados.</p>
                     ) : (
                       documents.map((doc, idx) => (
-                        <div key={doc.id || idx} className="p-3 border border-[#1c1c19] bg-[#fcf9f4] flex justify-between items-center">
+                        <div key={doc.id || idx} className="p-3 border border-[#1c1c19]/12 rounded-xl bg-white shadow-sm flex justify-between items-center">
                           <div>
-                            <span className="font-bold text-xs uppercase text-[#0f4369]">{doc.nombre || doc.name || doc.title || 'Documento'}</span>
-                            <span className="text-[10px] text-gray-500 ml-2 font-mono uppercase">({doc.tipo || doc.type || 'Archivo'})</span>
+                            <span className="font-semibold text-xs uppercase text-[#0f4369]">{doc.nombre || doc.name || doc.title || 'Documento'}</span>
+                            <span className="text-[10.5px] text-[#72777f] ml-2 font-mono uppercase">({doc.tipo || doc.type || 'Archivo'})</span>
                           </div>
-                          <span className="text-[9px] text-gray-500 font-mono">{formatDate(doc.created_at || doc.fecha)}</span>
+                          <span className="text-[10.5px] text-[#72777f] font-mono">{formatDate(doc.created_at || doc.fecha)}</span>
                         </div>
                       ))
                     )}
@@ -526,7 +530,7 @@ export const PreBEPChapters = ({
             case 'calendario':
               chapterContent = (
                 <section className="w-full">
-                  <h2 className="text-2xl font-black mb-4 border-b-2 border-[#1c1c19] pb-2 uppercase tracking-tight text-[#0f4369]">
+                  <h2 className="text-xl font-bold mb-4 border-b border-[#1c1c19]/15 pb-2 uppercase tracking-tight text-[#0f4369]">
                     {getChapterNum(key)}. CALENDARIO MENSUAL Y ACTIVIDADES
                   </h2>
                   <div className="mb-8 w-full">
@@ -541,11 +545,11 @@ export const PreBEPChapters = ({
             case 'esquemas':
               chapterContent = (
                 <section className="w-full">
-                  <h2 className="text-2xl font-black mb-4 border-b-2 border-[#1c1c19] pb-2 uppercase tracking-tight text-[#0f4369]">
+                  <h2 className="text-xl font-bold mb-4 border-b border-[#1c1c19]/15 pb-2 uppercase tracking-tight text-[#0f4369]">
                     {getChapterNum(key)}. ESQUEMAS DEL PROYECTO
                   </h2>
                   
-                  <div className="border border-[#1c1c19] p-4 bg-[#fcf9f4] shadow-[4px_4px_0_0_rgba(28,28,25,1)] mb-8">
+                  <div className="border border-[#1c1c19]/12 rounded-xl p-4 bg-white shadow-sm mb-8">
                     <PreBEPEsquemaDetails projectId={projectId} />
                   </div>
 
@@ -557,7 +561,7 @@ export const PreBEPChapters = ({
             case 'objetivos':
               chapterContent = (
                 <section className="w-full">
-                  <h2 className="text-2xl font-black mb-4 border-b-2 border-[#1c1c19] pb-2 uppercase tracking-tight text-[#0f4369]">
+                  <h2 className="text-xl font-bold mb-4 border-b border-[#1c1c19]/15 pb-2 uppercase tracking-tight text-[#0f4369]">
                     {getChapterNum(key)}. OBJETIVOS Y USOS BIM
                   </h2>
                   
@@ -579,7 +583,7 @@ export const PreBEPChapters = ({
             case 'cronograma_entregas':
               chapterContent = (
                 <section className="w-full">
-                  <h2 className="text-2xl font-black mb-4 border-b-2 border-[#1c1c19] pb-2 uppercase tracking-tight text-[#0f4369]">
+                  <h2 className="text-xl font-bold mb-4 border-b border-[#1c1c19]/15 pb-2 uppercase tracking-tight text-[#0f4369]">
                     {getChapterNum(key)}. CRONOGRAMA DE ENTREGAS
                   </h2>
                   <div className="mb-8 w-full">
@@ -602,7 +606,7 @@ export const PreBEPChapters = ({
           <React.Fragment key={key}>
             {chapterContent}
             {index < array.length - 1 && (
-              <div className="w-full border-t border-dashed border-gray-400 my-8"></div>
+              <div className="w-full border-t border-dashed border-[#1c1c19]/15 my-8"></div>
             )}
           </React.Fragment>
         );

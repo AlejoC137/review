@@ -6,6 +6,16 @@ import { NODE_TYPES } from './constants';
 import { useResources } from '../../hooks/useResources';
 import ContentBlockEditor from '../../components/modules/ContentBlockEditor';
 
+const TYPE_BADGE_COLORS = {
+  '.RVT': 'bg-blue-600',
+  '.RTE': 'bg-teal-600',
+  '.RFA': 'bg-purple-600',
+  '.DWG': 'bg-orange-500',
+  '.PDF': 'bg-red-500',
+  '.DOC': 'bg-sky-500',
+  '.MD': 'bg-amber-700',
+};
+
 const EsquemaNodeModal = ({ node, activeEsquema, onClose, onSave, isAdmin, onAssociationsChanged }) => {
   console.group(`[NODO INSPECCIONADO] "${node.name}"`);
   console.log('📐 esquema_nodes (tabla: esquema_nodes)          →', { id: node.id, name: node.name, category: node.category, type: node.type, description: node.description });
@@ -166,7 +176,7 @@ const EsquemaNodeModal = ({ node, activeEsquema, onClose, onSave, isAdmin, onAss
       type,
       category,
       recurso_id: firstResource ? firstResource.id : null,
-      RECURSO: firstResource  // { id, title, category, url, ... }
+      RECURSO: firstResource
     });
   };
 
@@ -196,20 +206,26 @@ const EsquemaNodeModal = ({ node, activeEsquema, onClose, onSave, isAdmin, onAss
   const filteredSearchResources = allResources.filter(r => !linkedResources.includes(r.id) && r.title?.toLowerCase().includes(searchResource.toLowerCase()));
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className="bg-[#fcf9f4] w-full max-w-5xl h-[85vh] flex flex-col border-2 border-[#1c1c19] shadow-[16px_16px_0_0_rgba(28,28,25,1)] font-sans">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#1c1c19]/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+      <div className="bg-[#fcf9f4] w-full max-w-5xl h-[86vh] flex flex-col border border-[#1c1c19]/12 rounded-2xl shadow-2xl overflow-hidden">
 
-        {/* Header Blueprint - Standardized */}
-        <div className="bg-[#1c1c19] text-white p-4 flex justify-between items-center border-b-2 border-[#1c1c19]">
-          <div className="flex items-center gap-4">
-            <Database className="text-[#e5e2dd]" size={20} strokeWidth={3} />
+        {/* Header */}
+        <div className="bg-[#1c1c19] text-white px-6 py-4 flex justify-between items-center shrink-0">
+          <div className="flex items-center gap-3.5">
+            <div className="p-2 rounded-lg bg-white/10">
+              <Database className="text-sky-200" size={18} />
+            </div>
             <div>
-              <h2 className="text-lg font-black uppercase tracking-tighter">INSPECCIÓN_NODO_ISO: {node.id}</h2>
-              <p className="font-mono text-[9px] text-white/50 tracking-[3px] uppercase opacity-70">REF_UUID: {node.id.toUpperCase()}</p>
+              <h2 className="text-base font-bold tracking-tight">Inspección de nodo ISO · {node.id}</h2>
+              <p className="font-mono text-[11px] text-white/60">REF: {node.id.toUpperCase()}</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-red-600 transition-all border-2 border-transparent hover:border-white">
-            <X size={20} strokeWidth={3} />
+          <button
+            onClick={onClose}
+            className="p-2 rounded-lg text-white/75 hover:text-white hover:bg-white/15 transition-colors"
+            title="Cerrar"
+          >
+            <X size={18} />
           </button>
         </div>
 
@@ -217,33 +233,38 @@ const EsquemaNodeModal = ({ node, activeEsquema, onClose, onSave, isAdmin, onAss
         <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
 
           {/* Left Column: Data Editor */}
-          <div className="flex-1 p-6 flex flex-col gap-6 overflow-auto border-r-[3px] border-[#1c1c19] bg-white">
+          <div className="flex-1 p-6 flex flex-col gap-5 overflow-auto border-r border-[#1c1c19]/12 bg-white">
             <div>
-              <label className="block font-mono text-[9px] font-black tracking-widest text-[#0f4369] mb-2 border-b-2 border-[#1c1c19]/10 pb-1 uppercase">TÍTULO DEL COMPONENTE</label>
+              <label className="block text-[11px] font-semibold text-[#0f4369] uppercase tracking-wide mb-1.5">
+                Título del componente
+              </label>
               <input
                 value={name}
                 onChange={e => setName(e.target.value)}
-                className="w-full text-base font-bold border-2 border-[#1c1c19] bg-[#fcf9f4] p-3 focus:outline-none focus:shadow-[4px_4px_0_0_rgba(15,67,105,1)] transition-all uppercase"
+                className="w-full text-sm font-semibold border border-[#1c1c19]/12 bg-[#fcf9f4] rounded-lg px-3.5 py-2.5 focus:bg-white focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 transition-all"
               />
             </div>
 
             <div>
-              <label className="block font-mono text-[9px] font-black tracking-widest text-[#0f4369] mb-2 border-b-2 border-[#1c1c19]/10 pb-1 uppercase">CATEGORÍA TÉCNICA</label>
+              <label className="block text-[11px] font-semibold text-[#0f4369] uppercase tracking-wide mb-1.5">
+                Categoría técnica
+              </label>
               <div className="flex flex-wrap gap-2">
                 {[
-                  { value: '', label: 'SIN CATEGORÍA' },
-                  { value: 'Protocolo', label: 'PROTOCOLO' },
-                  { value: 'Manual', label: 'MANUAL' },
-                  { value: 'Plantilla', label: 'PLANTILLA' },
-                  { value: 'Requisito', label: 'REQUISITO' }
+                  { value: '', label: 'Sin categoría' },
+                  { value: 'Protocolo', label: 'Protocolo' },
+                  { value: 'Manual', label: 'Manual' },
+                  { value: 'Plantilla', label: 'Plantilla' },
+                  { value: 'Requisito', label: 'Requisito' }
                 ].map(cType => (
                   <button
                     key={cType.value}
                     onClick={() => setCategory(cType.value)}
-                    className={`px-4 py-2 text-[10px] font-black tracking-widest uppercase border-2 transition-all flex items-center gap-2 ${category === cType.value
-                      ? 'bg-[#1c1c19] text-white border-[#1c1c19] shadow-[4px_4px_0_0_rgba(15,67,105,1)]'
-                      : 'bg-white text-[#1c1c19] border-[#1c1c19]/20 hover:border-[#1c1c19]'
-                      }`}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                      category === cType.value
+                        ? 'bg-[#0f4369] text-white border-[#0f4369] shadow-sm'
+                        : 'bg-[#f6f3ee] text-[#1c1c19] border-transparent hover:border-[#1c1c19]/15'
+                    }`}
                   >
                     {cType.label}
                   </button>
@@ -252,68 +273,74 @@ const EsquemaNodeModal = ({ node, activeEsquema, onClose, onSave, isAdmin, onAss
             </div>
 
             <div>
-              <label className="block font-mono text-[9px] font-black tracking-widest text-[#0f4369] mb-2 border-b-2 border-[#1c1c19]/10 pb-1 uppercase">TIPO DE COMPONENTE</label>
+              <label className="block text-[11px] font-semibold text-[#0f4369] uppercase tracking-wide mb-1.5">
+                Tipo de componente
+              </label>
               <div className="flex flex-wrap gap-2">
-                {Object.values(NODE_TYPES).map(tType => (
-                  <button
-                    key={tType}
-                    onClick={() => setType(tType)}
-                    className={`px-4 py-2 text-[10px] font-black tracking-widest uppercase border-2 transition-all flex items-center gap-2 ${type === tType
-                      ? 'bg-[#1c1c19] text-white border-[#1c1c19] shadow-[4px_4px_0_0_rgba(15,67,105,1)]'
-                      : 'bg-white text-[#1c1c19] border-[#1c1c19]/20 hover:border-[#1c1c19]'
+                {Object.values(NODE_TYPES).map(tType => {
+                  const dotColor = TYPE_BADGE_COLORS[tType];
+                  return (
+                    <button
+                      key={tType}
+                      onClick={() => setType(tType)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors flex items-center gap-2 ${
+                        type === tType
+                          ? 'bg-[#1c1c19] text-white border-[#1c1c19] shadow-sm'
+                          : 'bg-white text-[#1c1c19] border-[#1c1c19]/12 hover:bg-[#f6f3ee]'
                       }`}
-                  >
-                    {tType === '.RVT' && <span className="w-3 h-3 bg-blue-600 rounded-[1px] flex items-center justify-center text-[5px] font-black text-white">RVT</span>}
-                    {tType === '.RTE' && <span className="w-3 h-3 bg-teal-600 rounded-[1px] flex items-center justify-center text-[5px] font-black text-white">RTE</span>}
-                    {tType === '.RFA' && <span className="w-3 h-3 bg-purple-600 rounded-[1px] flex items-center justify-center text-[5px] font-black text-white">RFA</span>}
-                    {tType === '.DWG' && <span className="w-3 h-3 bg-orange-500 rounded-[1px] flex items-center justify-center text-[5px] font-black text-white">DWG</span>}
-                    {tType === '.PDF' && <span className="w-3 h-3 bg-red-500 rounded-[1px] flex items-center justify-center text-[5px] font-black text-white">PDF</span>}
-                    {tType === '.DOC' && <span className="w-3 h-3 bg-blue-300 rounded-[1px] flex items-center justify-center text-[5px] font-black text-white">DOC</span>}
-                    {tType === '.MD' && <span className="w-3 h-3 bg-yellow-800 rounded-[1px] flex items-center justify-center text-[5px] font-black text-white">MD</span>}
-                    {tType}
-                  </button>
-                ))}
+                    >
+                      {dotColor && <span className={`w-2 h-2 rounded-full ${dotColor}`} />}
+                      {tType}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div className="flex-1 flex flex-col">
-              <label className="block font-mono text-[10px] font-black tracking-widest text-[#0f4369] mb-2 border-b-2 border-[#1c1c19] pb-1 uppercase">DEFINICIÓN NORMATIVA (MARKDOWN ENABLED)</label>
+              <label className="block text-[11px] font-semibold text-[#0f4369] uppercase tracking-wide mb-1.5">
+                Definición normativa (Markdown)
+              </label>
               <textarea
                 value={description}
                 onChange={e => setDescription(e.target.value)}
-                className="flex-1 w-full min-h-[150px] resize-none font-mono text-sm leading-relaxed border-2 border-[#1c1c19] bg-[#f6f3ee] p-4 focus:outline-none focus:ring-4 focus:ring-[#0f4369]/20 shadow-[inner_4px_4px_0_0_rgba(28,28,25,0.05)] transition-all"
+                className="flex-1 w-full min-h-[140px] resize-none text-sm leading-relaxed border border-[#1c1c19]/12 rounded-xl bg-[#fcf9f4] p-3.5 focus:bg-white focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 transition-all"
                 placeholder="Escribe la definición aquí..."
               />
             </div>
 
             {/* Roles Section */}
             <div>
-              <label className="block font-mono text-[9px] font-black tracking-widest text-[#0f4369] mb-2 border-b-2 border-[#1c1c19]/10 pb-1 uppercase">ROLES ASOCIADOS (EJ: BIM MANAGER, COORDINADOR)</label>
+              <label className="block text-[11px] font-semibold text-[#0f4369] uppercase tracking-wide mb-1.5">
+                Roles asociados (ej. BIM Manager, Coordinador)
+              </label>
               <div className="flex gap-2">
-                <div className="bg-[#1c1c19] p-3 flex items-center justify-center text-white border-2 border-[#1c1c19]">
-                  <Users size={18} />
+                <div className="bg-[#f6f3ee] border border-[#1c1c19]/12 rounded-lg px-3 flex items-center justify-center text-[#0f4369]">
+                  <Users size={16} />
                 </div>
                 <input
                   value={roles}
                   onChange={e => setRoles(e.target.value)}
                   placeholder="Especifique roles..."
-                  className="w-full text-sm font-bold border-2 border-[#1c1c19] bg-[#fcf9f4] p-3 focus:outline-none focus:shadow-[4px_4px_0_0_rgba(15,67,105,1)] transition-all uppercase"
+                  className="w-full text-sm border border-[#1c1c19]/12 rounded-lg bg-[#fcf9f4] px-3 py-2 focus:bg-white focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 transition-all"
                 />
               </div>
             </div>
 
             {/* External Links Section */}
-            <div className="border-2 border-[#1c1c19] p-4 bg-[#fcf9f4]">
-              <label className="block font-mono text-[9px] font-black tracking-widest text-[#0f4369] mb-4 border-b-2 border-[#1c1c19]/10 pb-1 uppercase">ENLACES EXTERNOS (LINK)</label>
+            <div className="border border-[#1c1c19]/12 rounded-xl p-4 bg-[#fcf9f4]">
+              <label className="block text-[11px] font-semibold text-[#0f4369] uppercase tracking-wide mb-3">
+                Enlaces externos
+              </label>
 
-              <div className="flex flex-col gap-2 mb-4">
+              <div className="flex flex-col gap-2 mb-3">
                 {externalLinks.map((link, idx) => (
-                  <div key={idx} className="flex items-center justify-between bg-white border-2 border-[#1c1c19] p-2 shadow-[2px_2px_0_0_rgba(28,28,25,1)]">
+                  <div key={idx} className="flex items-center justify-between bg-white border border-[#1c1c19]/12 rounded-lg px-3 py-2 shadow-sm">
                     <div className="flex flex-col overflow-hidden">
-                      <span className="text-[10px] font-black uppercase truncate">{link.title || 'Sin Título'}</span>
-                      <span className="text-[8px] font-mono opacity-50 truncate">{link.url}</span>
+                      <span className="text-xs font-semibold text-[#1c1c19] truncate">{link.title || 'Sin título'}</span>
+                      <span className="text-[11px] font-mono text-[#72777f] truncate">{link.url}</span>
                     </div>
-                    <button onClick={() => removeExternalLink(idx)} className="text-red-500 hover:bg-red-50 p-1">
+                    <button onClick={() => removeExternalLink(idx)} className="text-red-500 hover:bg-red-50 p-1.5 rounded-lg transition-colors">
                       <Trash2 size={14} />
                     </button>
                   </div>
@@ -322,23 +349,23 @@ const EsquemaNodeModal = ({ node, activeEsquema, onClose, onSave, isAdmin, onAss
 
               {isAdmin && (
                 <div className="flex gap-2">
-                  <div className="flex-1 flex flex-col gap-1">
+                  <div className="flex-1 flex flex-col gap-1.5">
                     <input
-                      placeholder="Título (Opcional)"
+                      placeholder="Título (opcional)"
                       value={newLink.title}
                       onChange={e => setNewLink({ ...newLink, title: e.target.value })}
-                      className="text-[10px] uppercase font-bold p-2 border border-[#1c1c19] focus:outline-none"
+                      className="text-xs px-3 py-2 bg-white border border-[#1c1c19]/12 rounded-lg focus:outline-none focus:border-[#0f4369]"
                     />
                     <input
                       placeholder="URL (https://...)"
                       value={newLink.url}
                       onChange={e => setNewLink({ ...newLink, url: e.target.value })}
-                      className="text-[10px] font-mono p-2 border border-[#1c1c19] focus:outline-none"
+                      className="text-xs font-mono px-3 py-2 bg-white border border-[#1c1c19]/12 rounded-lg focus:outline-none focus:border-[#0f4369]"
                     />
                   </div>
                   <button
                     onClick={addExternalLink}
-                    className="bg-[#0f4369] text-white px-4 flex items-center justify-center hover:bg-[#1c1c19] transition-all"
+                    className="bg-[#0f4369] hover:bg-[#0c3554] text-white px-4 rounded-lg flex items-center justify-center shadow-sm transition-colors"
                   >
                     <Plus size={16} />
                   </button>
@@ -347,20 +374,22 @@ const EsquemaNodeModal = ({ node, activeEsquema, onClose, onSave, isAdmin, onAss
             </div>
 
             {/* External Resources Section */}
-            <div className="border-2 border-dashed border-[#1c1c19]/30 p-4 bg-white">
-              <label className="block font-mono text-[9px] font-black tracking-widest text-[#e62020] mb-4 border-b-2 border-[#1c1c19]/10 pb-1 uppercase">RECURSOS ADICIONALES (EXTERNOS)</label>
+            <div className="border border-dashed border-[#1c1c19]/20 rounded-xl p-4 bg-white">
+              <label className="block text-[11px] font-semibold text-[#0f4369] uppercase tracking-wide mb-3">
+                Recursos adicionales (externos)
+              </label>
 
-              <div className="flex flex-col gap-2 mb-4">
+              <div className="flex flex-col gap-2 mb-3">
                 {externalResources.map((res, idx) => (
-                  <div key={idx} className="flex items-center justify-between bg-[#f6f3ee] border border-[#1c1c19] p-2">
+                  <div key={idx} className="flex items-center justify-between bg-[#f6f3ee] border border-[#1c1c19]/10 rounded-lg px-3 py-2">
                     <div className="flex items-center gap-2 overflow-hidden">
-                      <FileText size={12} className="text-[#0f4369]" />
+                      <FileText size={14} className="text-[#0f4369] shrink-0" />
                       <div className="flex flex-col overflow-hidden">
-                        <span className="text-[10px] font-bold uppercase truncate">{res.title || 'Recurso'}</span>
-                        <span className="text-[8px] font-mono opacity-50 truncate">{res.url}</span>
+                        <span className="text-xs font-semibold text-[#1c1c19] truncate">{res.title || 'Recurso'}</span>
+                        <span className="text-[11px] font-mono text-[#72777f] truncate">{res.url}</span>
                       </div>
                     </div>
-                    <button onClick={() => removeExternalResource(idx)} className="text-red-500 hover:bg-red-50 p-1">
+                    <button onClick={() => removeExternalResource(idx)} className="text-red-500 hover:bg-red-50 p-1.5 rounded-lg transition-colors">
                       <Trash2 size={14} />
                     </button>
                   </div>
@@ -369,23 +398,23 @@ const EsquemaNodeModal = ({ node, activeEsquema, onClose, onSave, isAdmin, onAss
 
               {isAdmin && (
                 <div className="flex gap-2">
-                  <div className="flex-1 flex flex-col gap-1">
+                  <div className="flex-1 flex flex-col gap-1.5">
                     <input
-                      placeholder="Nombre del Recurso"
+                      placeholder="Nombre del recurso"
                       value={newResource.title}
                       onChange={e => setNewResource({ ...newResource, title: e.target.value })}
-                      className="text-[10px] uppercase font-bold p-2 border border-[#1c1c19] bg-[#fcf9f4] focus:outline-none"
+                      className="text-xs px-3 py-2 border border-[#1c1c19]/12 bg-[#fcf9f4] rounded-lg focus:bg-white focus:outline-none focus:border-[#0f4369]"
                     />
                     <input
-                      placeholder="URL del Recurso"
+                      placeholder="URL del recurso"
                       value={newResource.url}
                       onChange={e => setNewResource({ ...newResource, url: e.target.value })}
-                      className="text-[10px] font-mono p-2 border border-[#1c1c19] bg-[#fcf9f4] focus:outline-none"
+                      className="text-xs font-mono px-3 py-2 border border-[#1c1c19]/12 bg-[#fcf9f4] rounded-lg focus:bg-white focus:outline-none focus:border-[#0f4369]"
                     />
                   </div>
                   <button
                     onClick={addExternalResource}
-                    className="bg-[#e62020] text-white px-4 flex items-center justify-center hover:bg-red-800 transition-all shadow-[2px_2px_0_0_rgba(28,28,25,1)]"
+                    className="bg-[#1c1c19] hover:bg-[#0f4369] text-white px-4 rounded-lg flex items-center justify-center shadow-sm transition-colors"
                   >
                     <Plus size={16} />
                   </button>
@@ -394,188 +423,203 @@ const EsquemaNodeModal = ({ node, activeEsquema, onClose, onSave, isAdmin, onAss
             </div>
           </div>
 
-          {/* Right Column: Simulated Relational Tools */}
-          <div className="w-full md:w-[400px] p-6 flex flex-col gap-8 overflow-auto bg-[#f6f3ee]">
+          {/* Right Column: Relational Tools */}
+          <div className="w-full md:w-[390px] p-6 flex flex-col gap-6 overflow-auto bg-[#f6f3ee]">
 
             {/* Modules */}
             <section>
-              <div className="flex justify-between items-end mb-4 border-b-2 border-[#1c1c19] pb-1 relative">
-                <label className="block font-mono text-[10px] font-black tracking-widest text-[#1c1c19] uppercase">MÓDULOS ASOCIADOS</label>
+              <div className="flex justify-between items-center mb-3 pb-2 border-b border-[#1c1c19]/12">
+                <label className="text-[11px] font-semibold uppercase tracking-wide text-[#1c1c19]">
+                  Módulos asociados
+                </label>
                 {isAdmin && (
                   <button
                     onClick={() => setIsModuleSearchOpen(!isModuleSearchOpen)}
-                    className="text-[10px] font-bold text-[#0f4369] hover:underline flex items-center gap-1"
+                    className="text-[11px] font-semibold text-[#0f4369] hover:underline flex items-center gap-1"
                   >
-                    <Plus size={12} strokeWidth={3} /> VINCULAR
+                    <Plus size={13} /> Vincular
                   </button>
                 )}
               </div>
 
               {isModuleSearchOpen && isAdmin && (
-                <div className="mb-4 bg-white border-2 border-[#0f4369] p-2 relative z-10 shadow-lg">
-                  <div className="flex items-center border-b-2 border-[#1c1c19] pb-1 mb-2">
+                <div className="mb-3 bg-white border border-[#0f4369]/40 rounded-xl p-2.5 shadow-lg">
+                  <div className="flex items-center border-b border-[#1c1c19]/10 pb-2 mb-2">
                     <Search size={14} className="text-[#0f4369] mr-2" />
                     <input
                       autoFocus
                       value={searchModule}
                       onChange={e => setSearchModule(e.target.value)}
                       placeholder="Buscar módulo..."
-                      className="w-full text-xs font-bold bg-transparent outline-none uppercase"
+                      className="w-full text-xs bg-transparent outline-none"
                     />
-                    <button onClick={() => setIsModuleSearchOpen(false)} className="text-[#e62020]"><X size={14} /></button>
+                    <button onClick={() => setIsModuleSearchOpen(false)} className="text-[#72777f] hover:text-[#1c1c19]">
+                      <X size={14} />
+                    </button>
                   </div>
-                  <div className="max-h-[120px] overflow-auto flex flex-col gap-1">
+                  <div className="max-h-[140px] overflow-auto flex flex-col gap-1">
                     {filteredSearchModules.map(m => (
                       <div
                         key={m.id}
                         onClick={() => handleLinkModule(m.id)}
-                        className="text-xs font-bold cursor-pointer hover:bg-[#0f4369] hover:text-white p-1"
+                        className="text-xs font-medium cursor-pointer hover:bg-[#0f4369] hover:text-white px-2 py-1.5 rounded-lg transition-colors"
                       >
                         {m.title}
                       </div>
                     ))}
-                    {filteredSearchModules.length === 0 && <div className="text-[10px] text-gray-500 p-1">No hay coincidencias.</div>}
+                    {filteredSearchModules.length === 0 && <div className="text-xs text-[#72777f] px-2 py-1">No hay coincidencias.</div>}
                   </div>
                 </div>
               )}
 
               <div className="flex flex-col gap-2">
                 {displayLinkedModules.map(m => (
-                  <div key={m.id} className="bg-white border-2 border-[#1c1c19] p-2 group shadow-[2px_2px_0_0_rgba(28,28,25,1)] flex items-center justify-between">
-                    <div className="flex items-center gap-3 overflow-hidden">
-                      <div className="w-8 h-8 flex items-center justify-center bg-[#1c1c19] text-white shrink-0">
+                  <div key={m.id} className="bg-white border border-[#1c1c19]/12 rounded-xl p-2.5 shadow-sm flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 overflow-hidden">
+                      <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#0f4369]/10 text-[#0f4369] shrink-0">
                         <Database size={14} />
                       </div>
-                      <p className="text-xs font-bold uppercase leading-tight truncate">{m.title}</p>
+                      <p className="text-xs font-semibold text-[#1c1c19] leading-tight truncate">{m.title}</p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         onClick={() => navigate(`/module/${m.id}`)}
-                        className="p-1 px-2 border-2 border-[#1c1c19] text-[#1c1c19] bg-[#fcf9f4] hover:bg-[#1c1c19] hover:text-white transition-all text-[9px] font-bold uppercase tracking-widest flex items-center gap-1.5"
-                        title="View module"
+                        className="px-2 py-1 rounded-lg border border-[#1c1c19]/12 text-[#1c1c19] bg-[#fcf9f4] hover:bg-[#0f4369] hover:text-white transition-colors text-[11px] font-semibold flex items-center gap-1"
+                        title="Ver módulo"
                       >
-                        <Eye size={12} /> VER
+                        <Eye size={12} /> Ver
                       </button>
                       {isAdmin && (
                         <button
                           onClick={() => handleUnlinkModule(m.id)}
-                          className="p-1 text-[#e62020] hover:bg-[#e62020]/10 transition-all"
+                          className="p-1 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                           title="Eliminar asociación"
                         >
-                          <X size={14} strokeWidth={3} />
+                          <X size={14} />
                         </button>
                       )}
                     </div>
                   </div>
                 ))}
-                {displayLinkedModules.length === 0 && <p className="text-[10px] font-mono opacity-50 uppercase text-center py-4 bg-white/30 border-2 border-dashed border-[#1c1c19]/10">No hay módulos vinculados.</p>}
+                {displayLinkedModules.length === 0 && (
+                  <p className="text-xs text-[#72777f] text-center py-4 bg-white/50 border border-dashed border-[#1c1c19]/15 rounded-xl">
+                    No hay módulos vinculados.
+                  </p>
+                )}
               </div>
             </section>
 
             {/* Resources */}
             <section>
-              <div className="flex justify-between items-end mb-4 border-b-2 border-[#1c1c19] pb-1 relative">
-                <label className="block font-mono text-[10px] font-black tracking-widest text-[#1c1c19] uppercase">RECURSOS TÉCNICOS VINCULADOS</label>
+              <div className="flex justify-between items-center mb-3 pb-2 border-b border-[#1c1c19]/12">
+                <label className="text-[11px] font-semibold uppercase tracking-wide text-[#1c1c19]">
+                  Recursos técnicos vinculados
+                </label>
                 {isAdmin && (
                   <button
                     onClick={() => setIsResourceSearchOpen(!isResourceSearchOpen)}
-                    className="text-[10px] font-bold text-[#e62020] hover:underline flex items-center gap-1"
+                    className="text-[11px] font-semibold text-[#0f4369] hover:underline flex items-center gap-1"
                   >
-                    <Plus size={12} strokeWidth={3} /> VINCULAR
+                    <Plus size={13} /> Vincular
                   </button>
                 )}
               </div>
 
               {isResourceSearchOpen && isAdmin && (
-                <div className="mb-4 bg-white border-2 border-[#e62020] p-2 relative z-10 shadow-lg">
-                  <div className="flex items-center border-b-2 border-[#1c1c19] pb-1 mb-2">
-                    <Search size={14} className="text-[#e62020] mr-2" />
+                <div className="mb-3 bg-white border border-[#0f4369]/40 rounded-xl p-2.5 shadow-lg">
+                  <div className="flex items-center border-b border-[#1c1c19]/10 pb-2 mb-2">
+                    <Search size={14} className="text-[#0f4369] mr-2" />
                     <input
                       autoFocus
                       value={searchResource}
                       onChange={e => setSearchResource(e.target.value)}
                       placeholder="Buscar recurso..."
-                      className="w-full text-xs font-bold bg-transparent outline-none uppercase"
+                      className="w-full text-xs bg-transparent outline-none"
                     />
-                    <button onClick={() => setIsResourceSearchOpen(false)} className="text-[#e62020]"><X size={14} /></button>
+                    <button onClick={() => setIsResourceSearchOpen(false)} className="text-[#72777f] hover:text-[#1c1c19]">
+                      <X size={14} />
+                    </button>
                   </div>
-                  <div className="max-h-[120px] overflow-auto flex flex-col gap-1">
+                  <div className="max-h-[140px] overflow-auto flex flex-col gap-1">
                     {filteredSearchResources.map(r => (
                       <div
                         key={r.id}
                         onClick={() => handleLinkResource(r.id)}
-                        className="text-[11px] cursor-pointer hover:bg-[#e62020] hover:text-white p-1 flex justify-between"
+                        className="text-xs cursor-pointer hover:bg-[#0f4369] hover:text-white px-2 py-1.5 rounded-lg flex justify-between gap-2 transition-colors"
                       >
-                        <span className="font-bold truncate">{r.title}</span>
-                        <span className="text-[9px] font-black opacity-70 ml-2 shrink-0">{r.category}</span>
+                        <span className="font-medium truncate">{r.title}</span>
+                        <span className="text-[11px] opacity-70 shrink-0">{r.category}</span>
                       </div>
                     ))}
-                    {filteredSearchResources.length === 0 && <div className="text-[10px] text-gray-500 p-1">No hay coincidencias.</div>}
+                    {filteredSearchResources.length === 0 && <div className="text-xs text-[#72777f] px-2 py-1">No hay coincidencias.</div>}
                   </div>
                 </div>
               )}
 
               <div className="flex flex-col gap-2">
                 {displayLinkedResources.map(r => (
-                  <div key={r.id} className="bg-white border-2 border-[#1c1c19] p-2 flex items-center justify-between group transition-all shadow-[2px_2px_0_0_rgba(28,28,25,0.1)] hover:shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:-translate-y-0.5">
+                  <div key={r.id} className="bg-white border border-[#1c1c19]/12 rounded-xl p-2.5 flex items-center justify-between gap-2 group transition-all shadow-sm hover:border-[#0f4369]/35">
                     <div className="flex items-center gap-2 overflow-hidden">
                       {['protocolo', 'manual', 'plantilla'].includes(r.category?.toLowerCase()) ? (
                         <BookOpen size={14} className="text-[#0f4369] shrink-0" />
                       ) : (
                         <FileText size={14} className="text-[#0f4369] shrink-0" />
                       )}
-                      <p className="text-[11px] font-bold truncate pr-1">{r.title}</p>
+                      <p className="text-xs font-semibold text-[#1c1c19] truncate">{r.title}</p>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         onClick={() => navigate(
                           ['protocolo', 'manual', 'plantilla'].includes(r.category?.toLowerCase()) ? `/resourceView/${r.id}` : `/resource/${r.id}`
                         )}
-                        className="p-1 px-2 border border-[#1c1c19] text-[#1c1c19] bg-[#fcf9f4] hover:bg-[#1c1c19] hover:text-white transition-all text-[8px] font-bold uppercase tracking-widest flex items-center gap-1.5"
-                        title="Ver Documento"
+                        className="px-2 py-1 rounded-lg border border-[#1c1c19]/12 text-[#1c1c19] bg-[#fcf9f4] hover:bg-[#0f4369] hover:text-white transition-colors text-[11px] font-semibold flex items-center gap-1"
+                        title="Ver documento"
                       >
-                        <Eye size={10} /> VER
+                        <Eye size={11} /> Ver
                       </button>
-                      <span className="text-[7px] font-black bg-[#1c1c19] text-white px-1 py-0.5">
-                        {['protocolo', 'manual', 'plantilla'].includes(r.category?.toLowerCase()) 
-                          ? (r.category?.toUpperCase() || 'DOC') 
+                      <span className="text-[11px] font-semibold bg-[#f6f3ee] text-[#493f36] px-1.5 py-0.5 rounded-md">
+                        {['protocolo', 'manual', 'plantilla'].includes(r.category?.toLowerCase())
+                          ? (r.category || 'Doc')
                           : (r.category?.substring(0, 3).toUpperCase() || 'DOC')}
                       </span>
                       {isAdmin && (
                         <button
                           onClick={() => handleUnlinkResource(r.id)}
-                          className="p-0.5 text-[#e62020] hover:bg-[#e62020]/10 transition-all opacity-0 group-hover:opacity-100"
+                          className="p-1 text-red-500 hover:bg-red-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
                           title="Eliminar asociación"
                         >
-                          <X size={12} strokeWidth={3} />
+                          <X size={13} />
                         </button>
                       )}
                     </div>
                   </div>
                 ))}
                 {displayLinkedResources.length === 0 && (
-                  <p className="text-[10px] font-mono opacity-50 uppercase text-center py-4 bg-white/30 border-2 border-dashed border-[#1c1c19]/10">No hay recursos vinculados.</p>
+                  <p className="text-xs text-[#72777f] text-center py-4 bg-white/50 border border-dashed border-[#1c1c19]/15 rounded-xl">
+                    No hay recursos vinculados.
+                  </p>
                 )}
               </div>
             </section>
 
             {/* Preview Section */}
             {displayLinkedResources.length > 0 && (
-              <section className="mt-2 border-2 border-[#1c1c19] bg-white p-4 shadow-[4px_4px_0_0_rgba(28,28,25,1)] flex flex-col min-h-[300px] max-h-[450px]">
-                <div className="flex justify-between items-center mb-3 border-b-2 border-[#1c1c19] pb-1 shrink-0">
-                  <label className="block font-mono text-[10px] font-black tracking-widest text-[#1c1c19] uppercase">PREVISUALIZACIÓN DE RECURSO</label>
+              <section className="border border-[#1c1c19]/12 rounded-xl bg-white p-4 shadow-sm flex flex-col min-h-[280px] max-h-[440px]">
+                <div className="flex justify-between items-center mb-3 pb-2 border-b border-[#1c1c19]/10 shrink-0">
+                  <label className="text-[11px] font-semibold uppercase tracking-wide text-[#1c1c19]">
+                    Previsualización de recurso
+                  </label>
                 </div>
-                {/* Tabs if multiple */}
                 {displayLinkedResources.length > 1 && (
-                  <div className="flex gap-1 overflow-x-auto pb-2 border-b border-[#1c1c19]/10 mb-2 scrollbar-thin shrink-0">
+                  <div className="flex gap-1.5 overflow-x-auto pb-2 border-b border-[#1c1c19]/10 mb-2 shrink-0">
                     {displayLinkedResources.map(r => (
                       <button
                         key={r.id}
                         onClick={() => setSelectedPreviewId(r.id)}
-                        className={`px-2 py-1 text-[9px] font-bold uppercase border-2 truncate max-w-[120px] transition-all shrink-0 ${
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border truncate max-w-[130px] transition-colors shrink-0 ${
                           selectedPreviewId === r.id
-                            ? 'bg-[#1c1c19] text-white border-[#1c1c19]'
-                            : 'bg-[#fcf9f4] text-[#1c1c19] border-[#1c1c19]/20 hover:border-[#1c1c19]'
+                            ? 'bg-[#0f4369] text-white border-[#0f4369]'
+                            : 'bg-[#fcf9f4] text-[#1c1c19] border-[#1c1c19]/12 hover:border-[#0f4369]/40'
                         }`}
                       >
                         {r.title}
@@ -583,7 +627,6 @@ const EsquemaNodeModal = ({ node, activeEsquema, onClose, onSave, isAdmin, onAss
                     ))}
                   </div>
                 )}
-                {/* Preview Content */}
                 <ResourcePreviewPanel resourceId={selectedPreviewId || displayLinkedResources[0]?.id} />
               </section>
             )}
@@ -591,30 +634,31 @@ const EsquemaNodeModal = ({ node, activeEsquema, onClose, onSave, isAdmin, onAss
         </div>
 
         {/* Footer Controls */}
-        <div className="bg-[#1c1c19] p-4 flex justify-end gap-4 border-t-4 border-[#1c1c19] shrink-0">
-          <div className="flex gap-4">
-            <button onClick={onClose} className="px-6 py-2 text-white font-bold tracking-widest text-sm hover:underline font-mono">
-              CANCELAR
+        <div className="bg-white px-6 py-3.5 flex justify-end items-center gap-3 border-t border-[#1c1c19]/12 shrink-0">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 rounded-lg text-xs font-semibold text-[#72777f] hover:text-[#1c1c19] hover:bg-[#f6f3ee] transition-colors"
+          >
+            Cancelar
+          </button>
+          {isAdmin ? (
+            <button
+              onClick={handleSave}
+              className="flex items-center gap-2 px-5 py-2 bg-[#0f4369] hover:bg-[#0c3554] text-white rounded-lg font-semibold text-xs shadow-sm transition-colors"
+            >
+              <Save size={15} />
+              Guardar cambios
             </button>
-            {isAdmin ? (
-              <button
-                onClick={handleSave}
-                className="flex items-center gap-2 px-8 py-2 bg-[#e5e2dd] text-[#1c1c19] font-black tracking-widest text-sm uppercase shadow-[4px_4px_0_0_rgba(255,255,255,0.2)] hover:bg-white transition-colors"
-              >
-                <Save size={16} strokeWidth={3} />
-                GUARDAR CAMBIOS
-              </button>
-            ) : (
-              <button className="px-8 py-2 bg-[#1c1c19] border-2 border-[#f6f3ee]/20 text-[#f6f3ee]/50 font-black tracking-widest text-sm uppercase cursor-not-allowed">
-                SOLO LECTURA
-              </button>
-            )}
-          </div>
+          ) : (
+            <button className="px-5 py-2 bg-[#f6f3ee] border border-[#1c1c19]/12 text-[#72777f] rounded-lg font-semibold text-xs cursor-not-allowed">
+              Solo lectura
+            </button>
+          )}
         </div>
       </div>
     </div>
   );
-}
+};
 
 // Sub-component for displaying a compact preview of a linked resource
 function ResourcePreviewPanel({ resourceId }) {
@@ -657,16 +701,16 @@ function ResourcePreviewPanel({ resourceId }) {
 
   if (loading) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center py-12 text-[10px] font-black uppercase tracking-widest text-[#72777f]">
+      <div className="flex-1 flex flex-col items-center justify-center py-12 text-xs font-medium text-[#72777f]">
         <Loader2 size={16} className="animate-spin text-[#0f4369] mb-2" />
-        CARGANDO PREVISUALIZACIÓN...
+        Cargando previsualización...
       </div>
     );
   }
 
   if (!resource) {
     return (
-      <div className="flex-1 flex items-center justify-center text-[10px] italic text-[#72777f] uppercase py-12">
+      <div className="flex-1 flex items-center justify-center text-xs text-[#72777f] py-12">
         Error al cargar el recurso.
       </div>
     );
@@ -674,26 +718,24 @@ function ResourcePreviewPanel({ resourceId }) {
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
-      {/* Mini-header */}
-      <div className="flex justify-between items-center mb-2 pb-1 border-b border-[#1c1c19]/10 shrink-0">
-        <span className="text-[9px] font-black px-1.5 py-0.5 bg-[#0f4369] text-white uppercase tracking-wider">
+      <div className="flex justify-between items-center mb-2 pb-1.5 border-b border-[#1c1c19]/10 shrink-0">
+        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#0f4369]/10 text-[#0f4369]">
           {resource.category || 'DOC'}
         </span>
-        <span className="text-[8px] font-mono text-[#72777f]">
+        <span className="text-[11px] font-mono text-[#72777f]">
           ID: {resource.id.substring(0, 8)}
         </span>
       </div>
 
-      {/* Description / Content scrollable area */}
-      <div className="flex-1 overflow-auto bg-[#fcf9f4] border border-[#1c1c19]/20 p-3 text-[11px] leading-relaxed custom-scrollbar max-h-[300px]">
+      <div className="flex-1 overflow-auto bg-[#fcf9f4] border border-[#1c1c19]/10 rounded-lg p-3 text-xs leading-relaxed custom-scrollbar max-h-[300px]">
         {resource.description && (
-          <div className="border-l-2 border-[#0f4369] pl-2 mb-3 text-[#1c1c19]/70 italic">
+          <div className="border-l-2 border-[#0f4369] pl-2.5 mb-3 text-[#72777f] italic">
             {resource.description}
           </div>
         )}
-        
+
         {blocks.length === 0 ? (
-          <div className="text-center py-4 text-[9px] text-[#72777f] uppercase font-mono italic">
+          <div className="text-center py-4 text-xs text-[#72777f]">
             Sin contenido documentado.
           </div>
         ) : (
@@ -703,7 +745,7 @@ function ResourcePreviewPanel({ resourceId }) {
               onChange={() => {}}
               onUploadImage={() => {}}
               isEditing={false}
-              fontSize={11}
+              fontSize={12}
             />
           </div>
         )}
