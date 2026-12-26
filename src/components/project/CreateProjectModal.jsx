@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Plus, FolderPlus, Briefcase, Calendar, User, Loader2, FileText, Info, Upload, Download, CheckCircle2, FileCode } from 'lucide-react';
+import { X, Plus, FolderPlus, Briefcase, Calendar, User, Loader2, FileText, Info, Upload, Download, CheckCircle2 } from 'lucide-react';
 import { lifecycleService } from '../../services/lifecycleService';
 import { supabase } from '../../services/supabaseClient';
 import { useAuth } from '../../context/AuthContext';
@@ -34,7 +34,6 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
   useEffect(() => {
     if (!isOpen) return;
 
-    // Reset fields on open
     setProjectName('');
     setDescription('');
     setErrorMsg(null);
@@ -148,7 +147,7 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
     try {
       const activeLifecycleId = selectedLifecycleId || JSON_TEMPLATES[0].id;
       const selectedTemplate = lifecycles.find(t => t.id === activeLifecycleId) || getJsonTemplateById(activeLifecycleId);
-      
+
       const newProject = await lifecycleService.createProject({
         name: projectName.trim(),
         description: description.trim() || (selectedTemplate?.is_blank ? "" : selectedTemplate?.description) || undefined,
@@ -173,65 +172,66 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
       setSubmitting(false);
     }
   };
+
   const modalContent = (
-    <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-opacity animate-fadeIn">
-      <div 
-        className="bg-[#fcf9f4] border-2 border-[#1c1c19] w-full max-w-lg shadow-[12px_12px_0_0_rgba(28,28,25,1)] relative overflow-hidden"
+    <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-[#1c1c19]/45 backdrop-blur-sm p-4 transition-opacity animate-fadeIn">
+      <div
+        className="bg-white border border-[#1c1c19]/12 rounded-2xl w-full max-w-lg shadow-2xl relative overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Modal */}
-        <div className="flex justify-between items-center border-b-2 border-[#1c1c19] bg-[#0f4369] text-white px-6 py-4">
+        <div className="flex justify-between items-center border-b border-[#1c1c19]/12 bg-[#0f4369] text-white px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="bg-[#1c1c19] text-white p-2 border border-white/20">
-              <FolderPlus size={20} strokeWidth={2.5} />
+            <div className="w-10 h-10 bg-white/15 text-white rounded-xl flex items-center justify-center">
+              <FolderPlus size={20} />
             </div>
             <div>
-              <h2 className="font-mono text-base font-black tracking-wider uppercase leading-none">
+              <h2 className="text-base font-bold tracking-tight leading-tight">
                 Crear Nuevo Proyecto
               </h2>
-              <span className="text-[10px] font-mono text-white/70 uppercase tracking-widest">
-                Configuración Inicial
+              <span className="text-xs text-white/75">
+                Configuración inicial
               </span>
             </div>
           </div>
-          <button 
+          <button
             type="button"
-            onClick={onClose} 
-            className="hover:bg-white/10 p-1.5 transition-colors border border-transparent text-white hover:text-white"
+            onClick={onClose}
+            className="hover:bg-white/15 p-2 rounded-lg transition-colors text-white/80 hover:text-white"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
         {/* Hidden File Input for Custom JSON Upload */}
-        <input 
-          type="file" 
-          ref={fileInputRef} 
-          accept=".json" 
-          onChange={handleFileUpload} 
-          className="hidden" 
+        <input
+          type="file"
+          ref={fileInputRef}
+          accept=".json"
+          onChange={handleFileUpload}
+          className="hidden"
         />
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+        <form onSubmit={handleSubmit} className="p-6 space-y-5 bg-[#fcf9f4]">
           {errorMsg && (
-            <div className="bg-red-50 border-2 border-red-600 text-red-700 px-4 py-3 text-xs font-mono font-bold uppercase tracking-wider">
-              ⚠️ {errorMsg}
+            <div className="bg-red-50 border border-red-200 rounded-lg text-red-700 px-4 py-3 text-xs font-medium">
+              {errorMsg}
             </div>
           )}
 
           {successMsg && (
-            <div className="bg-emerald-50 border-2 border-emerald-600 text-emerald-800 px-4 py-3 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-2">
-              <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+            <div className="bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 px-4 py-3 text-xs font-medium flex items-center gap-2">
+              <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
               <span>{successMsg}</span>
             </div>
           )}
 
           {/* Nombre del Proyecto */}
-          <div>
-            <label className="block text-[11px] font-mono font-black uppercase text-[#1c1c19] tracking-wider mb-2 flex items-center gap-1.5">
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[#1c1c19] flex items-center gap-1.5">
               <Briefcase size={14} className="text-[#0f4369]" />
-              Nombre del Proyecto <span className="text-red-600">*</span>
+              Nombre del Proyecto <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -239,41 +239,41 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
               autoFocus
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
-              placeholder="Ej: HOTEL CLICK CLACK TORRE B"
-              className="w-full bg-white border-2 border-[#1c1c19] px-4 py-3 text-sm font-sans font-bold text-[#1c1c19] placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#0f4369] focus:border-[#0f4369] shadow-[4px_4px_0_0_rgba(28,28,25,0.1)] transition-all uppercase"
+              placeholder="Ej: Hotel Click Clack Torre B"
+              className="w-full bg-white border border-[#1c1c19]/15 rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#1c1c19] placeholder:text-[#72777f]/70 focus:outline-none focus:ring-2 focus:ring-[#0f4369]/15 focus:border-[#0f4369] transition-all"
             />
           </div>
 
           {/* Plantilla / Ciclo de Vida */}
-          <div>
-            <div className="flex justify-between items-center mb-2">
-              <label className="text-[11px] font-mono font-black uppercase text-[#1c1c19] tracking-wider flex items-center gap-1.5">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap justify-between items-center gap-2">
+              <label className="text-xs font-semibold text-[#1c1c19] flex items-center gap-1.5">
                 <Calendar size={14} className="text-[#0f4369]" />
                 Plantilla de Ciclo de Vida
               </label>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#0f4369] text-white border border-[#1c1c19] text-[9px] font-mono font-black uppercase tracking-wider hover:bg-[#1c1c19] transition-all shadow-[2px_2px_0_0_rgba(28,28,25,1)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#0f4369] text-white rounded-md text-[11px] font-semibold hover:bg-[#0c3654] transition-all shadow-sm cursor-pointer"
                   title="Cargar plantilla desde archivo JSON en tu equipo"
                 >
-                  <Upload size={11} strokeWidth={2.5} />
+                  <Upload size={12} />
                   <span>Cargar JSON</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleDownloadSampleJson}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-white text-[#1c1c19] border border-[#1c1c19] text-[9px] font-mono font-black uppercase tracking-wider hover:bg-[#e5e2dd] transition-all shadow-[2px_2px_0_0_rgba(28,28,25,0.15)] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white text-[#1c1c19] border border-[#1c1c19]/12 rounded-md text-[11px] font-semibold hover:bg-[#f6f3ee] transition-all cursor-pointer"
                   title="Descargar archivo JSON de plantilla de ejemplo"
                 >
-                  <Download size={11} strokeWidth={2.5} />
+                  <Download size={12} />
                   <span>Ejemplo JSON</span>
                 </button>
               </div>
             </div>
             {loadingLifecycles ? (
-              <div className="flex items-center gap-2 py-3 px-4 bg-white border-2 border-[#1c1c19] text-xs font-mono text-gray-500">
+              <div className="flex items-center gap-2 py-2.5 px-3.5 bg-white border border-[#1c1c19]/12 rounded-lg text-xs text-[#72777f]">
                 <Loader2 size={14} className="animate-spin text-[#0f4369]" />
                 Cargando plantillas...
               </div>
@@ -282,11 +282,11 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
                 <select
                   value={selectedLifecycleId}
                   onChange={(e) => setSelectedLifecycleId(e.target.value)}
-                  className="w-full bg-white border-2 border-[#1c1c19] px-4 py-3 text-xs font-mono font-bold text-[#1c1c19] focus:outline-none focus:ring-2 focus:ring-[#0f4369] focus:border-[#0f4369] shadow-[4px_4px_0_0_rgba(28,28,25,0.1)] transition-all uppercase cursor-pointer"
+                  className="w-full bg-white border border-[#1c1c19]/15 rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#1c1c19] focus:outline-none focus:ring-2 focus:ring-[#0f4369]/15 focus:border-[#0f4369] transition-all cursor-pointer"
                 >
                   {lifecycles.map((lc) => (
                     <option key={lc.id} value={lc.id}>
-                      {lc.name ? lc.name.toUpperCase() : `PLANTILLA ${lc.id.split('-')[0]}`}
+                      {lc.name ? lc.name : `Plantilla ${lc.id.split('-')[0]}`}
                     </option>
                   ))}
                 </select>
@@ -294,9 +294,9 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
                   const currentTmpl = lifecycles.find(t => t.id === selectedLifecycleId) || getJsonTemplateById(selectedLifecycleId);
                   if (!currentTmpl || !currentTmpl.description) return null;
                   return (
-                    <div className="mt-2 p-2.5 bg-[#f6f3ee] border border-[#1c1c19]/20 flex items-start gap-2">
+                    <div className="mt-2 p-3 bg-[#f6f3ee] border border-[#1c1c19]/12 rounded-lg flex items-start gap-2">
                       <Info size={14} className="text-[#0f4369] shrink-0 mt-0.5" />
-                      <p className="text-[10px] font-mono text-slate-700 leading-snug">
+                      <p className="text-xs text-[#72777f] leading-relaxed">
                         {currentTmpl.description}
                       </p>
                     </div>
@@ -307,8 +307,8 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
           </div>
 
           {/* Responsable del Proyecto */}
-          <div>
-            <label className="block text-[11px] font-mono font-black uppercase text-[#1c1c19] tracking-wider mb-2 flex items-center gap-1.5">
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[#1c1c19] flex items-center gap-1.5">
               <User size={14} className="text-[#0f4369]" />
               Responsable / Equipo
             </label>
@@ -316,14 +316,14 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
               type="text"
               value={responsibleParty}
               onChange={(e) => setResponsibleParty(e.target.value)}
-              placeholder="Ej: ARQ. ALEJANDRO / EQUIPO BIM"
-              className="w-full bg-white border-2 border-[#1c1c19] px-4 py-3 text-xs font-mono font-bold text-[#1c1c19] placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#0f4369] focus:border-[#0f4369] shadow-[4px_4px_0_0_rgba(28,28,25,0.1)] transition-all uppercase"
+              placeholder="Ej: Arq. Alejandro / Equipo BIM"
+              className="w-full bg-white border border-[#1c1c19]/15 rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#1c1c19] placeholder:text-[#72777f]/70 focus:outline-none focus:ring-2 focus:ring-[#0f4369]/15 focus:border-[#0f4369] transition-all"
             />
           </div>
 
           {/* Descripción */}
-          <div>
-            <label className="block text-[11px] font-mono font-black uppercase text-[#1c1c19] tracking-wider mb-2 flex items-center gap-1.5">
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[#1c1c19] flex items-center gap-1.5">
               <FileText size={14} className="text-[#0f4369]" />
               Descripción (Opcional)
             </label>
@@ -332,33 +332,33 @@ export default function CreateProjectModal({ isOpen, onClose, onProjectCreated }
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Breve descripción del alcance, uso u objetivos..."
-              className="w-full bg-white border-2 border-[#1c1c19] px-4 py-2.5 text-xs font-sans text-[#1c1c19] placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#0f4369] focus:border-[#0f4369] shadow-[4px_4px_0_0_rgba(28,28,25,0.1)] transition-all"
+              className="w-full bg-white border border-[#1c1c19]/15 rounded-lg px-3.5 py-2.5 text-sm text-[#1c1c19] placeholder:text-[#72777f]/70 focus:outline-none focus:ring-2 focus:ring-[#0f4369]/15 focus:border-[#0f4369] transition-all resize-none"
             />
           </div>
 
           {/* Footer Buttons */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t-2 border-[#1c1c19]/10">
+          <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-[#1c1c19]/12">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="px-5 py-2.5 bg-[#f6f3ee] text-[#1c1c19] border-2 border-[#1c1c19] font-mono text-xs font-black uppercase tracking-wider hover:bg-[#e5e2dd] transition-all shadow-[3px_3px_0_0_rgba(28,28,25,1)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-50"
+              className="px-4 py-2.5 bg-white text-[#1c1c19] border border-[#1c1c19]/12 rounded-lg text-xs font-semibold hover:bg-[#f6f3ee] transition-all disabled:opacity-50"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-6 py-2.5 bg-[#0f4369] text-white border-2 border-[#1c1c19] font-mono text-xs font-black uppercase tracking-wider hover:bg-[#1c1c19] transition-all flex items-center gap-2 shadow-[3px_3px_0_0_rgba(28,28,25,1)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-50"
+              className="px-5 py-2.5 bg-[#0f4369] text-white rounded-lg text-xs font-semibold hover:bg-[#0c3654] shadow-sm transition-all flex items-center gap-2 disabled:opacity-50"
             >
               {submitting ? (
                 <>
-                  <Loader2 size={16} className="animate-spin" />
+                  <Loader2 size={15} className="animate-spin" />
                   <span>Creando...</span>
                 </>
               ) : (
                 <>
-                  <Plus size={16} strokeWidth={3} />
+                  <Plus size={15} />
                   <span>Crear Proyecto</span>
                 </>
               )}

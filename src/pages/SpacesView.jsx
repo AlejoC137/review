@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { Building2, Box, Search, Plus, Trash2, X, Loader2, Layers, Save, Package, Lock, Edit3 } from 'lucide-react';
+import { Building2, Search, Plus, Trash2, X, Loader2, Layers, Save, Package, Lock } from 'lucide-react';
 import { spacesService } from '../services/spacesService';
 import { componentsService } from '../services/componentsService';
 import { getMaterials, createMaterial } from '../services/materialsService';
@@ -16,11 +16,6 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
     const [searchParams] = useSearchParams();
     const queryProjectId = searchParams.get('projectId');
     const projectId = propProjectId || urlProjectId || queryProjectId || '';
-    
-    console.log("SpacesView Debug - propProjectId:", propProjectId);
-    console.log("SpacesView Debug - urlProjectId:", urlProjectId);
-    console.log("SpacesView Debug - queryProjectId:", queryProjectId);
-    console.log("SpacesView Debug - Final projectId:", projectId);
 
     const { isBimManager } = useAuth();
     const [spaces, setSpaces] = useState([]);
@@ -41,14 +36,8 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
     const [showComponentPicker, setShowComponentPicker] = useState(false);
     const [activeCompIdx, setActiveCompIdx] = useState(null);
     const [matSearch, setMatSearch] = useState('');
-    const [compSearch, setCompSearch] = useState('');
-    const [isAddingNewComponent, setIsAddingNewComponent] = useState(false);
-    const [newCompName, setNewCompName] = useState('');
     const [isAddingNewMaterial, setIsAddingNewMaterial] = useState(false);
     const [newMatName, setNewMatName] = useState('');
-    const [editingComp, setEditingComp] = useState(null);
-    const [editCompData, setEditCompData] = useState({ subcomponente: '', categoria_revit: '' });
-    const [selectedCategory, setSelectedCategory] = useState('TODAS');
 
     const [spaceFormData, setSpaceFormData] = useState({
         nombre: '',
@@ -83,7 +72,7 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
             setAllComponents(compsData || []);
             setAllMaterials(matsData || []);
             setTemplates(templatesData || []);
-            
+
             if (projectId) {
                 const levelsData = await levelsService.getLevels(projectId);
                 setLevels(levelsData || []);
@@ -102,7 +91,9 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
                 parsedComps = typeof selectedSpace.componentes === 'string'
                     ? JSON.parse(selectedSpace.componentes)
                     : (selectedSpace.componentes || []);
-            } catch (e) { parsedComps = []; }
+            } catch {
+                parsedComps = [];
+            }
 
             setSpaceFormData({
                 nombre: selectedSpace.nombre || '',
@@ -128,7 +119,9 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
             parsedComps = typeof template.componentes === 'string'
                 ? JSON.parse(template.componentes)
                 : (template.componentes || []);
-        } catch (e) { parsedComps = []; }
+        } catch {
+            parsedComps = [];
+        }
 
         setSpaceFormData({
             nombre: template.nombre,
@@ -154,7 +147,7 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
             alert("Acción reservada para BIM Manager");
             return;
         }
-        if (!window.confirm("¿ELIMINAR ESTA PLANTILLA GLOBAL? (ESTO NO AFECTARÁ A LOS ESPACIOS YA CLONADOS)")) return;
+        if (!window.confirm("¿Eliminar esta plantilla global? Esto no afectará a los espacios ya clonados.")) return;
         try {
             await spacesService.deleteSpace(templateId);
             const templatesData = await spacesService.getTemplates();
@@ -166,7 +159,6 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
 
     const handleDeleteSpace = async (spaceId, e) => {
         e.stopPropagation();
-        // Check if it's a template or a unit space
         const spaceToDelete = spaces.find(s => s.id === spaceId);
         if (!spaceToDelete) return;
 
@@ -175,7 +167,7 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
             return;
         }
 
-        if (!window.confirm("¿ELIMINAR ESTE REGISTRO?")) return;
+        if (!window.confirm("¿Eliminar este registro?")) return;
         try {
             await spacesService.deleteSpace(spaceId);
             if (selectedSpace?.id === spaceId) setSelectedSpace(null);
@@ -207,9 +199,9 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
     const handleCreateMaterial = async () => {
         if (!newMatName.trim()) return;
         try {
-            const newMat = await createMaterial({ 
-                Nombre: newMatName.trim(), 
-                globalMaterial: true, 
+            const newMat = await createMaterial({
+                Nombre: newMatName.trim(),
+                globalMaterial: true,
                 categoria: 'SIN CATEGORÍA'
             });
             if (newMat) {
@@ -224,9 +216,9 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
     };
 
     const handleDeleteCatalogComponent = async (compId, e) => {
-        e.stopPropagation();
+        if (e?.stopPropagation) e.stopPropagation();
         if (!isBimManager) return;
-        if (!window.confirm("¿ELIMINAR ESTE COMPONENTE DEL CATÁLOGO GLOBAL? (NO AFECTARÁ A LOS ESPACIOS QUE YA LO USAN)")) return;
+        if (!window.confirm("¿Eliminar este componente del catálogo global?")) return;
         try {
             await componentsService.deleteComponent(compId);
             const compsData = await componentsService.getComponents();
@@ -250,7 +242,6 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
     const handleSaveSpace = async (asTemplate = false) => {
         if (!spaceFormData.nombre.trim()) return;
 
-        // Security check
         if (asTemplate && !isBimManager) {
             alert("No tienes permisos para crear o modificar plantillas globales.");
             return;
@@ -327,91 +318,97 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
         return matchesSearch && matchesType && matchesCategory;
     });
 
+    const filteredTemplates = filterType === 'all'
+        ? templates
+        : templates.filter(t => t.tipo === filterType);
+
     return (
-        <div className="h-full flex bg-white font-mono overflow-hidden border-t-4 border-[#1c1c19] relative">
+        <div className="h-full flex bg-[#fcf9f4] text-[#1c1c19] overflow-hidden border-t border-[#1c1c19]/12 relative">
             {/* Template Picker Modal */}
             {showTemplatePicker && (
-                <div className="absolute inset-0 z-[100] bg-[#1c1c19]/60 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-white border-4 border-[#1c1c19] w-full max-w-2xl shadow-[12px_12px_0_0_rgba(0,0,0,1)] flex flex-col max-h-[80vh]">
-                        <div className="p-4 border-b-4 border-[#1c1c19] bg-[#f6f3ee] flex justify-between items-center">
-                            <h3 className="text-sm font-black italic uppercase tracking-widest">GESTOR_DE_PLANTILLAS_GLOBALES</h3>
-                            <button onClick={() => setShowTemplatePicker(false)} className="p-1 hover:bg-[#1c1c19] hover:text-white transition-all"><X size={20} /></button>
+                <div className="fixed inset-0 z-[100] bg-[#1c1c19]/50 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl border border-[#1c1c19]/12 w-full max-w-2xl shadow-2xl flex flex-col max-h-[82vh] overflow-hidden">
+                        <div className="px-5 py-4 border-b border-[#1c1c19]/12 bg-[#f6f3ee] flex justify-between items-center">
+                            <div>
+                                <h3 className="text-sm font-semibold text-[#1c1c19]">Plantillas globales</h3>
+                                <p className="text-xs text-[#72777f]">Selecciona una plantilla para clonar o crea un registro nuevo</p>
+                            </div>
+                            <button
+                                onClick={() => setShowTemplatePicker(false)}
+                                className="p-1.5 rounded-lg text-[#72777f] hover:text-[#1c1c19] hover:bg-white transition-all"
+                            >
+                                <X size={18} />
+                            </button>
                         </div>
-                        <div className="flex-1 overflow-y-auto p-4 space-y-1 custom-scrollbar bg-[#fcf9f4]">
-                            {(() => {
-                                const filteredTemplates = filterType === 'all'
-                                    ? templates
-                                    : templates.filter(t => t.tipo === filterType);
 
-                                if (filteredTemplates.length === 0) {
-                                    return <p className="text-[10px] font-bold text-[#72777f] text-center py-10 uppercase">NO HAY PLANTILLAS DISPONIBLES {filterType !== 'all' ? `PARA ${filterType.toUpperCase()}` : ''}</p>;
-                                }
-
-                                return filteredTemplates.map(t => (
-                                    <div key={t.id} className="flex gap-1">
-                                        <button
-                                            onClick={() => handleCloneTemplate(t)}
-                                            className="flex-1 py-1 px-3 border-2 border-[#1c1c19] hover:bg-[#0f4369] hover:text-white transition-all flex items-center justify-between group bg-white"
-                                        >
-                                            <div className="text-left w-full">
-                                                <div className="text-[10px] font-black uppercase tracking-tight flex items-center gap-2">
-                                                    <span className="text-[#1c1c19] group-hover:text-white transition-colors">{t.nombre}</span>
-                                                    <span className="text-[#0f4369] group-hover:text-white/80 transition-colors opacity-80">{t.apellido}</span>
-                                                    <span className="text-[8px] font-bold text-[#72777f] group-hover:text-white/60 transition-colors ml-auto border-l-2 border-[#1c1c19]/10 pl-2">
-                                                        {t.tipo}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                            <Plus size={14} className="opacity-0 group-hover:opacity-100 transition-all" />
-                                        </button>
-                                        {isBimManager && (
-                                            <button
-                                                onClick={(e) => handleDeleteTemplate(t.id, e)}
-                                                className="px-3 border-2 border-red-500 text-red-500 hover:bg-red-500 hover:text-white transition-all bg-white"
-                                                title="Eliminar plantilla global"
-                                            >
-                                                <Trash2 size={14} />
-                                            </button>
-                                        )}
-                                    </div>
-                                ));
-                            })()}
-                        </div>
-                        <div className="p-4 border-t-4 border-[#1c1c19] bg-white flex justify-between items-center">
-                            <div className="flex gap-2">
-                                {isBimManager && (
+                        <div className="flex-1 overflow-y-auto p-4 space-y-2 custom-scrollbar bg-[#fcf9f4]">
+                            {filteredTemplates.length === 0 ? (
+                                <p className="text-xs text-[#72777f] text-center py-10">
+                                    No hay plantillas disponibles {filterType !== 'all' ? `para ${filterType}` : ''}.
+                                </p>
+                            ) : filteredTemplates.map(t => (
+                                <div key={t.id} className="flex gap-2">
                                     <button
-                                        onClick={() => {
-                                            setIsAddMode(true);
-                                            setSelectedSpace(null);
-                                            setSpaceFormData({ 
-                                                nombre: '', apellido: '', tipo: filterType === 'Elemento' ? 'Elemento' : 'Espacio', 
-                                                piso: '', level_id: '', area: 0, area_category: 'Construida', componentes: [], 
-                                                subProject_id: null, phase: 'Nueva Construcción', parent_espacio_id: '' 
-                                            });
-                                            setShowTemplatePicker(false);
-                                        }}
-                                        className="px-4 py-1.5 border-2 border-[#1c1c19] text-[9px] font-black uppercase bg-[#f6f3ee] hover:bg-[#1c1c19] hover:text-white transition-all"
+                                        onClick={() => handleCloneTemplate(t)}
+                                        className="flex-1 px-4 py-2.5 rounded-xl border border-[#1c1c19]/12 bg-white hover:border-[#0f4369]/40 hover:shadow-sm transition-all flex items-center justify-between gap-3 group text-left"
                                     >
-                                        NUEVA_PLANTILLA_GLOBAL
+                                        <div className="flex items-center gap-2 min-w-0">
+                                            <span className="text-xs font-semibold text-[#1c1c19] truncate">{t.nombre}</span>
+                                            {t.apellido && <span className="text-xs text-[#0f4369] truncate">{t.apellido}</span>}
+                                        </div>
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#f6f3ee] text-[#72777f]">
+                                                {t.tipo}
+                                            </span>
+                                            <Plus size={14} className="text-[#0f4369] opacity-0 group-hover:opacity-100 transition-opacity" />
+                                        </div>
                                     </button>
-                                )}
+                                    {isBimManager && (
+                                        <button
+                                            onClick={(e) => handleDeleteTemplate(t.id, e)}
+                                            className="px-3 rounded-xl border border-[#1c1c19]/12 text-[#72777f] hover:text-[#dc2626] hover:bg-[#fee2e2]/60 hover:border-[#dc2626]/30 transition-all bg-white"
+                                            title="Eliminar plantilla global"
+                                        >
+                                            <Trash2 size={14} />
+                                        </button>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="px-5 py-3.5 border-t border-[#1c1c19]/12 bg-white flex flex-wrap gap-2 justify-end">
+                            {isBimManager && (
                                 <button
                                     onClick={() => {
                                         setIsAddMode(true);
                                         setSelectedSpace(null);
-                                        setSpaceFormData({ 
-                                            nombre: '', apellido: '', tipo: filterType === 'Elemento' ? 'Elemento' : 'Espacio', 
-                                            piso: '', level_id: '', area: 0, area_category: 'Construida', componentes: [], 
-                                            subProject_id: subProjectId, phase: 'Nueva Construcción', parent_espacio_id: '' 
+                                        setSpaceFormData({
+                                            nombre: '', apellido: '', tipo: filterType === 'Elemento' ? 'Elemento' : 'Espacio',
+                                            categoria_uso: 'General', piso: '', level_id: '', area: 0, area_category: 'Construida',
+                                            componentes: [], subProject_id: null, phase: 'Nueva Construcción', parent_espacio_id: ''
                                         });
                                         setShowTemplatePicker(false);
                                     }}
-                                    className="px-4 py-1.5 border-2 border-[#1c1c19] text-[9px] font-black uppercase hover:bg-[#1c1c19] hover:text-white transition-all"
+                                    className="px-4 py-2 rounded-lg border border-[#1c1c19]/12 text-xs font-medium bg-[#f6f3ee] text-[#1c1c19] hover:bg-[#eae5dc] transition-all"
                                 >
-                                    CREAR_SOLO_PARA_ESTA_UNIDAD
+                                    Nueva plantilla global
                                 </button>
-                            </div>
+                            )}
+                            <button
+                                onClick={() => {
+                                    setIsAddMode(true);
+                                    setSelectedSpace(null);
+                                    setSpaceFormData({
+                                        nombre: '', apellido: '', tipo: filterType === 'Elemento' ? 'Elemento' : 'Espacio',
+                                        categoria_uso: 'General', piso: '', level_id: '', area: 0, area_category: 'Construida',
+                                        componentes: [], subProject_id: subProjectId, phase: 'Nueva Construcción', parent_espacio_id: ''
+                                    });
+                                    setShowTemplatePicker(false);
+                                }}
+                                className="px-4 py-2 rounded-lg text-xs font-medium bg-[#0f4369] text-white hover:bg-[#0c3554] shadow-sm transition-all"
+                            >
+                                Crear solo para esta unidad
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -419,31 +416,41 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
 
             {/* Material Picker Modal */}
             {showMaterialPicker && (
-                <div className="absolute inset-0 z-[110] bg-[#1c1c19]/60 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-white border-4 border-[#1c1c19] w-full max-w-3xl shadow-[12px_12px_0_0_rgba(15,67,105,1)] flex flex-col max-h-[85vh]">
-                        <div className="p-4 border-b-4 border-[#1c1c19] bg-[#0f4369] text-white flex justify-between items-center">
-                            <div className="flex items-center gap-2">
-                                <Package size={18} />
-                                <h3 className="text-sm font-black italic uppercase tracking-widest">SELECTOR_DE_ACABADOS_Y_MATERIALES</h3>
+                <div className="fixed inset-0 z-[110] bg-[#1c1c19]/50 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl border border-[#1c1c19]/12 w-full max-w-3xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
+                        <div className="px-5 py-4 border-b border-[#1c1c19]/12 bg-[#f6f3ee] flex justify-between items-center">
+                            <div className="flex items-center gap-3">
+                                <div className="w-9 h-9 rounded-xl bg-[#0f4369]/10 text-[#0f4369] flex items-center justify-center">
+                                    <Package size={18} />
+                                </div>
+                                <div>
+                                    <h3 className="text-sm font-semibold text-[#1c1c19]">Selector de acabados y materiales</h3>
+                                    <p className="text-xs text-[#72777f]">Busca por nombre, categoría o proveedor</p>
+                                </div>
                             </div>
-                            <button onClick={() => setShowMaterialPicker(false)} className="p-1 hover:bg-white hover:text-[#0f4369] transition-all"><X size={20} /></button>
+                            <button
+                                onClick={() => setShowMaterialPicker(false)}
+                                className="p-1.5 rounded-lg text-[#72777f] hover:text-[#1c1c19] hover:bg-white transition-all"
+                            >
+                                <X size={18} />
+                            </button>
                         </div>
 
-                        <div className="p-4 bg-[#f6f3ee] border-b-2 border-[#1c1c19]">
+                        <div className="px-5 py-3 bg-white border-b border-[#1c1c19]/10">
                             <div className="relative">
-                                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#72777f]" />
+                                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#72777f]" />
                                 <input
                                     autoFocus
                                     type="text"
-                                    placeholder="BUSCAR MATERIAL POR NOMBRE, CATEGORÍA O PROVEEDOR..."
+                                    placeholder="Buscar material por nombre, categoría o proveedor..."
                                     value={matSearch}
                                     onChange={(e) => setMatSearch(e.target.value)}
-                                    className="w-full pl-10 pr-4 py-3 text-[11px] font-black uppercase border-2 border-[#1c1c19] focus:outline-none bg-white shadow-[4px_4px_0_0_rgba(0,0,0,0.1)]"
+                                    className="w-full pl-9 pr-4 py-2 text-xs rounded-lg border border-[#1c1c19]/12 bg-[#fcf9f4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f4369]/20"
                                 />
                             </div>
                         </div>
 
-                        <div className="flex-1 overflow-y-auto p-2 space-y-2 custom-scrollbar bg-[#fcf9f4]">
+                        <div className="flex-1 overflow-y-auto p-3 space-y-1.5 custom-scrollbar bg-[#fcf9f4]">
                             {allMaterials
                                 .filter(m =>
                                     (m.Nombre || '').toLowerCase().includes(matSearch.toLowerCase()) ||
@@ -458,20 +465,17 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
                                             setShowMaterialPicker(false);
                                             setMatSearch('');
                                         }}
-                                        className="w-full py-1 px-3 border-2 border-[#1c1c19] bg-white hover:bg-[#0f4369] hover:text-white transition-all flex items-center gap-3 text-left group overflow-hidden"
+                                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#1c1c19]/12 bg-white hover:border-[#0f4369]/40 hover:shadow-sm transition-all flex items-center gap-3 text-left"
                                     >
-                                        <span className="text-[10px] font-black uppercase tracking-tight whitespace-nowrap">{m.Nombre}</span>
-                                        <span className="text-[10px] font-black text-[#0f4369] group-hover:text-white/80 transition-colors uppercase opacity-80 border-l-2 border-[#1c1c19]/10 pl-2 whitespace-nowrap">
+                                        <span className="text-xs font-semibold text-[#1c1c19] truncate">{m.Nombre}</span>
+                                        <span className="text-[11px] font-medium text-[#0f4369] bg-[#0f4369]/8 px-2 py-0.5 rounded-full whitespace-nowrap">
                                             {m.categoria}
                                         </span>
-                                        <span className="text-[8px] font-bold text-[#72777f] group-hover:text-white/60 transition-colors uppercase truncate max-w-[100px]">
+                                        <span className="text-[11px] text-[#72777f] truncate max-w-[130px] hidden sm:inline">
                                             {m.proveedor || 'S.P'}
                                         </span>
-                                        <span className="text-[8px] font-bold text-[#72777f] group-hover:text-white/60 transition-colors uppercase italic truncate max-w-[150px]">
-                                            {m.uso_recomendado || 'USO_GRAL'}
-                                        </span>
-                                        <span className="text-[10px] font-black ml-auto border-l-2 border-[#1c1c19]/10 pl-3">
-                                            {m.precio_COP ? `$${Number(m.precio_COP).toLocaleString()}` : '---'}
+                                        <span className="text-xs font-semibold text-[#1c1c19] ml-auto tabular-nums">
+                                            {m.precio_COP ? `$${Number(m.precio_COP).toLocaleString()}` : '—'}
                                         </span>
                                     </button>
                                 ))
@@ -479,7 +483,7 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
                         </div>
 
                         {isBimManager && (
-                            <div className="p-4 border-t-4 border-[#1c1c19] bg-white">
+                            <div className="px-5 py-3.5 border-t border-[#1c1c19]/12 bg-white">
                                 {isAddingNewMaterial ? (
                                     <div className="flex gap-2">
                                         <input
@@ -487,19 +491,29 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
                                             type="text"
                                             value={newMatName}
                                             onChange={(e) => setNewMatName(e.target.value)}
-                                            placeholder="NOMBRE DEL NUEVO MATERIAL..."
-                                            className="flex-1 p-2 border-2 border-[#1c1c19] text-[10px] font-black uppercase outline-none focus:bg-[#f6f3ee]"
+                                            placeholder="Nombre del nuevo material..."
+                                            className="flex-1 px-3 py-2 rounded-lg border border-[#1c1c19]/15 text-xs bg-[#fcf9f4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f4369]/20"
                                             onKeyDown={(e) => e.key === 'Enter' && handleCreateMaterial()}
                                         />
-                                        <button onClick={handleCreateMaterial} className="px-4 py-2 bg-[#1c1c19] text-white text-[9px] font-black uppercase hover:bg-[#0f4369] transition-all">AGREGAR</button>
-                                        <button onClick={() => setIsAddingNewMaterial(false)} className="px-4 py-2 border-2 border-[#1c1c19] text-[9px] font-black uppercase hover:bg-gray-100 transition-all">X</button>
+                                        <button
+                                            onClick={handleCreateMaterial}
+                                            className="px-4 py-2 rounded-lg bg-[#0f4369] text-white text-xs font-medium hover:bg-[#0c3554] transition-all"
+                                        >
+                                            Agregar
+                                        </button>
+                                        <button
+                                            onClick={() => setIsAddingNewMaterial(false)}
+                                            className="px-3 py-2 rounded-lg border border-[#1c1c19]/12 text-xs text-[#72777f] hover:text-[#1c1c19] transition-all"
+                                        >
+                                            <X size={14} />
+                                        </button>
                                     </div>
                                 ) : (
                                     <button
                                         onClick={() => setIsAddingNewMaterial(true)}
-                                        className="w-full py-2 border-2 border-dashed border-[#1c1c19] text-[9px] font-black uppercase hover:bg-[#f6f3ee] transition-all flex items-center justify-center gap-2"
+                                        className="w-full py-2 rounded-lg border border-dashed border-[#1c1c19]/25 text-xs font-medium text-[#0f4369] hover:bg-[#0f4369]/5 transition-all flex items-center justify-center gap-1.5"
                                     >
-                                        <Plus size={14} /> REGISTRAR_NUEVO_ACABADO_O_MATERIAL
+                                        <Plus size={14} /> Registrar nuevo acabado o material
                                     </button>
                                 )}
                             </div>
@@ -526,58 +540,65 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
             />
 
             {/* Sidebar */}
-            <div className="w-72 border-r-4 border-[#1c1c19] flex flex-col bg-[#fcf9f4]">
-                <div className="p-4 border-b-4 border-[#1c1c19] bg-white">
-                    <div className="flex justify-between items-center mb-4">
-                        <h2 className="text-sm font-black italic uppercase tracking-tighter flex items-center gap-2">
-                            <Layers size={16} /> {subProjectId ? 'ESPACIOS_UNIDAD' : 'PLANTILLAS_GLOBALES'}
+            <aside className="w-72 lg:w-80 border-r border-[#1c1c19]/12 flex flex-col bg-[#f6f3ee]/60 shrink-0">
+                <div className="p-4 border-b border-[#1c1c19]/12 bg-white space-y-3">
+                    <div className="flex justify-between items-center gap-2">
+                        <h2 className="text-xs font-semibold text-[#1c1c19] flex items-center gap-2 truncate">
+                            <Layers size={15} className="text-[#0f4369] shrink-0" />
+                            <span className="truncate">{subProjectId ? 'Espacios de unidad' : 'Plantillas globales'}</span>
                         </h2>
-                        {/* Allowed for all if in unit context, or if BIM manager */}
                         {(subProjectId || isBimManager) && (
-                            <button onClick={() => {
-                                if (subProjectId) {
-                                    setShowTemplatePicker(true);
-                                } else {
-                                    setIsAddMode(true);
-                                    setSelectedSpace(null);
-                                    setSpaceFormData({ 
-                                        nombre: '', apellido: '', tipo: filterType === 'Elemento' ? 'Elemento' : 'Espacio', 
-                                        categoria_uso: 'General', piso: '', level_id: '', area: 0, area_category: 'Construida', 
-                                        componentes: [], subProject_id: null, phase: 'Nueva Construcción', parent_espacio_id: '' 
-                                    });
-                                }
-                            }} className="p-1 border-2 border-[#1c1c19] hover:bg-[#1c1c19] hover:text-white transition-all">
-                                <Plus size={16} />
+                            <button
+                                onClick={() => {
+                                    if (subProjectId) {
+                                        setShowTemplatePicker(true);
+                                    } else {
+                                        setIsAddMode(true);
+                                        setSelectedSpace(null);
+                                        setSpaceFormData({
+                                            nombre: '', apellido: '', tipo: filterType === 'Elemento' ? 'Elemento' : 'Espacio',
+                                            categoria_uso: 'General', piso: '', level_id: '', area: 0, area_category: 'Construida',
+                                            componentes: [], subProject_id: null, phase: 'Nueva Construcción', parent_espacio_id: ''
+                                        });
+                                    }
+                                }}
+                                className="p-1.5 rounded-lg bg-[#0f4369] text-white hover:bg-[#0c3554] shadow-sm transition-all"
+                                title="Agregar"
+                            >
+                                <Plus size={14} />
                             </button>
                         )}
                     </div>
-                    <div className="relative mb-3">
+
+                    <div className="relative">
                         <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#72777f]" />
                         <input
                             type="text"
-                            placeholder="BUSCAR..."
+                            placeholder="Buscar registro..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full pl-9 pr-3 py-2 text-[10px] font-black uppercase border-2 border-[#1c1c19] focus:outline-none bg-[#f6f3ee]/50"
+                            className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-[#1c1c19]/12 bg-[#fcf9f4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f4369]/20"
                         />
                     </div>
-                    <div className="flex flex-col gap-2 mb-2">
+
+                    <div className="space-y-2">
                         <select
                             value={filterCategory}
                             onChange={(e) => setFilterCategory(e.target.value)}
-                            className="w-full p-2 text-[9px] font-black uppercase border-2 border-[#1c1c19] focus:outline-none bg-white"
+                            className="w-full px-3 py-1.5 text-xs rounded-lg border border-[#1c1c19]/12 bg-[#fcf9f4] focus:bg-white focus:outline-none"
                         >
-                            <option value="all">TODAS LAS CATEGORÍAS</option>
-                            <option value="Residencial">RESIDENCIAL</option>
-                            <option value="Comercial/Oficinas">COMERCIAL / OFICINAS</option>
-                            <option value="Industrial/Fábricas">INDUSTRIAL / FÁBRICAS</option>
-                            <option value="Científico/Laboratorios">CIENTÍFICO / LABORATORIOS</option>
-                            <option value="Educacional">EDUCACIONAL</option>
-                            <option value="Salud/Hospitalario">SALUD / HOSPITALARIO</option>
-                            <option value="Exteriores/Urbanismo">EXTERIORES / URBANISMO</option>
-                            <option value="General">GENERAL / OTROS</option>
+                            <option value="all">Todas las categorías</option>
+                            <option value="Residencial">Residencial</option>
+                            <option value="Comercial/Oficinas">Comercial / Oficinas</option>
+                            <option value="Industrial/Fábricas">Industrial / Fábricas</option>
+                            <option value="Científico/Laboratorios">Científico / Laboratorios</option>
+                            <option value="Educacional">Educacional</option>
+                            <option value="Salud/Hospitalario">Salud / Hospitalario</option>
+                            <option value="Exteriores/Urbanismo">Exteriores / Urbanismo</option>
+                            <option value="General">General / Otros</option>
                         </select>
-                        <div className="flex gap-1">
+
+                        <div className="flex gap-1 p-1 rounded-lg bg-[#f6f3ee] border border-[#1c1c19]/10">
                             {['all', 'Espacio', 'Elemento'].map((t) => (
                                 <button
                                     key={t}
@@ -586,97 +607,115 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
                                         setSelectedSpace(null);
                                         setIsAddMode(false);
                                     }}
-                                    className={`flex-1 py-1 text-[8px] font-black uppercase border-2 border-[#1c1c19] transition-all ${filterType === t ? 'bg-[#1c1c19] text-white shadow-[2px_2px_0_0_rgba(15,67,105,1)]' : 'bg-white hover:bg-[#f6f3ee]'}`}
+                                    className={`flex-1 py-1 rounded-md text-[11px] font-medium transition-all
+                                        ${filterType === t
+                                            ? 'bg-white text-[#0f4369] shadow-sm'
+                                            : 'text-[#72777f] hover:text-[#1c1c19]'}`}
                                 >
-                                    {t === 'all' ? 'TODOS' : t}
+                                    {t === 'all' ? 'Todos' : t}
                                 </button>
                             ))}
                         </div>
                     </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto custom-scrollbar">
+                <div className="flex-1 overflow-y-auto custom-scrollbar p-2.5 space-y-1.5">
                     {loading ? (
-                        <div className="p-8 flex justify-center"><Loader2 className="animate-spin text-[#0f4369]" size={20} /></div>
+                        <div className="py-10 flex justify-center"><Loader2 className="animate-spin text-[#0f4369]" size={20} /></div>
                     ) : filteredSpaces.length === 0 ? (
-                        <div className="p-8 text-center text-[9px] font-bold text-[#72777f] uppercase italic leading-relaxed">
-                            {subProjectId ? 'NO HAY ESPACIOS ASIGNADOS A ESTA UNIDAD. PULSE "+" PARA AGREGAR DESDE PLANTILLAS.' : 'NO HAY PLANTILLAS GLOBALES CONFIGURADAS.'}
+                        <div className="p-6 text-center text-xs text-[#72777f] rounded-xl border border-dashed border-[#1c1c19]/15 bg-white/60 leading-relaxed">
+                            {subProjectId
+                                ? 'No hay espacios asignados a esta unidad. Pulsa "+" para agregar desde plantillas.'
+                                : 'No hay plantillas globales configuradas.'}
                         </div>
-                    ) : filteredSpaces.map((space) => (
-                        <div
-                            key={space.id}
-                            onClick={() => setSelectedSpace(space)}
-                            className={`p-3 border-b-2 border-[#1c1c19]/10 cursor-pointer transition-all hover:bg-white flex items-center justify-between group ${selectedSpace?.id === space.id ? 'bg-white border-r-8 border-r-[#0f4369]' : ''}`}
-                        >
-                            <div className="min-w-0 text-left">
-                                <div className="text-[10px] font-black uppercase truncate">{space.nombre} {space.apellido}</div>
-                                <div className="flex items-center gap-2 mt-1 text-[8px] font-bold text-[#72777f] uppercase">
-                                    <Layers size={10} />
-                                    <span>{space.tipo}</span>
-                                    <span>•</span>
-                                    <span>{space.categoria_uso}</span>
-                                    {space.level_id && (
-                                        <>
-                                            <span>•</span>
-                                            <span className="text-[#0f4369]">NIVEL: {levels.find(l => l.id === space.level_id)?.nombre || space.level_id}</span>
-                                        </>
-                                    )}
-                                    {space.area > 0 && (
-                                        <>
-                                            <span>•</span>
-                                            <span className={space.area_category === 'Construida' ? 'text-[#16a34a]' : 'text-[#ea580c]'}>
-                                                {space.area} m² ({space.area_category})
+                    ) : filteredSpaces.map((space) => {
+                        const isSelected = selectedSpace?.id === space.id;
+                        const levelObj = space.level_id ? levels.find(l => l.id === space.level_id) : null;
+                        return (
+                            <div
+                                key={space.id}
+                                onClick={() => setSelectedSpace(space)}
+                                className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-2 group
+                                    ${isSelected
+                                        ? 'bg-white border-[#0f4369] shadow-sm ring-1 ring-[#0f4369]/15'
+                                        : 'bg-white/85 border-[#1c1c19]/12 hover:bg-white hover:border-[#0f4369]/35'}`}
+                            >
+                                <div className="min-w-0 flex-1">
+                                    <div className="text-xs font-semibold text-[#1c1c19] truncate">
+                                        {space.nombre} {space.apellido}
+                                    </div>
+                                    <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 mt-1 text-[11px] text-[#72777f]">
+                                        <span>{space.tipo}</span>
+                                        <span>·</span>
+                                        <span className="truncate">{space.categoria_uso}</span>
+                                        {levelObj && (
+                                            <span className="text-[#0f4369] font-medium">· {levelObj.nombre}</span>
+                                        )}
+                                        {space.area > 0 && (
+                                            <span className={space.area_category === 'Construida' ? 'text-[#15803d] font-medium' : 'text-[#c2410c] font-medium'}>
+                                                · {space.area} m²
                                             </span>
-                                        </>
-                                    )}
-                                    {!space.level_id && space.piso && <span>• PISO {space.piso}</span>}
+                                        )}
+                                        {!space.level_id && space.piso && <span>· Piso {space.piso}</span>}
+                                    </div>
                                 </div>
+                                {(subProjectId || isBimManager) && (
+                                    <button
+                                        onClick={(e) => handleDeleteSpace(space.id, e)}
+                                        className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-[#72777f] hover:text-[#dc2626] hover:bg-[#fee2e2]/70 transition-all shrink-0"
+                                        title="Eliminar"
+                                    >
+                                        <Trash2 size={13} />
+                                    </button>
+                                )}
                             </div>
-                            {(subProjectId || isBimManager) && (
-                                <button onClick={(e) => handleDeleteSpace(space.id, e)} className="opacity-0 group-hover:opacity-100 p-1 text-red-500 hover:bg-red-50 transition-all border-2 border-transparent hover:border-red-500">
-                                    <Trash2 size={12} />
-                                </button>
-                            )}
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
-            </div>
+            </aside>
 
             {/* Main Content */}
-            <div className="flex-1 flex flex-col bg-white overflow-hidden">
+            <main className="flex-1 flex flex-col bg-[#fcf9f4] overflow-hidden">
                 {selectedSpace || isAddMode ? (
                     <div className="h-full flex flex-col overflow-hidden">
-                        <div className="p-4 border-b-4 border-[#1c1c19] bg-[#f6f3ee] flex justify-between items-center shrink-0">
-                            <div className="flex flex-col">
-                                <span className="text-[8px] font-black text-[#72777f] uppercase tracking-[0.3em]">
-                                    {spaceFormData.subProject_id === null ? 'GLOBAL_TEMPLATE_ENGINE' : 'UNIT_INSTANCE_MODE'}
-                                    {(!isBimManager && spaceFormData.subProject_id === null) && ' // READ_ONLY'}
+                        <div className="px-6 py-4 border-b border-[#1c1c19]/12 bg-white flex flex-wrap justify-between items-center gap-3 shrink-0">
+                            <div className="min-w-0">
+                                <span className="text-[11px] font-medium text-[#0f4369]">
+                                    {spaceFormData.subProject_id === null ? 'Plantilla maestra global' : 'Instancia de unidad'}
+                                    {(!isBimManager && spaceFormData.subProject_id === null) && ' · Solo lectura'}
                                 </span>
-                                <h3 className="text-base font-black italic uppercase tracking-tighter">
-                                    {isAddMode ? 'NUEVO_REGISTRO_ARQUITECTÓNICO' : `ELEMENTO: ${selectedSpace.nombre}`}
+                                <h3 className="text-base font-semibold text-[#1c1c19] truncate">
+                                    {isAddMode ? 'Nuevo registro arquitectónico' : `${selectedSpace.nombre} ${selectedSpace.apellido || ''}`}
                                 </h3>
                             </div>
-                            <div className="flex gap-3">
-                                {isAddMode && <button onClick={() => { setIsAddMode(false); setSelectedSpace(null); }} className="px-4 py-1.5 border-2 border-[#1c1c19] text-[9px] font-black uppercase hover:bg-[#1c1c19] hover:text-white transition-all">CANCELAR</button>}
+                            <div className="flex items-center gap-2 shrink-0">
+                                {isAddMode && (
+                                    <button
+                                        onClick={() => { setIsAddMode(false); setSelectedSpace(null); }}
+                                        className="px-3.5 py-2 rounded-lg border border-[#1c1c19]/12 bg-[#f6f3ee] text-xs font-medium text-[#1c1c19] hover:bg-[#eae5dc] transition-all"
+                                    >
+                                        Cancelar
+                                    </button>
+                                )}
                                 {(spaceFormData.subProject_id !== null || isBimManager) ? (
                                     <button
                                         onClick={() => handleSaveSpace(spaceFormData.subProject_id === null)}
                                         disabled={savingSpace}
-                                        className="px-6 py-1.5 bg-[#1c1c19] text-white text-[9px] font-black uppercase italic flex items-center gap-2 shadow-[4px_4px_0_0_rgba(15,67,105,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
+                                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0f4369] text-white text-xs font-medium hover:bg-[#0c3554] shadow-sm transition-all disabled:opacity-60"
                                     >
-                                        {savingSpace ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
-                                        {spaceFormData.subProject_id === null ? 'GUARDAR_PLANTILLA_GLOBAL' : 'GUARDAR_CONFIGURACIÓN'}
+                                        {savingSpace ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                                        {spaceFormData.subProject_id === null ? 'Guardar plantilla' : 'Guardar cambios'}
                                     </button>
                                 ) : (
-                                    <div className="px-6 py-1.5 border-2 border-[#1c1c19]/20 text-[#72777f] text-[9px] font-black uppercase italic flex items-center gap-2 bg-[#fcf9f4]">
-                                        <Lock size={12} /> MODO_LECTURA_PLANTILLA
+                                    <div className="px-3.5 py-2 rounded-lg border border-[#1c1c19]/12 text-[#72777f] text-xs font-medium flex items-center gap-2 bg-[#f6f3ee]">
+                                        <Lock size={13} /> Solo lectura
                                     </div>
                                 )}
                             </div>
                         </div>
 
-                        <div className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-[#fcf9f4]">
-                            <div className="max-w-6xl space-y-8">
+                        <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
+                            <div className="max-w-5xl space-y-6">
                                 {spaceFormData.tipo === 'Espacio' ? (
                                     <SpaceForm
                                         spaceFormData={spaceFormData}
@@ -712,13 +751,17 @@ const SpacesView = ({ subProjectId = null, projectId: propProjectId = null }) =>
                         </div>
                     </div>
                 ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center opacity-10 p-20 text-center">
-                        <Building2 size={120} strokeWidth={1} />
-                        <h2 className="text-3xl font-black italic uppercase tracking-tighter mt-6">SELECCIONE_UN_REGISTRO</h2>
-                        <p className="text-xs font-bold uppercase tracking-[0.2em] mt-2">PROJECT_CORE_MANAGEMENT_INTERFACE</p>
+                    <div className="flex-1 flex flex-col items-center justify-center p-10 text-center">
+                        <div className="w-16 h-16 rounded-2xl bg-white border border-[#1c1c19]/12 shadow-sm flex items-center justify-center mb-4">
+                            <Building2 size={28} className="text-[#0f4369]/70" />
+                        </div>
+                        <h2 className="text-lg font-semibold text-[#1c1c19]">Selecciona un registro</h2>
+                        <p className="text-sm text-[#72777f] mt-1.5 max-w-sm leading-relaxed">
+                            Elige un espacio o elemento del panel izquierdo para configurar sus propiedades, niveles y acabados.
+                        </p>
                     </div>
                 )}
-            </div>
+            </main>
         </div>
     );
 };

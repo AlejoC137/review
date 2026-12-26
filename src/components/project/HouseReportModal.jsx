@@ -4,7 +4,6 @@ import { X, FileText, CheckCircle, Clock, Layout, PenTool, HardHat, Sparkles } f
 const HouseReportModal = ({ isOpen, onClose, project, tasks }) => {
     if (!isOpen || !project) return null;
 
-    // Helper: format date as "Lun 12"
     const formatDay = (date) => {
         const d = new Date(date);
         const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -12,17 +11,17 @@ const HouseReportModal = ({ isOpen, onClose, project, tasks }) => {
     };
 
     const getStageInfo = (task) => {
-        const stageName = (task.stage?.name || task.stage_name || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const stageName = (task.stage?.name || task.stage_name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         if (stageName.includes('idea') || stageName.includes('diseno')) {
-            return { label: 'Idea Básica', icon: <Sparkles size={10} />, color: 'bg-yellow-100 text-yellow-800 border-yellow-300' };
+            return { label: 'Idea Básica', icon: <Sparkles size={11} />, color: 'bg-[#fef9c3] text-[#854d0e] border-[#fde047]/70' };
         }
         if (stageName.includes('desarrollo')) {
-            return { label: 'Técnico', icon: <PenTool size={10} />, color: 'bg-blue-100 text-blue-800 border-blue-300' };
+            return { label: 'Técnico', icon: <PenTool size={11} />, color: 'bg-[#dbeafe] text-[#1e40af] border-[#93c5fd]/70' };
         }
         if (stageName.includes('muebles')) {
-            return { label: 'Muebles', icon: <Layout size={10} />, color: 'bg-purple-100 text-purple-800 border-purple-300' };
+            return { label: 'Muebles', icon: <Layout size={11} />, color: 'bg-[#f3e8ff] text-[#6b21a8] border-[#d8b4fe]/70' };
         }
-        return { label: 'Obra', icon: <HardHat size={10} />, color: 'bg-orange-100 text-orange-800 border-orange-300' };
+        return { label: 'Obra', icon: <HardHat size={11} />, color: 'bg-[#ffedd5] text-[#9a3412] border-[#fdba74]/70' };
     };
 
     const weeks = useMemo(() => {
@@ -31,10 +30,9 @@ const HouseReportModal = ({ isOpen, onClose, project, tasks }) => {
         const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
         const weekStarts = [];
-        let curr = new Date(start);
-        // Find first Monday
+        const curr = new Date(start);
         while (curr.getDay() !== 1) curr.setDate(curr.getDate() - 1);
-        
+
         while (curr <= end) {
             weekStarts.push(new Date(curr));
             curr.setDate(curr.getDate() + 7);
@@ -61,102 +59,110 @@ const HouseReportModal = ({ isOpen, onClose, project, tasks }) => {
     const currentMonthLabel = new Date().toLocaleString('es', { month: 'long', year: 'numeric' });
 
     return (
-        <div className="fixed inset-0 bg-[#1c1c19]/80 backdrop-blur-md z-[200] flex items-center justify-center p-4 animate-in fade-in duration-300">
-            <div className="bg-white w-full max-w-7xl h-[95vh] border-4 border-[#1c1c19] shadow-[16px_16px_0_0_rgba(0,0,0,1)] flex flex-col overflow-hidden">
-                
+        <div className="fixed inset-0 bg-[#1c1c19]/55 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-6xl h-[92vh] rounded-2xl border border-[#1c1c19]/12 shadow-2xl flex flex-col overflow-hidden">
                 {/* Header - No Print */}
-                <div className="px-6 py-3 border-b-4 border-[#1c1c19] bg-[#f6f3ee] flex items-center justify-between flex-shrink-0 z-10 no-print">
+                <div className="px-6 py-4 border-b border-[#1c1c19]/12 bg-[#f6f3ee] flex items-center justify-between flex-shrink-0 z-10 no-print">
                     <div className="flex items-center gap-3">
-                        <FileText size={20} className="text-[#0f4369]" strokeWidth={3} />
-                        <span className="text-xs font-black uppercase tracking-[0.2em] text-[#1c1c19]">Informe Mensual de Control</span>
+                        <div className="w-9 h-9 rounded-xl bg-[#0f4369]/10 text-[#0f4369] flex items-center justify-center">
+                            <FileText size={18} />
+                        </div>
+                        <div>
+                            <h2 className="text-sm font-semibold text-[#1c1c19]">Informe mensual de control</h2>
+                            <p className="text-xs text-[#72777f] capitalize">{project.name} · {currentMonthLabel}</p>
+                        </div>
                     </div>
-                    <button onClick={onClose} className="p-2 bg-white border-2 border-[#1c1c19] hover:bg-red-500 hover:text-white transition-all shadow-[2px_2px_0_0_rgba(0,0,0,1)] hover:shadow-none">
-                        <X size={20} strokeWidth={3} />
+                    <button
+                        onClick={onClose}
+                        className="p-2 rounded-lg text-[#72777f] hover:text-[#1c1c19] hover:bg-white border border-transparent hover:border-[#1c1c19]/12 transition-all"
+                        title="Cerrar"
+                    >
+                        <X size={18} />
                     </button>
                 </div>
 
-                {/* Content */}
-                <div id="house-report-container" className="flex-1 overflow-y-auto p-12 bg-white print:p-0">
-                    <div className="max-w-5xl mx-auto space-y-12">
-                        
-                        {/* Summary Header */}
-                        <div className="border-b-8 border-[#1c1c19] pb-4 mb-12 flex justify-between items-end">
+                {/* Printable Report Body */}
+                <div id="house-report-container" className="flex-1 overflow-y-auto p-8 lg:p-10 bg-white print:p-0 custom-scrollbar">
+                    <div className="max-w-5xl mx-auto space-y-8">
+                        <div className="border-b border-[#1c1c19]/15 pb-5 flex flex-wrap justify-between items-end gap-4">
                             <div>
-                                <h1 className="text-5xl font-black italic uppercase tracking-tighter leading-none mb-2">
-                                    {project.name} <span className="text-[#0f4369]">/</span> <span className="opacity-40">{currentMonthLabel}</span>
+                                <h1 className="text-3xl font-bold tracking-tight text-[#1c1c19] leading-tight">
+                                    {project.name} <span className="text-[#0f4369] font-normal">/</span> <span className="text-[#72777f] font-medium capitalize">{currentMonthLabel}</span>
                                 </h1>
-                                <div className="flex gap-4 text-[10px] font-black uppercase tracking-[0.2em] text-[#72777f]">
-                                    <span>Plan de Entregas Semanales</span>
-                                    <span>•</span>
-                                    <span>{tasks.length} Hitos Programados</span>
+                                <div className="flex items-center gap-3 mt-1.5 text-xs text-[#72777f]">
+                                    <span>Plan de entregas semanales</span>
+                                    <span>·</span>
+                                    <span>{tasks.length} hitos programados</span>
                                 </div>
                             </div>
-                            <div className="text-[10px] font-black uppercase text-right leading-relaxed italic opacity-60">
-                                ARQ.TVS_CORE_ENGINE<br />INTERNAL_PROTOCOL_DOC
+                            <div className="text-[11px] font-medium text-[#72777f] text-right leading-relaxed">
+                                Review BIM Platform<br />Informe de control interno
                             </div>
                         </div>
 
                         {weeks.length === 0 ? (
-                            <div className="text-center py-20 border-4 border-dashed border-gray-100 italic opacity-30 uppercase font-black tracking-widest text-lg">
-                                No se registran hitos para el periodo actual
+                            <div className="text-center py-16 rounded-xl border border-dashed border-[#1c1c19]/15 bg-[#fcf9f4] text-sm text-[#72777f]">
+                                No se registran hitos para el periodo actual.
                             </div>
                         ) : (
-                            <div className="space-y-10">
+                            <div className="space-y-6">
                                 {weeks.map((week) => (
-                                    <div key={week.number} className="flex gap-8">
-                                        {/* Week Marker */}
-                                        <div className="w-24 flex-shrink-0">
-                                            <div className="bg-[#1c1c19] text-white p-4 shadow-[6px_6px_0_0_rgba(15,67,105,1)]">
-                                                <span className="block text-[8px] font-black uppercase opacity-60 mb-1">Semana</span>
-                                                <span className="block text-4xl font-black italic leading-none">{week.number}</span>
+                                    <div key={week.number} className="flex flex-col sm:flex-row gap-5">
+                                        {/* Week Badge */}
+                                        <div className="sm:w-28 flex-shrink-0">
+                                            <div className="bg-[#0f4369] text-white rounded-xl p-4 shadow-sm text-center">
+                                                <span className="block text-[11px] text-white/75 mb-0.5">Semana</span>
+                                                <span className="block text-3xl font-bold leading-none tabular-nums">{week.number}</span>
                                             </div>
-                                            <div className="mt-3 text-[9px] font-black text-[#72777f] text-center uppercase tracking-tighter leading-tight italic">
-                                                {week.start.getDate()} {week.start.toLocaleString('es', { month: 'short' })}<br/>
-                                                <span className="opacity-30">AL</span><br/>
-                                                {week.end.getDate()} {week.end.toLocaleString('es', { month: 'short' })}
+                                            <div className="mt-2 text-[11px] text-[#72777f] text-center leading-tight">
+                                                {week.start.getDate()} {week.start.toLocaleString('es', { month: 'short' })} – {week.end.getDate()} {week.end.toLocaleString('es', { month: 'short' })}
                                             </div>
                                         </div>
 
                                         {/* Tasks Area */}
-                                        <div className="flex-1 bg-[#fcf9f4] border-2 border-[#1c1c19] p-6 shadow-[8px_8px_0_0_rgba(0,0,0,0.05)]">
-                                            <div className="flex justify-between items-center mb-6 border-b-2 border-[#1c1c19]/10 pb-2">
-                                                <h3 className="text-[10px] font-black text-[#1c1c19] uppercase tracking-widest italic opacity-50">Entregables y Avances</h3>
-                                                <span className="text-[10px] font-black bg-white border border-[#1c1c19] px-3 py-0.5 rounded-full">
-                                                    {week.tasks.length} HITOS
+                                        <div className="flex-1 bg-[#fcf9f4] rounded-xl border border-[#1c1c19]/12 p-5 shadow-sm">
+                                            <div className="flex justify-between items-center mb-4 border-b border-[#1c1c19]/10 pb-2.5">
+                                                <h3 className="text-xs font-semibold text-[#1c1c19]">Entregables y avances</h3>
+                                                <span className="text-[11px] font-medium bg-white border border-[#1c1c19]/12 text-[#72777f] px-2.5 py-0.5 rounded-full">
+                                                    {week.tasks.length} {week.tasks.length === 1 ? 'hito' : 'hitos'}
                                                 </span>
                                             </div>
 
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-4">
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                                 {week.tasks.length === 0 ? (
-                                                    <span className="text-[10px] font-black uppercase italic opacity-20">Periodo sin entregas</span>
+                                                    <span className="text-xs text-[#72777f]">Periodo sin entregas programadas.</span>
                                                 ) : (
                                                     week.tasks.map((task) => {
                                                         const stage = getStageInfo(task);
                                                         const date = task.fecha_fin_estimada ? new Date(task.fecha_fin_estimada) : (task.fecha_inicio ? new Date(task.fecha_inicio) : null);
-                                                        
+                                                        const isDone = task.finished === 'completed' || task.finished === true;
+
                                                         return (
-                                                            <div key={task.id} className="flex items-start gap-3 py-2 border-b-2 border-black/5 last:border-0 hover:bg-white transition-all px-2 -mx-2">
-                                                                <div className="mt-1">
-                                                                    {task.finished === 'completed' ? (
-                                                                        <CheckCircle size={14} className="text-green-600" />
+                                                            <div
+                                                                key={task.id}
+                                                                className="flex items-start gap-3 p-3 rounded-xl bg-white border border-[#1c1c19]/10 hover:border-[#0f4369]/30 transition-all"
+                                                            >
+                                                                <div className="mt-0.5 shrink-0">
+                                                                    {isDone ? (
+                                                                        <CheckCircle size={15} className="text-[#16a34a]" />
                                                                     ) : (
-                                                                        <div className="w-3 h-3 border-2 border-[#1c1c19]" />
+                                                                        <span className="block w-3.5 h-3.5 rounded-full border border-[#1c1c19]/30 mt-0.5" />
                                                                     )}
                                                                 </div>
                                                                 <div className="flex-1 min-w-0">
-                                                                    <p className={`text-xs font-black uppercase italic leading-tight mb-2 ${task.finished === 'completed' ? 'line-through opacity-30' : 'text-[#1c1c19]'}`}>
+                                                                    <p className={`text-xs font-medium leading-snug mb-2 ${isDone ? 'line-through text-[#72777f]' : 'text-[#1c1c19]'}`}>
                                                                         {task.description || task.task_description}
                                                                     </p>
-                                                                    <div className="flex items-center flex-wrap gap-2">
-                                                                        <span className={`text-[8px] font-black px-2 py-0.5 border-2 border-[#1c1c19] flex items-center gap-1 uppercase italic ${stage.color}`}>
+                                                                    <div className="flex items-center flex-wrap gap-1.5">
+                                                                        <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full border flex items-center gap-1 ${stage.color}`}>
                                                                             {stage.icon} {stage.label}
                                                                         </span>
-                                                                        <span className="text-[8px] font-black text-[#72777f] uppercase flex items-center gap-1 bg-white border border-[#1c1c19]/10 px-2 py-0.5 rounded">
-                                                                            <Clock size={8} /> {date ? formatDay(date) : '-'}
+                                                                        <span className="text-[11px] text-[#72777f] flex items-center gap-1 bg-[#f6f3ee] px-2 py-0.5 rounded-full">
+                                                                            <Clock size={10} /> {date ? formatDay(date) : '-'}
                                                                         </span>
                                                                         {task.staff?.name && (
-                                                                            <span className="text-[8px] font-black text-[#0f4369] uppercase italic opacity-60">
-                                                                                • {task.staff.name.split(' ')[0]}
+                                                                            <span className="text-[11px] font-medium text-[#0f4369]">
+                                                                                · {task.staff.name.split(' ')[0]}
                                                                             </span>
                                                                         )}
                                                                     </div>
@@ -175,9 +181,9 @@ const HouseReportModal = ({ isOpen, onClose, project, tasks }) => {
                 </div>
 
                 {/* Footer */}
-                <div className="px-6 py-3 bg-[#1c1c19] text-white text-[8px] font-black uppercase tracking-[0.4em] flex justify-between items-center no-print">
-                    <span>Generated: {new Date().toLocaleString()}</span>
-                    <span>Arq.tvs Control System • internal_use_only</span>
+                <div className="px-6 py-3 bg-[#f6f3ee] border-t border-[#1c1c19]/12 text-[#72777f] text-[11px] flex justify-between items-center no-print">
+                    <span>Generado: {new Date().toLocaleString()}</span>
+                    <span>Review BIM Control · Uso interno</span>
                 </div>
             </div>
 

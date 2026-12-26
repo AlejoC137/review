@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { 
-  Users, User, Plus, Trash2, Edit2, Save, X, Loader2, 
-  ShieldAlert, FolderOpen, Workflow, ClipboardList, CheckCircle, 
+import {
+  Users, Plus, Trash2, Edit2, Save, X, Loader2,
+  ShieldAlert, FolderOpen, Workflow, ClipboardList,
   HelpCircle, ChevronRight, PlusCircle, Check, Table, Columns
 } from 'lucide-react';
 import { projectService } from '../../services/projectService';
@@ -63,7 +63,7 @@ export default function BepTeamModule({ project }) {
   const [bepRoles, setBepRoles] = useState([]);
   const [generalStaff, setGeneralStaff] = useState([]);
   const [selectedRole, setSelectedRole] = useState(null);
-  
+
   const [loading, setLoading] = useState(true);
   const [isFallbackActive, setIsFallbackActive] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -94,7 +94,6 @@ export default function BepTeamModule({ project }) {
   const fetchStaffDirectory = async () => {
     try {
       const data = await projectService.getStaff();
-      // Ensure seed staff exist in general staff list for local fallback rendering if necessary
       const seedStaffList = [
         { id: '80000000-0000-0000-0000-000000000001', name: 'Natalia Ruiz', role_description: 'Gerencia (Grupo Attia)', color: '#e11d48', email: 'natalia.ruiz@attia.com' },
         { id: '80000000-0000-0000-0000-000000000002', name: 'Daniel Castro', role_description: 'Dirección (Grupo Attia)', color: '#ea580c', email: 'daniel.castro@attia.com' },
@@ -122,8 +121,7 @@ export default function BepTeamModule({ project }) {
     setLoading(true);
     try {
       const data = await projectService.getBepTeam(project.id);
-      
-      // If table is empty, we seed it locally or push defaults if user has database
+
       if (!data || data.length === 0) {
         throw new Error('empty_table');
       }
@@ -131,14 +129,11 @@ export default function BepTeamModule({ project }) {
       setBepRoles(data);
       setIsFallbackActive(false);
 
-      // Select first role by default
       if (data.length > 0) {
-        // Keep selection if previously selected, otherwise select first
         const currentSelected = selectedRole ? data.find(r => r.id === selectedRole.id) : null;
         setSelectedRole(currentSelected || data[0]);
       }
     } catch (err) {
-      // Fallback if table doesn't exist in Supabase yet, or if it is empty
       console.warn('Fallback to LocalStorage active for BEP Team:', err.message);
       setIsFallbackActive(true);
 
@@ -152,7 +147,6 @@ export default function BepTeamModule({ project }) {
           setSelectedRole(currentSelected || parsed[0]);
         }
       } else {
-        // Initialize with default seed roles
         const initialRoles = seedBepRoles.map((r, i) => ({
           id: `local-role-${i}`,
           project_id: project.id,
@@ -195,8 +189,7 @@ export default function BepTeamModule({ project }) {
       };
 
       if (isFallbackActive) {
-        // LocalStorage fallback update
-        const updatedRoles = bepRoles.map(r => 
+        const updatedRoles = bepRoles.map(r =>
           r.role_name === selectedRole.role_name ? { ...r, ...updates } : r
         );
         localStorage.setItem(`bep_team_local_${project.id}`, JSON.stringify(updatedRoles));
@@ -204,7 +197,6 @@ export default function BepTeamModule({ project }) {
         setSelectedRole({ ...selectedRole, ...updates });
         setIsEditing(false);
       } else {
-        // Database update
         const updated = await projectService.updateBepRole(selectedRole.id, updates);
         setBepRoles(bepRoles.map(r => r.id === updated.id ? updated : r));
         setSelectedRole(updated);
@@ -228,7 +220,7 @@ export default function BepTeamModule({ project }) {
     try {
       const currentStaffIds = selectedRole.staff_ids || [];
       const isAssigning = !currentStaffIds.includes(staffId);
-      
+
       let newStaffIds = [];
       if (isAssigning) {
         newStaffIds = [...currentStaffIds, staffId];
@@ -242,27 +234,23 @@ export default function BepTeamModule({ project }) {
       };
 
       if (isFallbackActive) {
-        // LocalStorage fallback update
-        const updatedRoles = bepRoles.map(r => 
+        const updatedRoles = bepRoles.map(r =>
           r.role_name === selectedRole.role_name ? { ...r, ...updates } : r
         );
         localStorage.setItem(`bep_team_local_${project.id}`, JSON.stringify(updatedRoles));
         setBepRoles(updatedRoles);
         setSelectedRole({ ...selectedRole, ...updates });
-        
-        // Also update local generalStaff
+
         if (isAssigning) {
           setGeneralStaff(generalStaff.map(s => s.id === staffId ? { ...s, role_description: selectedRole.role_name, compania: selectedRole.organization } : s));
         } else {
           setGeneralStaff(generalStaff.map(s => s.id === staffId && s.role_description === selectedRole.role_name ? { ...s, role_description: '' } : s));
         }
       } else {
-        // Database update
         const updated = await projectService.updateBepRole(selectedRole.id, updates);
         setBepRoles(bepRoles.map(r => r.id === updated.id ? updated : r));
         setSelectedRole(updated);
-        
-        // Sincronizar con el perfil del staff
+
         try {
           if (isAssigning) {
             await projectService.updateStaff(staffId, { role_description: selectedRole.role_name, compania: selectedRole.organization });
@@ -302,7 +290,6 @@ export default function BepTeamModule({ project }) {
       };
 
       if (isFallbackActive) {
-        // Local fallback
         const newRole = {
           id: `local-role-${Date.now()}`,
           ...payload
@@ -314,7 +301,6 @@ export default function BepTeamModule({ project }) {
         setIsAdding(false);
         setRoleForm({ role_name: '', organization: '', responsibilities: '', bim_uses: '', lod_tdi: '', cde_collaboration: '' });
       } else {
-        // Database save
         const newRole = await projectService.createBepRole(payload);
         setBepRoles([...bepRoles, newRole]);
         setSelectedRole(newRole);
@@ -400,7 +386,6 @@ export default function BepTeamModule({ project }) {
         cde: 'Acceso de Auditoría y Lectura general en las carpetas COMPARTIDOS y PUBLICABLES.'
       };
     } else {
-      // Custom role defaults
       return {
         uses: 'Ejecución y soporte en usos BIM correspondientes a su disciplina técnica.',
         lod: 'Cumplimiento del LOD y TDI asignados en la Matriz de Requisitos.',
@@ -410,72 +395,90 @@ export default function BepTeamModule({ project }) {
   };
 
   return (
-    <div className="flex flex-col h-full bg-white overflow-hidden border-0 relative">
+    <div className="flex flex-col h-full bg-[#fcf9f4] overflow-hidden relative">
       {/* Persistent Top Bar for View Toggle */}
-      <div className="p-3 border-b-2 border-[#1c1c19] bg-[#fcf9f4] flex justify-between items-center shrink-0 shadow-[0_2px_10px_rgba(28,28,25,0.05)] z-20 relative">
-        <h3 className="text-sm font-black italic uppercase tracking-tighter text-[#1c1c19]">
-          Vista Actual: <span className="text-[#0f4369]">{viewMode === 'table' ? 'Tabla de Responsabilidades' : 'Detalles de Roles'}</span>
-        </h3>
-        <div className="flex gap-1 bg-white border-2 border-[#1c1c19] p-1 shadow-[2px_2px_0_0_rgba(28,28,25,1)]">
+      <div className="px-6 py-3.5 border-b border-[#1c1c19]/12 bg-white flex flex-wrap justify-between items-center gap-3 shrink-0 z-20 relative">
+        <div>
+          <h3 className="text-sm font-bold text-[#1c1c19] tracking-tight">
+            Roles del PEB · <span className="text-[#0f4369]">{viewMode === 'table' ? 'Tabla de Responsabilidades' : 'Detalles de Roles'}</span>
+          </h3>
+          <p className="text-xs text-[#72777f]">
+            Organizaciones, obligaciones y alineación con usos BIM
+          </p>
+        </div>
+        <div className="flex items-center gap-1 bg-[#f6f3ee] border border-[#1c1c19]/12 p-1 rounded-lg">
           <button
             onClick={() => setViewMode('split')}
-            className={`px-3 py-1.5 flex items-center gap-2 text-[10px] font-black uppercase transition-all ${viewMode === 'split' ? 'bg-[#0f4369] text-white shadow-inner' : 'text-[#72777f] hover:text-[#1c1c19] hover:bg-[#f6f3ee]'}`}
+            className={`px-3 py-1.5 rounded-md flex items-center gap-1.5 text-xs font-semibold transition-all ${
+              viewMode === 'split'
+                ? 'bg-white text-[#0f4369] shadow-sm'
+                : 'text-[#72777f] hover:text-[#1c1c19]'
+            }`}
             title="Ver Perfiles"
           >
-            <Columns size={14} strokeWidth={3} /> Perfiles
+            <Columns size={14} /> Perfiles
           </button>
-          <div className="w-[2px] bg-[#1c1c19]/10"></div>
           <button
             onClick={() => setViewMode('table')}
-            className={`px-3 py-1.5 flex items-center gap-2 text-[10px] font-black uppercase transition-all ${viewMode === 'table' ? 'bg-[#0f4369] text-white shadow-inner' : 'text-[#72777f] hover:text-[#1c1c19] hover:bg-[#f6f3ee]'}`}
+            className={`px-3 py-1.5 rounded-md flex items-center gap-1.5 text-xs font-semibold transition-all ${
+              viewMode === 'table'
+                ? 'bg-white text-[#0f4369] shadow-sm'
+                : 'text-[#72777f] hover:text-[#1c1c19]'
+            }`}
             title="Ver Tabla General"
           >
-            <Table size={14} strokeWidth={3} /> Tabla
+            <Table size={14} /> Tabla
           </button>
         </div>
       </div>
 
       {viewMode === 'table' ? (
-        <div className="flex-1 overflow-y-auto p-8 relative bg-white">
-          <div className="absolute inset-0 pointer-events-none opacity-[0.02]" style={{
-            backgroundImage: 'radial-gradient(circle at center, rgba(28, 28, 25, 0.8) 1px, transparent 1px)',
-            backgroundSize: '20px 20px'
-          }} />
-          <div className="border-2 border-[#1c1c19] bg-white shadow-[4px_4px_0_0_rgba(28,28,25,1)] z-10 relative">
-            <table className="w-full text-left border-collapse min-w-[600px]">
+        <div className="flex-1 overflow-y-auto p-6 md:p-8 relative bg-[#fcf9f4]">
+          <div className="border border-[#1c1c19]/12 rounded-xl bg-white shadow-sm overflow-x-auto z-10 relative">
+            <table className="w-full text-left border-collapse min-w-[680px]">
               <thead>
-                <tr className="bg-[#f6f3ee] border-b-2 border-[#1c1c19]">
-                  <th className="p-3 text-[10px] font-black uppercase text-[#1c1c19] border-r-2 border-[#1c1c19] w-1/4">Rol</th>
-                  <th className="p-3 text-[10px] font-black uppercase text-[#1c1c19] border-r-2 border-[#1c1c19]">Responsabilidad y Obligaciones</th>
-                  <th className="p-3 text-[10px] font-black uppercase text-[#1c1c19] border-r-2 border-[#1c1c19] w-1/5">Usos BIM</th>
-                  <th className="p-3 text-[10px] font-black uppercase text-[#1c1c19] w-1/5">Matriz LOD y TDI</th>
-                  {canEdit && <th className="p-3 text-[10px] font-black uppercase text-[#1c1c19] w-10"></th>}
+                <tr className="bg-[#f6f3ee] border-b border-[#1c1c19]/12">
+                  <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[#72777f] w-1/4">Rol</th>
+                  <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[#72777f]">Responsabilidad y Obligaciones</th>
+                  <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[#72777f] w-1/5">Usos BIM</th>
+                  <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[#72777f] w-1/5">Matriz LOD y TDI</th>
+                  {canEdit && <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[#72777f] w-14"></th>}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-[#1c1c19]/10">
                 {bepRoles.length === 0 ? (
-                  <tr><td colSpan={canEdit ? "5" : "4"} className="p-4 text-center text-xs font-mono opacity-50 uppercase">No hay roles registrados</td></tr>
-                ) : bepRoles.map((role) => (
-                  <tr key={role.id} className="border-b border-[#1c1c19]/20 hover:bg-[#f6f3ee]/50 transition-colors group">
-                    <td className="p-3 text-xs font-bold text-[#1c1c19] border-r-2 border-[#1c1c19]/20 align-top uppercase">
-                      {role.role_name}
-                      <div className="text-[9px] text-[#72777f] mt-1 font-bold">{role.organization}</div>
+                  <tr>
+                    <td colSpan={canEdit ? 5 : 4} className="p-8 text-center text-xs text-[#72777f]">
+                      No hay roles registrados
                     </td>
-                    <td className="p-3 text-xs font-medium text-gray-700 whitespace-pre-wrap align-top leading-relaxed">{role.responsibilities}</td>
-                    <td className="p-3 text-[10px] font-medium text-gray-700 whitespace-pre-wrap align-top border-r-2 border-[#1c1c19]/20">{role.bim_uses || getBimStrategyContext(role.role_name).uses}</td>
-                    <td className="p-3 text-[10px] font-medium text-gray-700 whitespace-pre-wrap align-top">{role.lod_tdi || getBimStrategyContext(role.role_name).lod}</td>
+                  </tr>
+                ) : bepRoles.map((role) => (
+                  <tr key={role.id} className="hover:bg-[#fcf9f4] transition-colors group">
+                    <td className="px-4 py-4 align-top">
+                      <div className="text-sm font-bold text-[#1c1c19] leading-snug">{role.role_name}</div>
+                      <div className="text-xs text-[#0f4369] font-medium mt-1">{role.organization}</div>
+                    </td>
+                    <td className="px-4 py-4 text-xs text-[#72777f] whitespace-pre-wrap align-top leading-relaxed">
+                      {role.responsibilities}
+                    </td>
+                    <td className="px-4 py-4 text-xs text-[#1c1c19] whitespace-pre-wrap align-top leading-relaxed">
+                      {role.bim_uses || getBimStrategyContext(role.role_name).uses}
+                    </td>
+                    <td className="px-4 py-4 text-xs text-[#1c1c19] whitespace-pre-wrap align-top leading-relaxed">
+                      {role.lod_tdi || getBimStrategyContext(role.role_name).lod}
+                    </td>
                     {canEdit && (
-                      <td className="p-3 text-center align-top opacity-0 group-hover:opacity-100 transition-opacity">
+                      <td className="px-3 py-4 text-center align-top">
                         <button
                           onClick={() => {
                             setSelectedRole(role);
                             startEdit(role);
                             setViewMode('split');
                           }}
-                          className="p-1.5 bg-[#1c1c19] text-white hover:bg-[#0f4369] transition-colors shadow-sm"
+                          className="p-2 rounded-lg bg-[#f6f3ee] text-[#0f4369] hover:bg-[#0f4369] hover:text-white transition-colors opacity-70 group-hover:opacity-100"
                           title="Editar Rol"
                         >
-                          <Edit2 size={12} strokeWidth={3} />
+                          <Edit2 size={13} />
                         </button>
                       </td>
                     )}
@@ -488,449 +491,473 @@ export default function BepTeamModule({ project }) {
       ) : (
         <div className="flex flex-1 overflow-hidden">
           {/* 1. Sidebar - Roles List */}
-          <div className="w-80 border-r-2 border-[#1c1c19] flex flex-col bg-[#f6f3ee]">
-        <div className="p-6 border-b-2 border-[#1c1c19] bg-white">
-          <div className="flex justify-between items-center mb-2">
-            <h3 className="text-lg font-black italic uppercase tracking-tighter">Roles del PEB</h3>
-            <div className="flex gap-2">
-              {canEdit && (
-                <button
-                  onClick={() => {
-                    setRoleForm({ role_name: '', organization: '', responsibilities: '' });
-                    setIsAdding(true);
-                    setIsEditing(false);
-                  }}
-                  className="p-1.5 bg-[#0f4369] text-white border-2 border-[#1c1c19] shadow-[3px_3px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
-                  title="Añadir Rol Personalizado"
-                >
-                  <Plus size={16} strokeWidth={3} />
-                </button>
-              )}
-            </div>
-          </div>
-          <span className="text-[7px] font-black text-[#72777f] uppercase tracking-widest block opacity-60">
-            EQUIPO_Y_RESPONSABILIDADES
-          </span>
-        </div>
-
-        {/* DB Sync status warning */}
-        {isFallbackActive && (
-          <div className="px-4 py-3 bg-amber-50 border-b-2 border-[#1c1c19] flex gap-2 items-start text-[#493f36]">
-            <ShieldAlert size={16} className="text-amber-600 shrink-0 mt-0.5" />
-            <div className="text-[8px] font-mono uppercase leading-tight">
-              <span className="font-bold text-amber-700 block mb-0.5">MODO LOCAL (SQL PENDIENTE)</span>
-              Los cambios se guardan localmente en el navegador. Corre el script <code className="bg-amber-100 px-0.5 text-amber-900 font-bold">supabase_bep_team.sql</code> para sincronizar.
-            </div>
-          </div>
-        )}
-
-        <div className="flex-1 overflow-y-auto">
-          {loading && bepRoles.length === 0 ? (
-            <div className="p-8 flex justify-center">
-              <Loader2 className="animate-spin text-[#0f4369]" size={24} />
-            </div>
-          ) : bepRoles.length === 0 ? (
-            <div className="p-8 text-center opacity-30 font-mono text-[9px] uppercase">No hay roles registrados</div>
-          ) : bepRoles.map(role => (
-            <button
-              key={role.id || role.role_name}
-              onClick={() => {
-                setSelectedRole(role);
-                setIsEditing(false);
-                setIsAdding(false);
-                setShowAssignDropdown(false);
-              }}
-              className={`w-full text-left p-4 border-b-2 border-[#1c1c19]/10 transition-all hover:bg-white flex items-center justify-between ${selectedRole?.role_name === role.role_name ? 'bg-white border-l-4 border-l-[#0f4369] shadow-sm' : ''}`}
-            >
-              <div className="flex-1 min-w-0 pr-2">
-                <div className="font-black text-xs uppercase tracking-tight truncate">{role.role_name}</div>
-                <div className="text-[9px] font-bold text-[#72777f] uppercase truncate">{role.organization}</div>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <div className="flex -space-x-1 overflow-hidden">
-                  {(role.staff_ids || []).slice(0, 3).map(id => {
-                    const staff = getStaffDetail(id);
-                    return staff ? (
-                      <div 
-                        key={id} 
-                        style={{ backgroundColor: staff.color || '#0f4369' }}
-                        className="w-4 h-4 rounded-full border border-white flex items-center justify-center text-[6px] font-black text-white uppercase"
-                        title={staff.name}
-                      >
-                        {staff.name.substring(0, 1)}
-                      </div>
-                    ) : null;
-                  })}
-                  {(role.staff_ids || []).length > 3 && (
-                    <div className="w-4 h-4 rounded-full bg-[#1c1c19] border border-white flex items-center justify-center text-[5px] font-black text-white">
-                      +{(role.staff_ids || []).length - 3}
-                    </div>
-                  )}
-                </div>
-                <ChevronRight size={12} className="text-[#72777f]" />
-              </div>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* 2. Main Content Panel */}
-      <div className="flex-1 flex flex-col bg-white overflow-hidden relative">
-        <div className="absolute inset-0 pointer-events-none opacity-[0.02]" style={{
-          backgroundImage: 'radial-gradient(circle at center, rgba(28, 28, 25, 0.8) 1px, transparent 1px)',
-          backgroundSize: '20px 20px'
-        }} />
-
-        {isAdding ? (
-          /* Formulario para Añadir Rol Personalizado */
-          <div className="relative h-full flex flex-col z-10 p-8 overflow-y-auto max-w-3xl space-y-6">
-            <div className="border-b-2 border-[#1c1c19] pb-4">
-              <h2 className="text-2xl font-black uppercase italic tracking-tighter mb-1">Añadir Rol Personalizado</h2>
-              <p className="text-[10px] font-mono uppercase text-[#72777f]">Crea un nuevo grupo funcional para el Plan de Ejecución BIM (PEB)</p>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="text-[10px] font-black uppercase text-[#72777f] mb-1 block">Nombre del Rol / Grupo Funcional *</label>
-                <input 
-                  type="text" 
-                  value={roleForm.role_name}
-                  onChange={e => setRoleForm({ ...roleForm, role_name: e.target.value })}
-                  placeholder="Ej. Coordinador de Instalaciones (MEP)"
-                  className="w-full p-3 border-2 border-[#1c1c19] text-xs font-bold uppercase tracking-wide focus:outline-none focus:border-[#0f4369]"
-                />
-              </div>
-
-              <div>
-                <label className="text-[10px] font-black uppercase text-[#72777f] mb-1 block">Organización / Empresa Responsable *</label>
-                <input 
-                  type="text" 
-                  value={roleForm.organization}
-                  onChange={e => setRoleForm({ ...roleForm, organization: e.target.value })}
-                  placeholder="Ej. CNI Ingenieros o PLAN B"
-                  className="w-full p-3 border-2 border-[#1c1c19] text-xs font-bold focus:outline-none focus:border-[#0f4369]"
-                />
-              </div>
-
-              <div>
-                <label className="text-[10px] font-black uppercase text-[#72777f] mb-1 block">Responsabilidades Clave</label>
-                <textarea 
-                  value={roleForm.responsibilities}
-                  onChange={e => setRoleForm({ ...roleForm, responsibilities: e.target.value })}
-                  placeholder="Describa brevemente las obligaciones y tareas de este rol dentro del proyecto..."
-                  rows={4}
-                  className="w-full p-3 border-2 border-[#1c1c19] text-xs font-medium focus:outline-none focus:border-[#0f4369] resize-none"
-                />
-              </div>
-            </div>
-
-            <div className="flex gap-3 pt-4 border-t-2 border-[#1c1c19]/10">
-              <button 
-                onClick={() => setIsAdding(false)}
-                className="px-4 py-2 border-2 border-[#1c1c19] text-xs font-black uppercase hover:bg-gray-100 transition-all shadow-[3px_3px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px]"
-              >
-                Cancelar
-              </button>
-              <button 
-                onClick={handleAddRole}
-                className="px-5 py-2 bg-[#0f4369] text-white border-2 border-[#1c1c19] text-xs font-black uppercase hover:bg-[#0a2e49] transition-all shadow-[3px_3px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px]"
-              >
-                Guardar Rol
-              </button>
-            </div>
-          </div>
-        ) : selectedRole ? (
-          /* Panel del Detalle del Rol Seleccionado */
-          <div className="relative h-full flex flex-col z-10 overflow-y-auto">
-            {/* Header */}
-            <div className="p-8 border-b-2 border-[#1c1c19] bg-white">
-              <div className="flex justify-between items-start mb-2">
-                <div className="space-y-1">
-                  <span className="text-[8px] font-black text-[#0f4369] uppercase tracking-widest font-mono block">
-                    GRUPO_FUNCIONAL_PEB
+          <div className="w-80 border-r border-[#1c1c19]/12 flex flex-col bg-[#f6f3ee] shrink-0">
+            <div className="p-5 border-b border-[#1c1c19]/12 bg-white">
+              <div className="flex justify-between items-center gap-2">
+                <div>
+                  <h3 className="text-base font-bold text-[#1c1c19] tracking-tight">Roles del PEB</h3>
+                  <span className="text-[11px] text-[#72777f] block mt-0.5">
+                    Equipo y responsabilidades
                   </span>
-                  <h2 className="text-3xl font-black uppercase italic tracking-tighter leading-none">
-                    {selectedRole.role_name}
-                  </h2>
                 </div>
-
-                <div className="flex gap-2">
-                  {canEdit && !isEditing && (
-                    <>
-                      <button 
-                        onClick={startEdit}
-                        className="p-2 border-2 border-[#1c1c19] bg-white shadow-[3px_3px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
-                        title="Editar Rol"
-                      >
-                        <Edit2 size={14} />
-                      </button>
-                      {/* Delete button only for custom roles (roles that do not belong to the initial seed) */}
-                      {!seedBepRoles.some(s => s.role_name === selectedRole.role_name) && (
-                        <button 
-                          onClick={() => handleDeleteRole(selectedRole.id)}
-                          className="p-2 border-2 border-red-600 text-red-600 bg-white shadow-[3px_3px_0_0_rgba(220,38,38,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
-                          title="Eliminar Rol"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      )}
-                    </>
-                  )}
-                  {isEditing && (
-                    <div className="flex gap-2">
-                      <button 
-                        onClick={() => setIsEditing(false)}
-                        className="p-2 border-2 border-[#1c1c19] bg-white"
-                        title="Cancelar"
-                      >
-                        <X size={14} />
-                      </button>
-                      <button 
-                        onClick={handleSaveEdit}
-                        className="px-4 py-2 bg-[#0f4369] text-white border-2 border-[#1c1c19] text-[10px] font-black uppercase hover:bg-[#0a2e49]"
-                      >
-                        <Save size={12} className="inline mr-1" /> Guardar
-                      </button>
-                    </div>
-                  )}
-                </div>
+                {canEdit && (
+                  <button
+                    onClick={() => {
+                      setRoleForm({ role_name: '', organization: '', responsibilities: '', bim_uses: '', lod_tdi: '', cde_collaboration: '' });
+                      setIsAdding(true);
+                      setIsEditing(false);
+                    }}
+                    className="p-2 bg-[#0f4369] text-white rounded-lg shadow-sm hover:bg-[#0c3654] transition-all"
+                    title="Añadir Rol Personalizado"
+                  >
+                    <Plus size={16} />
+                  </button>
+                )}
               </div>
-
-              {/* Organization */}
-              {isEditing ? (
-                <div className="mt-4">
-                  <label className="text-[8px] font-black uppercase text-[#72777f] block mb-1">Organización Responsable</label>
-                  <input 
-                    type="text" 
-                    value={editForm.organization}
-                    onChange={e => setEditForm({ ...editForm, organization: e.target.value })}
-                    className="p-2 border-2 border-[#1c1c19] w-full text-xs font-bold focus:outline-none"
-                  />
-                </div>
-              ) : (
-                <div className="inline-block bg-[#f6f3ee] border border-[#1c1c19] px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-[#0f4369]">
-                  Organización: <span className="text-[#1c1c19]">{selectedRole.organization}</span>
-                </div>
-              )}
             </div>
 
-            {/* Body Info */}
-            <div className="p-8 grid grid-cols-1 xl:grid-cols-3 gap-8">
-              {/* Col 1 & 2: Responsibilities & Staff */}
-              <div className="xl:col-span-2 space-y-8">
-                {/* 1. Responsibilities Card */}
-                <div className="bg-white border-2 border-[#1c1c19] p-6 shadow-[5px_5px_0_0_rgba(28,28,25,0.05)] space-y-3">
-                  <h3 className="text-xs font-black uppercase tracking-widest text-[#72777f] border-b border-[#1c1c19]/10 pb-2 flex items-center gap-2">
-                    <ClipboardList size={14} className="text-[#0f4369]" /> Responsabilidades y Obligaciones
-                  </h3>
-                  {isEditing ? (
-                    <textarea 
-                      value={editForm.responsibilities}
-                      onChange={e => setEditForm({ ...editForm, responsibilities: e.target.value })}
-                      rows={5}
-                      className="w-full p-3 border-2 border-[#1c1c19] text-xs font-medium focus:outline-none resize-none"
-                    />
-                  ) : (
-                    <p className="text-sm text-slate-700 leading-relaxed font-medium bg-[#fcf9f4] p-4 border border-[#1c1c19]/10">
-                      {selectedRole.responsibilities}
-                    </p>
-                  )}
+            {/* DB Sync status warning */}
+            {isFallbackActive && (
+              <div className="mx-3 mt-3 p-3 bg-amber-50 border border-amber-200 rounded-xl flex gap-2.5 items-start text-amber-900">
+                <ShieldAlert size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                <div className="text-[11px] leading-snug">
+                  <span className="font-bold text-amber-800 block mb-0.5">Modo local (SQL pendiente)</span>
+                  Los cambios se guardan localmente. Ejecuta <code className="bg-amber-100 px-1 rounded text-amber-900 font-semibold">supabase_bep_team.sql</code> para sincronizar.
                 </div>
+              </div>
+            )}
 
-                {/* 2. Staff Assigned Card */}
-                <div className="bg-white border-2 border-[#1c1c19] p-6 shadow-[5px_5px_0_0_rgba(28,28,25,0.05)] space-y-4">
-                  <div className="flex justify-between items-center border-b border-[#1c1c19]/10 pb-2">
-                    <h3 className="text-xs font-black uppercase tracking-widest text-[#72777f] flex items-center gap-2">
-                      <Users size={14} className="text-[#0f4369]" /> Integrantes Asignados
-                    </h3>
-
-                    {/* Dropdown triggers */}
-                    {isBimManager && (
-                      <div className="relative">
-                        <button 
-                          onClick={() => setShowAssignDropdown(!showAssignDropdown)}
-                          className="flex items-center gap-1.5 px-3 py-1 bg-white border-2 border-[#1c1c19] text-[9px] font-black uppercase shadow-[2px_2px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[1px] hover:translate-y-[1px] transition-all"
-                        >
-                          <PlusCircle size={12} /> Asignar Integrante
-                        </button>
-
-                        {showAssignDropdown && (
-                          <div className="absolute right-0 mt-2 w-64 bg-white border-2 border-[#1c1c19] shadow-[4px_4px_0_0_rgba(28,28,25,1)] z-50 max-h-60 overflow-y-auto">
-                            <div className="p-2 border-b border-[#1c1c19] bg-[#f6f3ee] text-[8px] font-mono uppercase font-black tracking-widest text-[#72777f] flex justify-between items-center">
-                              <span>SELECCIONAR STAFF</span>
-                              <button onClick={() => setShowAssignDropdown(false)}><X size={10} /></button>
+            <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
+              {loading && bepRoles.length === 0 ? (
+                <div className="p-8 flex justify-center">
+                  <Loader2 className="animate-spin text-[#0f4369]" size={24} />
+                </div>
+              ) : bepRoles.length === 0 ? (
+                <div className="p-8 text-center text-[#72777f] text-xs">No hay roles registrados</div>
+              ) : bepRoles.map(role => {
+                const isSelected = selectedRole?.role_name === role.role_name;
+                return (
+                  <button
+                    key={role.id || role.role_name}
+                    onClick={() => {
+                      setSelectedRole(role);
+                      setIsEditing(false);
+                      setIsAdding(false);
+                      setShowAssignDropdown(false);
+                    }}
+                    className={`w-full text-left p-3.5 rounded-xl border transition-all flex items-center justify-between gap-2 ${
+                      isSelected
+                        ? 'bg-white border-[#0f4369]/30 shadow-sm ring-1 ring-[#0f4369]/15'
+                        : 'bg-white/60 border-transparent hover:bg-white hover:border-[#1c1c19]/12'
+                    }`}
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className={`font-semibold text-xs leading-snug truncate ${isSelected ? 'text-[#0f4369]' : 'text-[#1c1c19]'}`}>
+                        {role.role_name}
+                      </div>
+                      <div className="text-[11px] text-[#72777f] truncate mt-0.5">
+                        {role.organization}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex -space-x-1.5 overflow-hidden">
+                        {(role.staff_ids || []).slice(0, 3).map(id => {
+                          const staff = getStaffDetail(id);
+                          return staff ? (
+                            <div
+                              key={id}
+                              style={{ backgroundColor: staff.color || '#0f4369' }}
+                              className="w-5 h-5 rounded-full border border-white flex items-center justify-center text-[11px] font-bold text-white"
+                              title={staff.name}
+                            >
+                              {staff.name.substring(0, 1).toUpperCase()}
                             </div>
-                            <div className="divide-y divide-gray-100">
-                              {generalStaff.length === 0 ? (
-                                <div className="p-4 text-center text-[10px] font-mono uppercase opacity-40">No hay staff registrado</div>
-                              ) : generalStaff.map(staff => {
-                                const isAssignedToCurrent = (selectedRole.staff_ids || []).includes(staff.id);
-                                const assignedRole = bepRoles.find(r => (r.staff_ids || []).includes(staff.id));
-                                const isOccupiedByOther = assignedRole && assignedRole.id !== selectedRole.id;
-                                
-                                return (
-                                  <button
-                                    key={staff.id}
-                                    onClick={() => {
-                                      if (!isOccupiedByOther) handleToggleStaff(staff.id);
-                                    }}
-                                    disabled={isOccupiedByOther}
-                                    className={`w-full text-left px-3 py-2 flex flex-col justify-center hover:bg-[#f6f3ee] ${isOccupiedByOther ? 'opacity-50 cursor-not-allowed bg-gray-50' : ''}`}
-                                  >
-                                    <div className="flex items-center justify-between w-full">
-                                      <div className="flex items-center gap-2 truncate">
-                                        <div style={{ backgroundColor: staff.color || '#0f4369' }} className="w-2.5 h-2.5 rounded-full shrink-0" />
-                                        <span className="text-[11px] font-bold truncate">{staff.name}</span>
-                                      </div>
-                                      {isAssignedToCurrent && <Check size={12} className="text-green-600 shrink-0 font-bold" />}
-                                    </div>
-                                    {assignedRole && (
-                                      <span className="text-[8px] text-[#72777f] font-mono uppercase truncate mt-0.5 ml-4">
-                                        {isAssignedToCurrent ? 'Asignado aquí' : `En: ${assignedRole.role_name}`}
-                                      </span>
-                                    )}
-                                  </button>
-                                );
-                              })}
-                            </div>
+                          ) : null;
+                        })}
+                        {(role.staff_ids || []).length > 3 && (
+                          <div className="w-5 h-5 rounded-full bg-[#1c1c19] border border-white flex items-center justify-center text-[11px] font-semibold text-white">
+                            +{(role.staff_ids || []).length - 3}
                           </div>
                         )}
                       </div>
-                    )}
-                  </div>
-
-                  {/* List of assigned people */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {(selectedRole.staff_ids || []).length === 0 ? (
-                      <div className="md:col-span-2 p-6 border-2 border-dashed border-[#1c1c19]/20 text-center text-xs font-mono uppercase text-[#72777f]">
-                        No hay integrantes asignados a este rol.
-                      </div>
-                    ) : (
-                      selectedRole.staff_ids.map(id => {
-                        const staff = getStaffDetail(id);
-                        if (!staff) return null;
-                        return (
-                          <div 
-                            key={id} 
-                            className="p-4 bg-[#fcf9f4] border-2 border-[#1c1c19] flex items-center justify-between shadow-[3px_3px_0_0_rgba(28,28,25,0.05)]"
-                          >
-                            <div className="flex items-center gap-3">
-                              <div 
-                                style={{ backgroundColor: staff.color || '#0f4369' }} 
-                                className="w-8 h-8 rounded-full border-2 border-[#1c1c19] flex items-center justify-center text-white font-black uppercase text-xs shadow-sm"
-                              >
-                                {staff.name.substring(0, 1)}
-                              </div>
-                              <div>
-                                <h4 className="font-black text-xs uppercase">{staff.name}</h4>
-                                <p className="text-[8px] font-mono uppercase tracking-tight text-[#72777f]">{staff.role_description || 'Integrante'}</p>
-                              </div>
-                            </div>
-
-                            {isBimManager && (
-                              <button 
-                                onClick={() => handleToggleStaff(id)}
-                                className="p-1 text-red-500 hover:bg-white hover:border border-red-500 rounded transition-all"
-                                title="Desasignar"
-                              >
-                                <X size={12} />
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Col 3: BIM Strategy Integration */}
-              <div className="space-y-6">
-                <h3 className="text-sm font-black uppercase tracking-widest text-[#1c1c19] border-b-2 border-[#1c1c19] pb-2">
-                  Estrategia BIM del Rol
-                </h3>
-
-                {/* Uses & Strategy */}
-                <div className="bg-[#fcf9f4] border-2 border-[#1c1c19] p-5 shadow-[4px_4px_0_0_rgba(28,28,25,0.05)] space-y-4">
-                  <div className="space-y-1">
-                    <div className="text-[7px] font-black uppercase tracking-wider text-[#72777f] flex items-center gap-1.5">
-                      <Workflow size={10} className="text-[#0f4369]" /> Ejecución de Usos BIM
+                      <ChevronRight size={14} className="text-[#72777f]/60" />
                     </div>
-                    {isEditing ? (
-                      <textarea
-                        value={editForm.bim_uses}
-                        onChange={e => setEditForm({ ...editForm, bim_uses: e.target.value })}
-                        rows={3}
-                        className="w-full p-2 border-2 border-[#1c1c19] text-[10px] font-mono uppercase focus:outline-none resize-none"
-                      />
-                    ) : (
-                      <p className="text-[10px] font-semibold text-[#1c1c19] leading-relaxed uppercase font-mono">
-                        {selectedRole.bim_uses || getBimStrategyContext(selectedRole.role_name).uses}
-                      </p>
-                    )}
-                  </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-                  <div className="space-y-1 border-t border-[#1c1c19]/10 pt-3">
-                    <div className="text-[7px] font-black uppercase tracking-wider text-[#72777f] flex items-center gap-1.5">
-                      <ClipboardList size={10} className="text-[#0f4369]" /> Matriz LOD y TDI
-                    </div>
-                    {isEditing ? (
-                      <textarea
-                        value={editForm.lod_tdi}
-                        onChange={e => setEditForm({ ...editForm, lod_tdi: e.target.value })}
-                        rows={3}
-                        className="w-full p-2 border-2 border-[#1c1c19] text-[10px] font-mono uppercase focus:outline-none resize-none"
-                      />
-                    ) : (
-                      <p className="text-[10px] font-semibold text-[#1c1c19] leading-relaxed uppercase font-mono">
-                        {selectedRole.lod_tdi || getBimStrategyContext(selectedRole.role_name).lod}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="space-y-1 border-t border-[#1c1c19]/10 pt-3">
-                    <div className="text-[7px] font-black uppercase tracking-wider text-[#72777f] flex items-center gap-1.5">
-                      <FolderOpen size={10} className="text-[#0f4369]" /> Colaboración en CDE (ACC)
-                    </div>
-                    {isEditing ? (
-                      <textarea
-                        value={editForm.cde_collaboration}
-                        onChange={e => setEditForm({ ...editForm, cde_collaboration: e.target.value })}
-                        rows={3}
-                        className="w-full p-2 border-2 border-[#1c1c19] text-[10px] font-mono uppercase focus:outline-none resize-none"
-                      />
-                    ) : (
-                      <p className="text-[10px] font-semibold text-[#1c1c19] leading-relaxed uppercase font-mono">
-                        {selectedRole.cde_collaboration || getBimStrategyContext(selectedRole.role_name).cde}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Explicación de los engranajes BIM */}
-                <div className="p-4 border border-[#1c1c19]/15 bg-white space-y-2">
-                  <h4 className="text-[9px] font-black uppercase tracking-widest text-[#1c1c19] flex items-center gap-1">
-                    <HelpCircle size={10} /> Flujo Colaborativo
-                  </h4>
-                  <p className="text-[8px] text-slate-500 leading-normal uppercase font-mono">
-                    La definición del equipo es el engranaje operativo para aplicar el LOD y TDI de los modelos en Autodesk Construction Cloud. Asegura que los Especialistas trabajen en WIP y la Coordinación valide hacia SHARED.
+          {/* 2. Main Content Panel */}
+          <div className="flex-1 flex flex-col bg-[#fcf9f4] overflow-hidden relative">
+            {isAdding ? (
+              /* Formulario para Añadir Rol Personalizado */
+              <div className="relative h-full flex flex-col z-10 p-6 md:p-8 overflow-y-auto max-w-3xl space-y-6">
+                <div className="border-b border-[#1c1c19]/12 pb-4">
+                  <h2 className="text-xl font-bold text-[#1c1c19] tracking-tight mb-1">
+                    Añadir Rol Personalizado
+                  </h2>
+                  <p className="text-xs text-[#72777f]">
+                    Crea un nuevo grupo funcional para el Plan de Ejecución BIM (PEB)
                   </p>
                 </div>
+
+                <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-6 shadow-sm space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-[#72777f] block">
+                      Nombre del Rol / Grupo Funcional *
+                    </label>
+                    <input
+                      type="text"
+                      value={roleForm.role_name}
+                      onChange={e => setRoleForm({ ...roleForm, role_name: e.target.value })}
+                      placeholder="Ej. Coordinador de Instalaciones (MEP)"
+                      className="w-full px-3.5 py-2.5 border border-[#1c1c19]/15 rounded-lg bg-[#fcf9f4] text-sm font-medium focus:bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-[#72777f] block">
+                      Organización / Empresa Responsable *
+                    </label>
+                    <input
+                      type="text"
+                      value={roleForm.organization}
+                      onChange={e => setRoleForm({ ...roleForm, organization: e.target.value })}
+                      placeholder="Ej. CNI Ingenieros o PLAN B"
+                      className="w-full px-3.5 py-2.5 border border-[#1c1c19]/15 rounded-lg bg-[#fcf9f4] text-sm font-medium focus:bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-[#72777f] block">
+                      Responsabilidades Clave
+                    </label>
+                    <textarea
+                      value={roleForm.responsibilities}
+                      onChange={e => setRoleForm({ ...roleForm, responsibilities: e.target.value })}
+                      placeholder="Describa brevemente las obligaciones y tareas de este rol dentro del proyecto..."
+                      rows={4}
+                      className="w-full px-3.5 py-2.5 border border-[#1c1c19]/15 rounded-lg bg-[#fcf9f4] text-sm focus:bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 outline-none resize-none"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-2.5 pt-3 border-t border-[#1c1c19]/10">
+                    <button
+                      onClick={() => setIsAdding(false)}
+                      className="px-4 py-2 bg-white border border-[#1c1c19]/12 rounded-lg text-xs font-semibold text-[#1c1c19] hover:bg-[#f6f3ee] transition-all"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      onClick={handleAddRole}
+                      className="px-5 py-2 bg-[#0f4369] text-white rounded-lg text-xs font-semibold hover:bg-[#0c3654] shadow-sm transition-all"
+                    >
+                      Guardar Rol
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-        ) : (
-          /* Empty selection state */
-          <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
-            <div className="w-20 h-20 border-4 border-dashed border-[#1c1c19]/20 flex items-center justify-center mb-6">
-              <Users size={36} className="text-[#1c1c19]/20" />
-            </div>
-            <h2 className="text-xl font-black italic uppercase tracking-widest text-[#1c1c19]/30">Roles del PEB</h2>
-            <p className="text-[10px] font-mono uppercase text-[#72777f] max-w-xs mt-2">
-              Seleccione un rol del panel lateral para ver sus responsabilidades, empresas asociadas, staff asignado y alineación con la estrategia BIM.
-            </p>
-          </div>
-        )}
+            ) : selectedRole ? (
+              /* Panel del Detalle del Rol Seleccionado */
+              <div className="relative h-full flex flex-col z-10 overflow-y-auto">
+                {/* Header */}
+                <div className="px-6 md:px-8 py-6 border-b border-[#1c1c19]/12 bg-white">
+                  <div className="flex justify-between items-start gap-4 mb-3">
+                    <div className="space-y-1">
+                      <span className="text-[11px] font-semibold text-[#0f4369] block">
+                        Grupo Funcional PEB
+                      </span>
+                      <h2 className="text-2xl font-bold text-[#1c1c19] tracking-tight leading-tight">
+                        {selectedRole.role_name}
+                      </h2>
+                    </div>
+
+                    <div className="flex gap-2 shrink-0">
+                      {canEdit && !isEditing && (
+                        <>
+                          <button
+                            onClick={() => startEdit()}
+                            className="p-2 rounded-lg border border-[#1c1c19]/12 bg-[#f6f3ee] text-[#1c1c19] hover:bg-[#0f4369] hover:text-white hover:border-[#0f4369] transition-all"
+                            title="Editar Rol"
+                          >
+                            <Edit2 size={15} />
+                          </button>
+                          {!seedBepRoles.some(s => s.role_name === selectedRole.role_name) && (
+                            <button
+                              onClick={() => handleDeleteRole(selectedRole.id)}
+                              className="p-2 rounded-lg border border-red-200 text-red-600 bg-white hover:bg-red-600 hover:text-white hover:border-red-600 transition-all"
+                              title="Eliminar Rol"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          )}
+                        </>
+                      )}
+                      {isEditing && (
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => setIsEditing(false)}
+                            className="p-2 rounded-lg border border-[#1c1c19]/12 bg-white text-[#72777f] hover:text-[#1c1c19] hover:bg-[#f6f3ee]"
+                            title="Cancelar"
+                          >
+                            <X size={15} />
+                          </button>
+                          <button
+                            onClick={handleSaveEdit}
+                            className="px-4 py-2 bg-[#0f4369] text-white rounded-lg text-xs font-semibold hover:bg-[#0c3654] shadow-sm flex items-center gap-1.5"
+                          >
+                            <Save size={13} /> Guardar
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Organization */}
+                  {isEditing ? (
+                    <div className="mt-3">
+                      <label className="text-xs font-semibold text-[#72777f] block mb-1">
+                        Organización Responsable
+                      </label>
+                      <input
+                        type="text"
+                        value={editForm.organization}
+                        onChange={e => setEditForm({ ...editForm, organization: e.target.value })}
+                        className="px-3.5 py-2 border border-[#1c1c19]/15 rounded-lg bg-[#fcf9f4] w-full text-sm font-medium focus:bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 outline-none"
+                      />
+                    </div>
+                  ) : (
+                    <div className="inline-flex items-center gap-1.5 bg-[#f6f3ee] border border-[#1c1c19]/12 rounded-lg px-3 py-1 text-xs font-medium text-[#72777f]">
+                      <span>Organización:</span>
+                      <span className="font-semibold text-[#1c1c19]">{selectedRole.organization}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Body Info */}
+                <div className="p-6 md:p-8 grid grid-cols-1 xl:grid-cols-3 gap-6">
+                  {/* Col 1 & 2: Responsibilities & Staff */}
+                  <div className="xl:col-span-2 space-y-6">
+                    {/* 1. Responsibilities Card */}
+                    <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-6 shadow-sm space-y-3">
+                      <h3 className="text-xs font-bold text-[#1c1c19] pb-2.5 border-b border-[#1c1c19]/10 flex items-center gap-2">
+                        <ClipboardList size={15} className="text-[#0f4369]" /> Responsabilidades y Obligaciones
+                      </h3>
+                      {isEditing ? (
+                        <textarea
+                          value={editForm.responsibilities}
+                          onChange={e => setEditForm({ ...editForm, responsibilities: e.target.value })}
+                          rows={5}
+                          className="w-full p-3 border border-[#1c1c19]/15 rounded-lg bg-[#fcf9f4] text-sm focus:bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 outline-none resize-none"
+                        />
+                      ) : (
+                        <p className="text-sm text-[#1c1c19]/85 leading-relaxed bg-[#fcf9f4] p-4 rounded-lg border border-[#1c1c19]/10">
+                          {selectedRole.responsibilities}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* 2. Staff Assigned Card */}
+                    <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-6 shadow-sm space-y-4">
+                      <div className="flex justify-between items-center pb-2.5 border-b border-[#1c1c19]/10">
+                        <h3 className="text-xs font-bold text-[#1c1c19] flex items-center gap-2">
+                          <Users size={15} className="text-[#0f4369]" /> Integrantes Asignados
+                        </h3>
+
+                        {isBimManager && (
+                          <div className="relative">
+                            <button
+                              onClick={() => setShowAssignDropdown(!showAssignDropdown)}
+                              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#f6f3ee] border border-[#1c1c19]/12 rounded-lg text-xs font-semibold text-[#1c1c19] hover:bg-[#0f4369] hover:text-white hover:border-[#0f4369] transition-all"
+                            >
+                              <PlusCircle size={13} /> Asignar Integrante
+                            </button>
+
+                            {showAssignDropdown && (
+                              <div className="absolute right-0 mt-2 w-72 bg-white border border-[#1c1c19]/12 rounded-xl shadow-xl z-50 max-h-64 overflow-y-auto">
+                                <div className="px-3 py-2 border-b border-[#1c1c19]/10 bg-[#f6f3ee] text-[11px] font-semibold text-[#72777f] flex justify-between items-center">
+                                  <span>Seleccionar Staff</span>
+                                  <button onClick={() => setShowAssignDropdown(false)} className="hover:text-[#1c1c19]">
+                                    <X size={13} />
+                                  </button>
+                                </div>
+                                <div className="divide-y divide-[#1c1c19]/8">
+                                  {generalStaff.length === 0 ? (
+                                    <div className="p-4 text-center text-xs text-[#72777f]">No hay staff registrado</div>
+                                  ) : generalStaff.map(staff => {
+                                    const isAssignedToCurrent = (selectedRole.staff_ids || []).includes(staff.id);
+                                    const assignedRole = bepRoles.find(r => (r.staff_ids || []).includes(staff.id));
+                                    const isOccupiedByOther = assignedRole && assignedRole.id !== selectedRole.id;
+
+                                    return (
+                                      <button
+                                        key={staff.id}
+                                        onClick={() => {
+                                          if (!isOccupiedByOther) handleToggleStaff(staff.id);
+                                        }}
+                                        disabled={isOccupiedByOther}
+                                        className={`w-full text-left px-3 py-2.5 flex flex-col justify-center transition-colors hover:bg-[#fcf9f4] ${
+                                          isOccupiedByOther ? 'opacity-50 cursor-not-allowed bg-[#f6f3ee]/50' : ''
+                                        }`}
+                                      >
+                                        <div className="flex items-center justify-between w-full">
+                                          <div className="flex items-center gap-2 truncate">
+                                            <div
+                                              style={{ backgroundColor: staff.color || '#0f4369' }}
+                                              className="w-2.5 h-2.5 rounded-full shrink-0"
+                                            />
+                                            <span className="text-xs font-semibold text-[#1c1c19] truncate">{staff.name}</span>
+                                          </div>
+                                          {isAssignedToCurrent && <Check size={13} className="text-emerald-600 shrink-0" />}
+                                        </div>
+                                        {assignedRole && (
+                                          <span className="text-[11px] text-[#72777f] truncate mt-0.5 ml-4">
+                                            {isAssignedToCurrent ? 'Asignado aquí' : `En: ${assignedRole.role_name}`}
+                                          </span>
+                                        )}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* List of assigned people */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {(selectedRole.staff_ids || []).length === 0 ? (
+                          <div className="md:col-span-2 p-6 border border-dashed border-[#1c1c19]/15 rounded-xl text-center text-xs text-[#72777f]">
+                            No hay integrantes asignados a este rol.
+                          </div>
+                        ) : (
+                          selectedRole.staff_ids.map(id => {
+                            const staff = getStaffDetail(id);
+                            if (!staff) return null;
+                            return (
+                              <div
+                                key={id}
+                                className="p-3.5 bg-[#fcf9f4] border border-[#1c1c19]/12 rounded-xl flex items-center justify-between gap-3"
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <div
+                                    style={{ backgroundColor: staff.color || '#0f4369' }}
+                                    className="w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-xs shadow-sm shrink-0"
+                                  >
+                                    {staff.name.substring(0, 1).toUpperCase()}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <h4 className="font-semibold text-xs text-[#1c1c19] truncate">{staff.name}</h4>
+                                    <p className="text-[11px] text-[#72777f] truncate">
+                                      {staff.role_description || 'Integrante'}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                {isBimManager && (
+                                  <button
+                                    onClick={() => handleToggleStaff(id)}
+                                    className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition-colors shrink-0"
+                                    title="Desasignar"
+                                  >
+                                    <X size={14} />
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Col 3: BIM Strategy Integration */}
+                  <div className="space-y-5">
+                    <h3 className="text-xs font-bold text-[#1c1c19] pb-2 border-b border-[#1c1c19]/12">
+                      Estrategia BIM del Rol
+                    </h3>
+
+                    <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-5 shadow-sm space-y-4">
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] font-semibold text-[#72777f] flex items-center gap-1.5">
+                          <Workflow size={13} className="text-[#0f4369]" /> Ejecución de Usos BIM
+                        </div>
+                        {isEditing ? (
+                          <textarea
+                            value={editForm.bim_uses}
+                            onChange={e => setEditForm({ ...editForm, bim_uses: e.target.value })}
+                            rows={3}
+                            className="w-full p-2.5 border border-[#1c1c19]/15 rounded-lg bg-[#fcf9f4] text-xs focus:bg-white focus:border-[#0f4369] outline-none resize-none"
+                          />
+                        ) : (
+                          <p className="text-xs text-[#1c1c19] leading-relaxed">
+                            {selectedRole.bim_uses || getBimStrategyContext(selectedRole.role_name).uses}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5 border-t border-[#1c1c19]/10 pt-3">
+                        <div className="text-[11px] font-semibold text-[#72777f] flex items-center gap-1.5">
+                          <ClipboardList size={13} className="text-[#0f4369]" /> Matriz LOD y TDI
+                        </div>
+                        {isEditing ? (
+                          <textarea
+                            value={editForm.lod_tdi}
+                            onChange={e => setEditForm({ ...editForm, lod_tdi: e.target.value })}
+                            rows={3}
+                            className="w-full p-2.5 border border-[#1c1c19]/15 rounded-lg bg-[#fcf9f4] text-xs focus:bg-white focus:border-[#0f4369] outline-none resize-none"
+                          />
+                        ) : (
+                          <p className="text-xs text-[#1c1c19] leading-relaxed">
+                            {selectedRole.lod_tdi || getBimStrategyContext(selectedRole.role_name).lod}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5 border-t border-[#1c1c19]/10 pt-3">
+                        <div className="text-[11px] font-semibold text-[#72777f] flex items-center gap-1.5">
+                          <FolderOpen size={13} className="text-[#0f4369]" /> Colaboración en CDE (ACC)
+                        </div>
+                        {isEditing ? (
+                          <textarea
+                            value={editForm.cde_collaboration}
+                            onChange={e => setEditForm({ ...editForm, cde_collaboration: e.target.value })}
+                            rows={3}
+                            className="w-full p-2.5 border border-[#1c1c19]/15 rounded-lg bg-[#fcf9f4] text-xs focus:bg-white focus:border-[#0f4369] outline-none resize-none"
+                          />
+                        ) : (
+                          <p className="text-xs text-[#1c1c19] leading-relaxed">
+                            {selectedRole.cde_collaboration || getBimStrategyContext(selectedRole.role_name).cde}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="p-4 border border-[#1c1c19]/12 rounded-xl bg-[#f6f3ee] space-y-1.5">
+                      <h4 className="text-xs font-bold text-[#1c1c19] flex items-center gap-1.5">
+                        <HelpCircle size={13} className="text-[#0f4369]" /> Flujo Colaborativo
+                      </h4>
+                      <p className="text-[11px] text-[#72777f] leading-relaxed">
+                        La definición del equipo es el engranaje operativo para aplicar el LOD y TDI de los modelos en Autodesk Construction Cloud. Asegura que los Especialistas trabajen en WIP y la Coordinación valide hacia SHARED.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* Empty selection state */
+              <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
+                <div className="w-16 h-16 bg-white border border-dashed border-[#1c1c19]/20 rounded-2xl flex items-center justify-center mb-4">
+                  <Users size={28} className="text-[#72777f]/50" />
+                </div>
+                <h2 className="text-base font-bold text-[#1c1c19]">Roles del PEB</h2>
+                <p className="text-xs text-[#72777f] max-w-xs mt-1 leading-relaxed">
+                  Selecciona un rol del panel lateral para ver sus responsabilidades, empresas asociadas, staff asignado y alineación con la estrategia BIM.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       )}

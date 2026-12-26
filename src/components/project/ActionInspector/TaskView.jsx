@@ -1,29 +1,23 @@
-import React, { useRef, Fragment } from 'react';
+import React, { Fragment } from 'react';
 import {
-    Plus, GripVertical, Check,
-    AlertCircle, Calendar, Info, Activity, ChevronRight, ChevronLeft, Trash2, Save
+    Plus, GripVertical, Check, Calendar
 } from 'lucide-react';
 import SearchableSpaceSelector from '../../common/SearchableSpaceSelector';
 import SearchableStaffSelector from '../../common/SearchableStaffSelector';
 import EvidenceUploader from '../../common/EvidenceUploader';
 import ConcatenatedActionCard from './ConcatenatedActionCard';
 import ParallelActionCard from './ParallelActionCard';
-import { format, differenceInDays, parseISO } from 'date-fns';
-import { projectService } from '../../../services/projectService';
 
 export default function TaskView({
     editItem,
     onTaskChange,
     staffers,
-    stages,
     subProjects,
-    projects,
     espacios,
     concatenatedActions,
     setConcatenatedActions,
     parallelActions,
     setParallelActions,
-    loading,
     onSubActionChange,
     onDeleteSubAction,
     // DnD & Resizing props
@@ -35,7 +29,6 @@ export default function TaskView({
     handleDragOver,
     handleDrop
 }) {
-    // Helpers for calculating total days
     const calculateDays = () => {
         if (!editItem.fecha_inicio || !editItem.fecha_fin_estimada) return 0;
         const start = new Date(editItem.fecha_inicio);
@@ -48,44 +41,44 @@ export default function TaskView({
     const totalDays = calculateDays();
 
     return (
-        <div className="grid grid-cols-12 h-full bg-[#f6f3ee] overflow-hidden">
+        <div className="grid grid-cols-12 h-full bg-[#fcf9f4] overflow-hidden">
             {/* LEFT: Task Form (3 cols) with Technical Sidebar */}
-            <div className="col-span-3 border-r-4 border-[#1c1c19] bg-white flex h-full overflow-hidden">
-                {/* SIDEBAR - High Priority Visibility */}
-                <div
-                    className="w-[40px] min-w-[40px] border-r-2 border-[#1c1c19] bg-[#f0ede8] flex flex-col items-center py-4 gap-6 shrink-0 z-10"
-                >
-
+            <div className="col-span-3 border-r border-[#1c1c19]/12 bg-white flex h-full overflow-hidden">
+                {/* SIDEBAR */}
+                <div className="w-[44px] min-w-[44px] border-r border-[#1c1c19]/10 bg-[#f6f3ee] flex flex-col items-center py-4 gap-5 shrink-0 z-10">
                     {/* Completion Toggle */}
                     <div className="flex flex-col items-center gap-2">
                         <button
                             onClick={() => onTaskChange('finished', !editItem.finished)}
-                            className="w-5 h-5 border-2 border-[#1c1c19] rounded-sm flex items-center justify-center bg-white shadow-[2px_2px_0_0_rgba(0,0,0,1)]"
+                            className={`w-6 h-6 rounded-md border flex items-center justify-center transition-colors shadow-sm ${
+                                editItem.finished
+                                    ? 'bg-emerald-600 border-emerald-600 text-white'
+                                    : 'bg-white border-[#1c1c19]/20 text-transparent hover:border-[#0f4369]'
+                            }`}
+                            title={editItem.finished ? 'Marcar como pendiente' : 'Marcar como terminada'}
                         >
-                            {editItem.finished && <Check size={14} strokeWidth={4} />}
+                            {editItem.finished && <Check size={14} strokeWidth={3} />}
                         </button>
-                        <span style={{ writingMode: 'vertical-lr' }} className="rotate-180 text-[7px] font-black text-[#72777f] uppercase tracking-widest mt-1">
+                        <span style={{ writingMode: 'vertical-lr' }} className="rotate-180 text-[11px] font-medium text-[#72777f] mt-1">
                             Terminado
                         </span>
                     </div>
 
                     <div className="flex-1" />
 
-                    {/* Vertical Label */}
-                    <span style={{ writingMode: 'vertical-lr' }} className="rotate-180 text-[9px] font-black text-[#1c1c19] uppercase tracking-[0.2em] opacity-50 pb-6">
-                        DATOS DE TAREA
+                    <span style={{ writingMode: 'vertical-lr' }} className="rotate-180 text-[11px] font-medium text-[#1c1c19]/50 uppercase tracking-wider pb-4">
+                        Datos de tarea
                     </span>
                 </div>
 
                 {/* FORM CONTENT */}
                 <div className="flex-1 p-4 overflow-y-auto space-y-4 custom-scrollbar bg-white">
-                    <div className="space-y-3">
+                    <div className="space-y-3.5">
                         {/* Row 1: Catalog Selectors */}
-                        <div className="grid grid-cols-12 gap-2 items-end">
-                            {/* Row 1: Sub-Proyecto -> Space */}
+                        <div className="grid grid-cols-12 gap-2.5 items-end">
                             <div className="col-span-6">
-                                <label className="block text-[7px] font-black text-[#72777f] uppercase tracking-widest mb-0.5">Sub-Proyecto</label>
-                                <div className="h-7">
+                                <label className="block text-[11px] font-medium text-[#72777f] mb-1">Sub-Proyecto</label>
+                                <div className="h-8">
                                     <SearchableSpaceSelector
                                         value={editItem.subproject_id}
                                         onChange={(val) => {
@@ -93,44 +86,43 @@ export default function TaskView({
                                             onTaskChange('espacio_uuid', '');
                                         }}
                                         spaces={subProjects}
-                                        placeholder="- SUB-PROYECTO -"
+                                        placeholder="Sub-proyecto..."
                                     />
                                 </div>
                             </div>
 
                             <div className="col-span-6">
-                                <label className="block text-[7px] font-black text-[#72777f] uppercase tracking-widest mb-0.5">Espacio</label>
-                                <div className="h-7">
+                                <label className="block text-[11px] font-medium text-[#72777f] mb-1">Espacio</label>
+                                <div className="h-8">
                                     <SearchableSpaceSelector
                                         value={editItem.espacio_uuid}
                                         onChange={(val) => onTaskChange('espacio_uuid', val)}
                                         spaces={espacios.filter(e => !editItem.subproject_id || e.subProject_id === editItem.subproject_id)}
-                                        placeholder="- ESPACIO -"
+                                        placeholder="Espacio..."
                                     />
                                 </div>
                             </div>
 
-                            {/* Row 2: Staff -> Priority */}
                             <div className="col-span-8">
-                                <label className="block text-[7px] font-black text-[#72777f] uppercase tracking-widest mb-0.5">Responsable</label>
-                                <div className="h-7">
+                                <label className="block text-[11px] font-medium text-[#72777f] mb-1">Responsable</label>
+                                <div className="h-8">
                                     <SearchableStaffSelector
                                         staffers={staffers}
                                         value={editItem.staff_id}
                                         onChange={(val) => onTaskChange('staff_id', val)}
-                                        placeholder="- RESPONSABLE -"
+                                        placeholder="Responsable..."
                                         showIcon={true}
                                     />
                                 </div>
                             </div>
 
                             <div className="col-span-4">
-                                <label className="block text-[7px] font-black text-[#72777f] uppercase tracking-widest mb-0.5">Prioridad</label>
+                                <label className="block text-[11px] font-medium text-[#72777f] mb-1">Prioridad</label>
                                 <select
                                     value={editItem.priority || 'NORMAL'}
                                     onChange={(e) => onTaskChange('priority', e.target.value)}
-                                    style={{ height: '28px' }}
-                                    className="w-full bg-white border-2 border-[#1c1c19] px-1.5 py-0 text-[9px] font-bold uppercase outline-none"
+                                    style={{ height: '32px' }}
+                                    className="w-full bg-[#fcf9f4] border border-[#1c1c19]/15 rounded-lg px-2 text-xs font-medium text-[#1c1c19] outline-none focus:bg-white focus:border-[#0f4369]"
                                 >
                                     <option value="BAJA">BAJA</option>
                                     <option value="NORMAL">NORMAL</option>
@@ -140,18 +132,18 @@ export default function TaskView({
                         </div>
 
                         {/* Row 2: Description */}
-                        <div className="space-y-0.5">
-                            <label className="block text-[7px] font-black text-[#72777f] uppercase tracking-widest">Descripción</label>
+                        <div className="space-y-1">
+                            <label className="block text-[11px] font-medium text-[#72777f]">Descripción</label>
                             <textarea
                                 value={editItem.description || ''}
                                 onChange={(e) => onTaskChange('description', e.target.value)}
-                                className="w-full bg-white border-2 border-[#1c1c19] p-2 text-[13px] font-black italic outline-none focus:bg-[#fcf9f4] min-h-[50px]"
+                                className="w-full bg-[#fcf9f4] border border-[#1c1c19]/15 rounded-lg p-2.5 text-sm font-medium text-[#1c1c19] outline-none focus:bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 min-h-[64px] transition-all"
                                 placeholder="Descripción de la tarea técnica..."
                             />
                         </div>
 
                         {/* Row 3: Evidence */}
-                        <div className="mt-2 scale-95 origin-top-left">
+                        <div className="pt-1">
                             <EvidenceUploader
                                 currentUrl={editItem.evidence_url}
                                 onUpload={(url) => onTaskChange('evidence_url', url)}
@@ -166,46 +158,46 @@ export default function TaskView({
             {/* RIGHT: Task Actions (9 cols) */}
             <div className="col-span-9 flex flex-col overflow-hidden relative">
                 {/* Timeline Header */}
-                <div className="flex flex-col sticky top-0 bg-[#fcf9f4] z-10 border-b-4 border-[#1c1c19] shadow-sm overflow-hidden">
-                    <div className="flex items-center justify-between p-2 px-4">
-                        <div className="flex items-center gap-1.5">
-                            <span className="text-[8px] font-black text-[#72777f] uppercase tracking-widest">Inicio:</span>
+                <div className="flex flex-col sticky top-0 bg-white z-10 border-b border-[#1c1c19]/12 shadow-sm overflow-hidden">
+                    <div className="flex items-center justify-between px-4 py-2.5 gap-4">
+                        <div className="flex items-center gap-2">
+                            <span className="text-[11px] font-medium text-[#72777f]">Inicio:</span>
                             <div className="relative">
-                                <Calendar size={10} className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[#0f4369]" />
+                                <Calendar size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#0f4369]" />
                                 <input
                                     type="date"
                                     value={editItem.fecha_inicio || ''}
                                     onChange={(e) => onTaskChange('fecha_inicio', e.target.value)}
-                                    className="bg-white border-2 border-[#1c1c19] pl-6 pr-1 py-0.5 text-[10px] font-black text-[#0f4369] outline-none"
+                                    className="bg-[#fcf9f4] border border-[#1c1c19]/15 rounded-lg pl-7 pr-2 py-1 text-xs font-medium text-[#0f4369] outline-none focus:bg-white focus:border-[#0f4369]"
                                 />
                             </div>
                         </div>
 
-                        <div className="px-4 py-1 bg-[#0f4369] text-white border-2 border-[#1c1c19] shadow-[2px_2px_0_0_rgba(0,0,0,1)] text-[9px] font-black uppercase tracking-widest italic">
-                            {totalDays} Días Totales
+                        <div className="px-3.5 py-1 bg-[#0f4369]/10 text-[#0f4369] rounded-full text-xs font-semibold tabular-nums">
+                            {totalDays} días totales
                         </div>
 
-                        <div className="flex items-center gap-1.5">
-                            <span className="text-[8px] font-black text-[#72777f] uppercase tracking-widest">Fin:</span>
+                        <div className="flex items-center gap-2">
+                            <span className="text-[11px] font-medium text-[#72777f]">Fin:</span>
                             <div className="relative">
-                                <Calendar size={10} className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[#0f4369]" />
+                                <Calendar size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#0f4369]" />
                                 <input
                                     type="date"
                                     value={editItem.fecha_fin_estimada || ''}
                                     onChange={(e) => onTaskChange('fecha_fin_estimada', e.target.value)}
-                                    className="bg-white border-2 border-[#1c1c19] pl-6 pr-1 py-0.5 text-[10px] font-black text-[#0f4369] outline-none"
+                                    className="bg-[#fcf9f4] border border-[#1c1c19]/15 rounded-lg pl-7 pr-2 py-1 text-xs font-medium text-[#0f4369] outline-none focus:bg-white focus:border-[#0f4369]"
                                 />
                             </div>
                         </div>
                     </div>
 
                     {/* Timeline Grid (Visual Guide) */}
-                    <div className="h-4 flex relative border-t-2 border-[#1c1c19] bg-white">
-                        <div className="w-6 shrink-0 border-r-2 border-[#1c1c19] bg-gray-100"></div>
+                    <div className="h-5 flex relative border-t border-[#1c1c19]/8 bg-[#f6f3ee]">
+                        <div className="w-8 shrink-0 border-r border-[#1c1c19]/10" />
                         <div className="flex-1 flex overflow-hidden">
                             {totalDays > 0 && Array.from({ length: Math.min(totalDays, 31) }).map((_, i) => (
-                                <div key={i} className="h-full border-r border-gray-200 flex items-center justify-center" style={{ width: `${100 / Math.min(totalDays, 31)}%` }}>
-                                    <span className="text-[7px] font-bold text-gray-400">{i + 1}</span>
+                                <div key={i} className="h-full border-r border-[#1c1c19]/6 flex items-center justify-center" style={{ width: `${100 / Math.min(totalDays, 31)}%` }}>
+                                    <span className="text-[11px] font-medium text-[#72777f] tabular-nums">{i + 1}</span>
                                 </div>
                             ))}
                         </div>
@@ -213,10 +205,10 @@ export default function TaskView({
                 </div>
 
                 {/* Sub-Actions Content */}
-                <div className="flex-1 overflow-y-auto p-3 space-y-3">
+                <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
                     {/* CRONOGRAMA */}
-                    <div className="flex gap-1.5">
-                        <div className="w-6 flex flex-col items-center py-2 bg-[#1c1c19] text-white rounded-l-md gap-3 shrink-0">
+                    <div className="flex gap-2">
+                        <div className="w-8 flex flex-col items-center py-2.5 bg-[#0f4369] text-white rounded-xl gap-3 shrink-0 shadow-sm">
                             <button
                                 onClick={() => {
                                     setConcatenatedActions(prev => {
@@ -236,22 +228,23 @@ export default function TaskView({
                                         return [...prev.map(a => ({ ...a, porcentaje_duracion: Number(((a.porcentaje_duracion || 100 / prev.length) * factor).toFixed(4)) })), newAction];
                                     });
                                 }}
-                                className="w-4 h-4 flex items-center justify-center bg-white text-[#1c1c19] hover:bg-[#0f4369] hover:text-white transition-all shadow-[1px_1px_0_0_rgba(255,255,255,0.3)]"
+                                className="w-5 h-5 rounded-md flex items-center justify-center bg-white text-[#0f4369] hover:bg-white/90 transition-colors"
+                                title="Agregar acción concatenada"
                             >
-                                <Plus size={12} strokeWidth={4} />
+                                <Plus size={13} strokeWidth={2.5} />
                             </button>
-                            <h4 className="text-[8px] font-black uppercase tracking-widest [writing-mode:vertical-rl] rotate-180 italic opacity-80">Cronograma</h4>
+                            <h4 className="text-[11px] font-medium tracking-wide [writing-mode:vertical-rl] rotate-180 opacity-90">Cronograma</h4>
                         </div>
 
-                        <div className="flex-1 flex gap-1 overflow-hidden">
-                            {/* Side Title */}
-
+                        <div className="flex-1 flex overflow-hidden">
                             <div
                                 ref={timelineContainerRef}
-                                className="flex-1 flex w-full min-h-[100px] bg-white rounded-r-lg shadow-sm border border-gray-200 overflow-hidden relative select-none"
+                                className="flex-1 flex w-full min-h-[108px] bg-white rounded-xl shadow-sm border border-[#1c1c19]/12 overflow-hidden relative select-none"
                             >
                                 {concatenatedActions.length === 0 ? (
-                                    <div className="flex-1 flex items-center justify-center text-[9px] text-gray-300 italic">No hay acciones concatenadas</div>
+                                    <div className="flex-1 flex items-center justify-center text-xs text-[#72777f]">
+                                        No hay acciones concatenadas
+                                    </div>
                                 ) : (
                                     concatenatedActions.map((action, idx) => (
                                         <Fragment key={action.id || `c-${idx}`}>
@@ -259,7 +252,7 @@ export default function TaskView({
                                                 action={action}
                                                 widthPercentage={action.porcentaje_duracion || (100 / concatenatedActions.length)}
                                                 totalTaskDays={totalDays}
-                                                color={action.color_ui || '#3b82f6'}
+                                                color={action.color_ui || '#0f4369'}
                                                 staffers={staffers}
                                                 isDragging={isDraggingUI !== null}
                                                 index={idx}
@@ -275,8 +268,8 @@ export default function TaskView({
                                                     className="w-4 hover:w-6 -ml-2 -mr-2 z-10 cursor-col-resize flex items-center justify-center group/resizer"
                                                     onMouseDown={(e) => handleResizeStart(idx, e)}
                                                 >
-                                                    <div className="h-1/2 w-0.5 bg-gray-200 group-hover/resizer:bg-blue-500 rounded-full transition-all flex items-center justify-center">
-                                                        <GripVertical size={10} className="text-transparent group-hover/resizer:text-white" />
+                                                    <div className="h-1/2 w-0.5 bg-[#1c1c19]/20 group-hover/resizer:bg-[#0f4369] rounded-full transition-all flex items-center justify-center">
+                                                        <GripVertical size={10} className="text-transparent group-hover/resizer:text-[#0f4369]" />
                                                     </div>
                                                 </div>
                                             )}
@@ -288,8 +281,8 @@ export default function TaskView({
                     </div>
 
                     {/* PARALELAS */}
-                    <div className="flex gap-1.5">
-                        <div className="w-6 flex flex-col items-center py-2 bg-[#d1a457] text-[#1c1c19] rounded-l-md gap-3 shrink-0">
+                    <div className="flex gap-2">
+                        <div className="w-8 flex flex-col items-center py-2.5 bg-[#d1a457] text-[#1c1c19] rounded-xl gap-3 shrink-0 shadow-sm">
                             <button
                                 onClick={() => {
                                     const newAction = {
@@ -301,15 +294,18 @@ export default function TaskView({
                                     };
                                     setParallelActions([...parallelActions, newAction]);
                                 }}
-                                className="w-4 h-4 flex items-center justify-center bg-white text-[#1c1c19] hover:bg-[#0f4369] hover:text-white transition-all shadow-[1px_1px_0_0_rgba(0,0,0,1)]"
+                                className="w-5 h-5 rounded-md flex items-center justify-center bg-white text-[#1c1c19] hover:bg-white/90 transition-colors"
+                                title="Agregar acción paralela"
                             >
-                                <Plus size={12} strokeWidth={4} />
+                                <Plus size={13} strokeWidth={2.5} />
                             </button>
-                            <h4 className="text-[8px] font-black uppercase tracking-widest [writing-mode:vertical-rl] rotate-180 italic opacity-80">Paralelas</h4>
+                            <h4 className="text-[11px] font-medium tracking-wide [writing-mode:vertical-rl] rotate-180 opacity-90">Paralelas</h4>
                         </div>
-                        <div className="flex-1 flex flex-col gap-1.5">
+                        <div className="flex-1 flex flex-col gap-2">
                             {parallelActions.length === 0 ? (
-                                <div className="h-full flex items-center justify-center border-2 border-dashed border-[#1c1c19]/20 text-[9px] font-black uppercase italic text-gray-300 py-6">Sin acciones paralelas</div>
+                                <div className="h-full flex items-center justify-center rounded-xl border border-dashed border-[#1c1c19]/20 bg-white text-xs text-[#72777f] py-8">
+                                    Sin acciones paralelas
+                                </div>
                             ) : (
                                 parallelActions.map((action, idx) => (
                                     <ParallelActionCard

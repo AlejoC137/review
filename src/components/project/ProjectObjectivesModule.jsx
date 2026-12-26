@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { 
+import {
   Target, Layers, Plus, Trash2, Edit2, Save, X, Loader2, ShieldAlert,
-  Table, LayoutGrid, CheckCircle2, FileText
+  Table, LayoutGrid
 } from 'lucide-react';
 import { supabase } from '../../services/supabaseClient';
 import { useAuth } from '../../context/AuthContext';
@@ -25,19 +25,17 @@ export default function ProjectObjectivesModule({ project }) {
   const { isAdmin, isBimManager } = useAuth();
   const canEdit = isAdmin || isBimManager;
 
-  const [viewMode, setViewMode] = useState('table'); // 'table' or 'cards'
+  const [viewMode, setViewMode] = useState('table');
   const [loading, setLoading] = useState(true);
   const [isFallbackActive, setIsFallbackActive] = useState(false);
 
   const [objectives, setObjectives] = useState([]);
   const [bimUses, setBimUses] = useState([]);
 
-  // Edit States for Objectives
-  const [editingObjId, setEditingObjId] = useState(null); // 'new' for adding
+  const [editingObjId, setEditingObjId] = useState(null);
   const [objForm, setObjForm] = useState({ id: null, prioridad: 1, descripcion: '', usos_potenciales: '' });
 
-  // Edit States for BIM Uses
-  const [editingUseId, setEditingUseId] = useState(null); // 'new' for adding
+  const [editingUseId, setEditingUseId] = useState(null);
   const [useForm, setUseForm] = useState({ id: null, valor: 'ALTO', uso: '', descripcion: '' });
 
   useEffect(() => {
@@ -50,7 +48,7 @@ export default function ProjectObjectivesModule({ project }) {
     setLoading(true);
     const objLocalKey = `project_objectives_${project.id}`;
     const usesLocalKey = `project_bim_uses_${project.id}`;
-    
+
     try {
       const [objRes, usesRes] = await Promise.all([
         supabase.from('project_objectives').select('*').eq('project_id', project.id).order('prioridad', { ascending: true }),
@@ -65,24 +63,19 @@ export default function ProjectObjectivesModule({ project }) {
       let loadedUses = usesRes.data;
 
       if (loadedObjs.length === 0) {
-        // Init with seed data if empty
-        const seeded = seedObjectives.map((o, i) => ({ id: `seed-obj-${i}`, project_id: project.id, ...o }));
-        loadedObjs = seeded;
+        loadedObjs = seedObjectives.map((o, i) => ({ id: `seed-obj-${i}`, project_id: project.id, ...o }));
       }
-      
       if (loadedUses.length === 0) {
-        const seeded = seedBimUses.map((u, i) => ({ id: `seed-use-${i}`, project_id: project.id, ...u }));
-        loadedUses = seeded;
+        loadedUses = seedBimUses.map((u, i) => ({ id: `seed-use-${i}`, project_id: project.id, ...u }));
       }
 
       setObjectives(loadedObjs);
       setBimUses(loadedUses);
       setIsFallbackActive(false);
-
     } catch (err) {
       console.warn("Using local fallback for objectives & BIM uses:", err);
       setIsFallbackActive(true);
-      
+
       const localObjs = localStorage.getItem(objLocalKey);
       const localUses = localStorage.getItem(usesLocalKey);
 
@@ -115,7 +108,7 @@ export default function ProjectObjectivesModule({ project }) {
     setLoading(true);
     const isNew = editingObjId === 'new';
     const newId = isNew ? crypto.randomUUID() : editingObjId;
-    
+
     const entry = {
       id: newId,
       project_id: project.id,
@@ -124,9 +117,9 @@ export default function ProjectObjectivesModule({ project }) {
       usos_potenciales: objForm.usos_potenciales
     };
 
-    let updated = isNew ? [...objectives, entry] : objectives.map(o => o.id === editingObjId ? entry : o);
-    updated.sort((a,b) => a.prioridad - b.prioridad);
-    
+    const updated = isNew ? [...objectives, entry] : objectives.map(o => o.id === editingObjId ? entry : o);
+    updated.sort((a, b) => a.prioridad - b.prioridad);
+
     setObjectives(updated);
     setEditingObjId(null);
 
@@ -146,7 +139,7 @@ export default function ProjectObjectivesModule({ project }) {
     if (!window.confirm("¿Eliminar este objetivo?")) return;
     const updated = objectives.filter(o => o.id !== id);
     setObjectives(updated);
-    
+
     if (isFallbackActive) {
       localStorage.setItem(`project_objectives_${project.id}`, JSON.stringify(updated));
     } else {
@@ -163,7 +156,7 @@ export default function ProjectObjectivesModule({ project }) {
     setLoading(true);
     const isNew = editingUseId === 'new';
     const newId = isNew ? crypto.randomUUID() : editingUseId;
-    
+
     const entry = {
       id: newId,
       project_id: project.id,
@@ -173,7 +166,7 @@ export default function ProjectObjectivesModule({ project }) {
     };
 
     const updated = isNew ? [...bimUses, entry] : bimUses.map(u => u.id === editingUseId ? entry : u);
-    
+
     setBimUses(updated);
     setEditingUseId(null);
 
@@ -193,7 +186,7 @@ export default function ProjectObjectivesModule({ project }) {
     if (!window.confirm("¿Eliminar este uso BIM?")) return;
     const updated = bimUses.filter(u => u.id !== id);
     setBimUses(updated);
-    
+
     if (isFallbackActive) {
       localStorage.setItem(`project_bim_uses_${project.id}`, JSON.stringify(updated));
     } else {
@@ -201,221 +194,248 @@ export default function ProjectObjectivesModule({ project }) {
     }
   };
 
+  const valorBadgeClass = (valor) => {
+    if (valor === 'ALTO') return 'bg-[#0f4369] text-white';
+    if (valor === 'MEDIO') return 'bg-amber-50 text-amber-800 border border-amber-200';
+    return 'bg-[#f6f3ee] text-[#72777f] border border-[#1c1c19]/12';
+  };
+
+  const cellInput =
+    'w-full px-2.5 py-1.5 bg-white border border-[#1c1c19]/15 rounded-lg text-xs text-[#1c1c19] focus:outline-none focus:ring-2 focus:ring-[#0f4369]/20 focus:border-[#0f4369]';
+
   const renderObjTable = () => (
-    <div className="border-2 border-[#1c1c19] bg-white shadow-[4px_4px_0_0_rgba(28,28,25,1)] z-10 relative mb-8">
-      <div className="bg-[#f6f3ee] border-b-2 border-[#1c1c19] p-4 flex justify-between items-center">
-        <h4 className="font-black italic uppercase tracking-tighter">Tabla 4: Definición Objetivos del Proyecto</h4>
+    <div className="border border-[#1c1c19]/12 rounded-xl bg-white shadow-sm overflow-hidden mb-8">
+      <div className="bg-[#f6f3ee] border-b border-[#1c1c19]/10 px-5 py-3.5 flex justify-between items-center">
+        <h4 className="text-sm font-semibold text-[#1c1c19]">Definición de Objetivos del Proyecto</h4>
         {canEdit && (
-          <button 
+          <button
             onClick={() => { setObjForm({ id: null, prioridad: 1, descripcion: '', usos_potenciales: '' }); setEditingObjId('new'); }}
-            className="p-1.5 bg-[#0f4369] text-white border-2 border-[#1c1c19] hover:bg-[#0a2e49] transition-all"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0f4369] text-white text-xs font-medium hover:bg-[#0b3350] transition-colors shadow-sm"
             title="Añadir Objetivo"
           >
-            <Plus size={14} strokeWidth={3} />
+            <Plus size={14} /> Añadir objetivo
           </button>
         )}
       </div>
-      <table className="w-full text-left border-collapse">
-        <thead>
-          <tr className="border-b-2 border-[#1c1c19] bg-[#fcf9f4]">
-            <th className="p-3 text-[10px] font-black uppercase text-[#1c1c19] border-r-2 border-[#1c1c19] text-center w-24">Prioridad [1-3]</th>
-            <th className="p-3 text-[10px] font-black uppercase text-[#1c1c19] border-r-2 border-[#1c1c19]">Descripción del Objetivo</th>
-            <th className="p-3 text-[10px] font-black uppercase text-[#1c1c19]">Usos BIM Potenciales</th>
-            {canEdit && <th className="p-3 text-[10px] font-black uppercase text-[#1c1c19] border-l-2 border-[#1c1c19] w-20">Acción</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {objectives.length === 0 ? (
-            <tr><td colSpan={canEdit ? "4" : "3"} className="p-4 text-center text-xs font-mono opacity-50 uppercase">No hay objetivos registrados</td></tr>
-          ) : objectives.map((obj) => (
-            editingObjId === obj.id ? (
-              <tr key={obj.id} className="border-b border-[#1c1c19]/20 bg-[#fcf9f4]">
-                <td className="p-2 border-r-2 border-[#1c1c19]/20 text-center">
-                  <input type="number" min="1" max="3" value={objForm.prioridad} onChange={e => setObjForm({...objForm, prioridad: e.target.value})} className="w-full p-2 border-2 border-[#1c1c19] text-xs font-bold text-center" />
-                </td>
-                <td className="p-2 border-r-2 border-[#1c1c19]/20">
-                  <textarea value={objForm.descripcion} onChange={e => setObjForm({...objForm, descripcion: e.target.value})} className="w-full p-2 border-2 border-[#1c1c19] text-xs resize-none" rows={2} />
-                </td>
-                <td className="p-2">
-                  <textarea value={objForm.usos_potenciales} onChange={e => setObjForm({...objForm, usos_potenciales: e.target.value})} className="w-full p-2 border-2 border-[#1c1c19] text-xs resize-none" rows={2} />
-                </td>
-                <td className="p-2 border-l-2 border-[#1c1c19]/20 flex flex-col gap-1">
-                  <button onClick={saveObjective} className="p-1 bg-[#0f4369] text-white border-2 border-[#1c1c19] flex justify-center"><Save size={12}/></button>
-                  <button onClick={() => setEditingObjId(null)} className="p-1 bg-white border-2 border-[#1c1c19] flex justify-center"><X size={12}/></button>
-                </td>
-              </tr>
-            ) : (
-              <tr key={obj.id} className="border-b border-[#1c1c19]/20 hover:bg-[#f6f3ee]/50 transition-colors group">
-                <td className="p-3 text-sm font-black text-center border-r-2 border-[#1c1c19]/20">{obj.prioridad}</td>
-                <td className="p-3 text-xs font-medium text-gray-700 whitespace-pre-wrap border-r-2 border-[#1c1c19]/20">{obj.descripcion}</td>
-                <td className="p-3 text-xs font-medium text-gray-700 whitespace-pre-wrap">{obj.usos_potenciales}</td>
-                {canEdit && (
-                  <td className="p-3 border-l-2 border-[#1c1c19]/20 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <div className="flex gap-1 justify-center">
-                      <button onClick={() => { setObjForm(obj); setEditingObjId(obj.id); }} className="p-1.5 bg-[#1c1c19] text-white hover:bg-[#0f4369] transition-colors"><Edit2 size={12}/></button>
-                      <button onClick={() => deleteObjective(obj.id)} className="p-1.5 bg-white text-red-600 border border-red-600 hover:bg-red-50 transition-colors"><Trash2 size={12}/></button>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="border-b border-[#1c1c19]/10 bg-[#fcf9f4]">
+              <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[#72777f] text-center w-28">Prioridad (1–3)</th>
+              <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[#72777f]">Descripción del objetivo</th>
+              <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[#72777f]">Usos BIM potenciales</th>
+              {canEdit && <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[#72777f] w-24 text-center">Acción</th>}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#1c1c19]/8">
+            {objectives.length === 0 ? (
+              <tr><td colSpan={canEdit ? 4 : 3} className="p-6 text-center text-xs text-[#72777f]">No hay objetivos registrados.</td></tr>
+            ) : objectives.map((obj) => (
+              editingObjId === obj.id ? (
+                <tr key={obj.id} className="bg-[#fcf9f4]">
+                  <td className="p-2.5 text-center align-top">
+                    <input type="number" min="1" max="3" value={objForm.prioridad} onChange={e => setObjForm({ ...objForm, prioridad: e.target.value })} className={`${cellInput} text-center font-semibold`} />
+                  </td>
+                  <td className="p-2.5 align-top">
+                    <textarea value={objForm.descripcion} onChange={e => setObjForm({ ...objForm, descripcion: e.target.value })} className={`${cellInput} resize-none`} rows={2} />
+                  </td>
+                  <td className="p-2.5 align-top">
+                    <textarea value={objForm.usos_potenciales} onChange={e => setObjForm({ ...objForm, usos_potenciales: e.target.value })} className={`${cellInput} resize-none`} rows={2} />
+                  </td>
+                  <td className="p-2.5 align-top">
+                    <div className="flex gap-1.5 justify-center">
+                      <button onClick={saveObjective} className="p-1.5 bg-[#0f4369] text-white rounded-lg hover:bg-[#0b3350]"><Save size={13} /></button>
+                      <button onClick={() => setEditingObjId(null)} className="p-1.5 bg-white border border-[#1c1c19]/15 rounded-lg hover:bg-[#f6f3ee]"><X size={13} /></button>
                     </div>
                   </td>
-                )}
+                </tr>
+              ) : (
+                <tr key={obj.id} className="hover:bg-[#fcf9f4] transition-colors group">
+                  <td className="px-4 py-3 text-center">
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#f6f3ee] border border-[#1c1c19]/12 text-xs font-bold text-[#0f4369]">
+                      {obj.prioridad}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-sm text-[#1c1c19] whitespace-pre-wrap">{obj.descripcion}</td>
+                  <td className="px-4 py-3 text-xs text-[#72777f] whitespace-pre-wrap">{obj.usos_potenciales}</td>
+                  {canEdit && (
+                    <td className="px-4 py-3">
+                      <div className="flex gap-1.5 justify-center opacity-70 group-hover:opacity-100 transition-opacity">
+                        <button onClick={() => { setObjForm(obj); setEditingObjId(obj.id); }} className="p-1.5 rounded-lg text-[#0f4369] hover:bg-[#0f4369]/10 transition-colors" title="Editar"><Edit2 size={13} /></button>
+                        <button onClick={() => deleteObjective(obj.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition-colors" title="Eliminar"><Trash2 size={13} /></button>
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              )
+            ))}
+            {editingObjId === 'new' && (
+              <tr className="bg-[#fcf9f4]">
+                <td className="p-2.5 text-center align-top">
+                  <input type="number" min="1" max="3" value={objForm.prioridad} onChange={e => setObjForm({ ...objForm, prioridad: e.target.value })} className={`${cellInput} text-center font-semibold`} />
+                </td>
+                <td className="p-2.5 align-top">
+                  <textarea value={objForm.descripcion} onChange={e => setObjForm({ ...objForm, descripcion: e.target.value })} className={`${cellInput} resize-none`} rows={2} placeholder="Descripción..." />
+                </td>
+                <td className="p-2.5 align-top">
+                  <textarea value={objForm.usos_potenciales} onChange={e => setObjForm({ ...objForm, usos_potenciales: e.target.value })} className={`${cellInput} resize-none`} rows={2} placeholder="Usos potenciales..." />
+                </td>
+                <td className="p-2.5 align-top">
+                  <div className="flex gap-1.5 justify-center">
+                    <button onClick={saveObjective} className="p-1.5 bg-[#0f4369] text-white rounded-lg hover:bg-[#0b3350]"><Save size={13} /></button>
+                    <button onClick={() => setEditingObjId(null)} className="p-1.5 bg-white border border-[#1c1c19]/15 rounded-lg hover:bg-[#f6f3ee]"><X size={13} /></button>
+                  </div>
+                </td>
               </tr>
-            )
-          ))}
-          {editingObjId === 'new' && (
-            <tr className="border-b border-[#1c1c19]/20 bg-[#fcf9f4]">
-              <td className="p-2 border-r-2 border-[#1c1c19]/20 text-center">
-                <input type="number" min="1" max="3" value={objForm.prioridad} onChange={e => setObjForm({...objForm, prioridad: e.target.value})} className="w-full p-2 border-2 border-[#1c1c19] text-xs font-bold text-center" />
-              </td>
-              <td className="p-2 border-r-2 border-[#1c1c19]/20">
-                <textarea value={objForm.descripcion} onChange={e => setObjForm({...objForm, descripcion: e.target.value})} className="w-full p-2 border-2 border-[#1c1c19] text-xs resize-none" rows={2} placeholder="Descripción..." />
-              </td>
-              <td className="p-2">
-                <textarea value={objForm.usos_potenciales} onChange={e => setObjForm({...objForm, usos_potenciales: e.target.value})} className="w-full p-2 border-2 border-[#1c1c19] text-xs resize-none" rows={2} placeholder="Usos..." />
-              </td>
-              <td className="p-2 border-l-2 border-[#1c1c19]/20 flex flex-col gap-1">
-                <button onClick={saveObjective} className="p-1 bg-[#0f4369] text-white border-2 border-[#1c1c19] flex justify-center"><Save size={12}/></button>
-                <button onClick={() => setEditingObjId(null)} className="p-1 bg-white border-2 border-[#1c1c19] flex justify-center"><X size={12}/></button>
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 
   const renderUsesTable = () => (
-    <div className="border-2 border-[#1c1c19] bg-white shadow-[4px_4px_0_0_rgba(28,28,25,1)] z-10 relative mb-8">
-      <div className="bg-[#f6f3ee] border-b-2 border-[#1c1c19] p-4 flex justify-between items-center">
-        <h4 className="font-black italic uppercase tracking-tighter">Tabla 5: Usos BIM</h4>
+    <div className="border border-[#1c1c19]/12 rounded-xl bg-white shadow-sm overflow-hidden mb-8">
+      <div className="bg-[#f6f3ee] border-b border-[#1c1c19]/10 px-5 py-3.5 flex justify-between items-center">
+        <h4 className="text-sm font-semibold text-[#1c1c19]">Usos BIM</h4>
         {canEdit && (
-          <button 
+          <button
             onClick={() => { setUseForm({ id: null, valor: 'ALTO', uso: '', descripcion: '' }); setEditingUseId('new'); }}
-            className="p-1.5 bg-[#0f4369] text-white border-2 border-[#1c1c19] hover:bg-[#0a2e49] transition-all"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0f4369] text-white text-xs font-medium hover:bg-[#0b3350] transition-colors shadow-sm"
             title="Añadir Uso BIM"
           >
-            <Plus size={14} strokeWidth={3} />
+            <Plus size={14} /> Añadir uso
           </button>
         )}
       </div>
-      <table className="w-full text-left border-collapse">
-        <thead>
-          <tr className="border-b-2 border-[#1c1c19] bg-[#fcf9f4]">
-            <th className="p-3 text-[10px] font-black uppercase text-[#1c1c19] border-r-2 border-[#1c1c19] text-center w-24">Valor</th>
-            <th className="p-3 text-[10px] font-black uppercase text-[#1c1c19] border-r-2 border-[#1c1c19] w-1/4">Usos</th>
-            <th className="p-3 text-[10px] font-black uppercase text-[#1c1c19]">Descripción</th>
-            {canEdit && <th className="p-3 text-[10px] font-black uppercase text-[#1c1c19] border-l-2 border-[#1c1c19] w-20">Acción</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {bimUses.length === 0 ? (
-            <tr><td colSpan={canEdit ? "4" : "3"} className="p-4 text-center text-xs font-mono opacity-50 uppercase">No hay usos BIM registrados</td></tr>
-          ) : bimUses.map((u) => (
-            editingUseId === u.id ? (
-              <tr key={u.id} className="border-b border-[#1c1c19]/20 bg-[#fcf9f4]">
-                <td className="p-2 border-r-2 border-[#1c1c19]/20 text-center">
-                  <select value={useForm.valor} onChange={e => setUseForm({...useForm, valor: e.target.value})} className="w-full p-2 border-2 border-[#1c1c19] text-[10px] font-black uppercase">
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="border-b border-[#1c1c19]/10 bg-[#fcf9f4]">
+              <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[#72777f] text-center w-28">Valor</th>
+              <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[#72777f] w-1/4">Uso</th>
+              <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[#72777f]">Descripción</th>
+              {canEdit && <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[#72777f] w-24 text-center">Acción</th>}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#1c1c19]/8">
+            {bimUses.length === 0 ? (
+              <tr><td colSpan={canEdit ? 4 : 3} className="p-6 text-center text-xs text-[#72777f]">No hay usos BIM registrados.</td></tr>
+            ) : bimUses.map((u) => (
+              editingUseId === u.id ? (
+                <tr key={u.id} className="bg-[#fcf9f4]">
+                  <td className="p-2.5 text-center align-top">
+                    <select value={useForm.valor} onChange={e => setUseForm({ ...useForm, valor: e.target.value })} className={cellInput}>
+                      <option value="ALTO">ALTO</option>
+                      <option value="MEDIO">MEDIO</option>
+                      <option value="BAJO">BAJO</option>
+                    </select>
+                  </td>
+                  <td className="p-2.5 align-top">
+                    <textarea value={useForm.uso} onChange={e => setUseForm({ ...useForm, uso: e.target.value })} className={`${cellInput} resize-none`} rows={3} />
+                  </td>
+                  <td className="p-2.5 align-top">
+                    <textarea value={useForm.descripcion} onChange={e => setUseForm({ ...useForm, descripcion: e.target.value })} className={`${cellInput} resize-none`} rows={3} />
+                  </td>
+                  <td className="p-2.5 align-top">
+                    <div className="flex gap-1.5 justify-center">
+                      <button onClick={saveUse} className="p-1.5 bg-[#0f4369] text-white rounded-lg hover:bg-[#0b3350]"><Save size={13} /></button>
+                      <button onClick={() => setEditingUseId(null)} className="p-1.5 bg-white border border-[#1c1c19]/15 rounded-lg hover:bg-[#f6f3ee]"><X size={13} /></button>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                <tr key={u.id} className="hover:bg-[#fcf9f4] transition-colors group">
+                  <td className="px-4 py-3 text-center">
+                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${valorBadgeClass(u.valor)}`}>
+                      {u.valor}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-sm font-medium text-[#1c1c19] whitespace-pre-wrap">{u.uso}</td>
+                  <td className="px-4 py-3 text-xs text-[#72777f] leading-relaxed whitespace-pre-wrap">{u.descripcion}</td>
+                  {canEdit && (
+                    <td className="px-4 py-3">
+                      <div className="flex gap-1.5 justify-center opacity-70 group-hover:opacity-100 transition-opacity">
+                        <button onClick={() => { setUseForm(u); setEditingUseId(u.id); }} className="p-1.5 rounded-lg text-[#0f4369] hover:bg-[#0f4369]/10 transition-colors" title="Editar"><Edit2 size={13} /></button>
+                        <button onClick={() => deleteUse(u.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition-colors" title="Eliminar"><Trash2 size={13} /></button>
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              )
+            ))}
+            {editingUseId === 'new' && (
+              <tr className="bg-[#fcf9f4]">
+                <td className="p-2.5 text-center align-top">
+                  <select value={useForm.valor} onChange={e => setUseForm({ ...useForm, valor: e.target.value })} className={cellInput}>
                     <option value="ALTO">ALTO</option>
                     <option value="MEDIO">MEDIO</option>
                     <option value="BAJO">BAJO</option>
                   </select>
                 </td>
-                <td className="p-2 border-r-2 border-[#1c1c19]/20">
-                  <textarea value={useForm.uso} onChange={e => setUseForm({...useForm, uso: e.target.value})} className="w-full p-2 border-2 border-[#1c1c19] text-xs resize-none" rows={3} />
+                <td className="p-2.5 align-top">
+                  <textarea value={useForm.uso} onChange={e => setUseForm({ ...useForm, uso: e.target.value })} className={`${cellInput} resize-none`} rows={3} placeholder="Nombre del uso..." />
                 </td>
-                <td className="p-2">
-                  <textarea value={useForm.descripcion} onChange={e => setUseForm({...useForm, descripcion: e.target.value})} className="w-full p-2 border-2 border-[#1c1c19] text-xs resize-none" rows={3} />
+                <td className="p-2.5 align-top">
+                  <textarea value={useForm.descripcion} onChange={e => setUseForm({ ...useForm, descripcion: e.target.value })} className={`${cellInput} resize-none`} rows={3} placeholder="Descripción..." />
                 </td>
-                <td className="p-2 border-l-2 border-[#1c1c19]/20 flex flex-col gap-1">
-                  <button onClick={saveUse} className="p-1 bg-[#0f4369] text-white border-2 border-[#1c1c19] flex justify-center"><Save size={12}/></button>
-                  <button onClick={() => setEditingUseId(null)} className="p-1 bg-white border-2 border-[#1c1c19] flex justify-center"><X size={12}/></button>
+                <td className="p-2.5 align-top">
+                  <div className="flex gap-1.5 justify-center">
+                    <button onClick={saveUse} className="p-1.5 bg-[#0f4369] text-white rounded-lg hover:bg-[#0b3350]"><Save size={13} /></button>
+                    <button onClick={() => setEditingUseId(null)} className="p-1.5 bg-white border border-[#1c1c19]/15 rounded-lg hover:bg-[#f6f3ee]"><X size={13} /></button>
+                  </div>
                 </td>
               </tr>
-            ) : (
-              <tr key={u.id} className="border-b border-[#1c1c19]/20 hover:bg-[#f6f3ee]/50 transition-colors group">
-                <td className="p-3 text-[10px] font-black text-center border-r-2 border-[#1c1c19]/20 text-[#0f4369]">{u.valor}</td>
-                <td className="p-3 text-xs font-bold text-[#1c1c19] whitespace-pre-wrap border-r-2 border-[#1c1c19]/20">{u.uso}</td>
-                <td className="p-3 text-xs font-medium text-gray-700 whitespace-pre-wrap">{u.descripcion}</td>
-                {canEdit && (
-                  <td className="p-3 border-l-2 border-[#1c1c19]/20 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <div className="flex gap-1 justify-center">
-                      <button onClick={() => { setUseForm(u); setEditingUseId(u.id); }} className="p-1.5 bg-[#1c1c19] text-white hover:bg-[#0f4369] transition-colors"><Edit2 size={12}/></button>
-                      <button onClick={() => deleteUse(u.id)} className="p-1.5 bg-white text-red-600 border border-red-600 hover:bg-red-50 transition-colors"><Trash2 size={12}/></button>
-                    </div>
-                  </td>
-                )}
-              </tr>
-            )
-          ))}
-          {editingUseId === 'new' && (
-             <tr className="border-b border-[#1c1c19]/20 bg-[#fcf9f4]">
-              <td className="p-2 border-r-2 border-[#1c1c19]/20 text-center">
-                <select value={useForm.valor} onChange={e => setUseForm({...useForm, valor: e.target.value})} className="w-full p-2 border-2 border-[#1c1c19] text-[10px] font-black uppercase">
-                  <option value="ALTO">ALTO</option>
-                  <option value="MEDIO">MEDIO</option>
-                  <option value="BAJO">BAJO</option>
-                </select>
-              </td>
-              <td className="p-2 border-r-2 border-[#1c1c19]/20">
-                <textarea value={useForm.uso} onChange={e => setUseForm({...useForm, uso: e.target.value})} className="w-full p-2 border-2 border-[#1c1c19] text-xs resize-none" rows={3} placeholder="Nombre del uso..." />
-              </td>
-              <td className="p-2">
-                <textarea value={useForm.descripcion} onChange={e => setUseForm({...useForm, descripcion: e.target.value})} className="w-full p-2 border-2 border-[#1c1c19] text-xs resize-none" rows={3} placeholder="Descripción..." />
-              </td>
-              <td className="p-2 border-l-2 border-[#1c1c19]/20 flex flex-col gap-1">
-                <button onClick={saveUse} className="p-1 bg-[#0f4369] text-white border-2 border-[#1c1c19] flex justify-center"><Save size={12}/></button>
-                <button onClick={() => setEditingUseId(null)} className="p-1 bg-white border-2 border-[#1c1c19] flex justify-center"><X size={12}/></button>
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 
   const renderCards = () => (
-    <div className="space-y-12">
-      {/* Objetivos */}
+    <div className="space-y-10">
       <div>
-        <div className="flex items-center gap-3 mb-6">
-          <div className="p-2 bg-[#1c1c19] text-white border-2 border-[#1c1c19] shadow-[3px_3px_0_0_rgba(28,28,25,0.2)]">
-            <Target size={20} />
+        <div className="flex items-center gap-2.5 mb-5">
+          <div className="w-8 h-8 rounded-lg bg-[#0f4369]/10 text-[#0f4369] flex items-center justify-center">
+            <Target size={18} />
           </div>
-          <h3 className="text-2xl font-black italic uppercase tracking-tighter text-[#1c1c19]">Objetivos del Proyecto</h3>
+          <h3 className="text-lg font-semibold text-[#1c1c19]">Objetivos del Proyecto</h3>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {objectives.map((obj) => (
-            <div key={obj.id} className="bg-white border-2 border-[#1c1c19] p-6 shadow-[5px_5px_0_0_rgba(28,28,25,1)] hover:-translate-y-1 transition-transform relative group">
-              <div className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-[#f6f3ee] border-2 border-[#1c1c19] flex items-center justify-center font-black text-[#1c1c19] shadow-sm">
+            <div key={obj.id} className="bg-white border border-[#1c1c19]/12 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow relative">
+              <div className="absolute top-4 right-4 w-7 h-7 rounded-full bg-[#f6f3ee] border border-[#1c1c19]/12 flex items-center justify-center text-xs font-bold text-[#0f4369]">
                 {obj.prioridad}
               </div>
-              <h4 className="text-sm font-black uppercase tracking-tight mb-3 text-[#0f4369] pr-4">{obj.descripcion}</h4>
-              <div className="text-[10px] font-black text-[#72777f] uppercase tracking-wider mb-1 flex items-center gap-1"><Layers size={10}/> Usos Potenciales</div>
-              <p className="text-xs text-slate-700 leading-relaxed font-medium">{obj.usos_potenciales}</p>
+              <h4 className="text-sm font-semibold text-[#1c1c19] pr-9 leading-snug mb-3">{obj.descripcion}</h4>
+              <div className="text-[11px] font-medium text-[#72777f] flex items-center gap-1 mb-1">
+                <Layers size={12} className="text-[#0f4369]" /> Usos potenciales
+              </div>
+              <p className="text-xs text-[#1c1c19]/80 leading-relaxed">{obj.usos_potenciales}</p>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="border-t-2 border-[#1c1c19]/10 pt-12"></div>
-
-      {/* Usos BIM */}
-      <div>
-        <div className="flex items-center gap-3 mb-6">
-          <div className="p-2 bg-[#0f4369] text-white border-2 border-[#1c1c19] shadow-[3px_3px_0_0_rgba(28,28,25,0.2)]">
-            <Layers size={20} />
+      <div className="border-t border-[#1c1c19]/10 pt-8">
+        <div className="flex items-center gap-2.5 mb-5">
+          <div className="w-8 h-8 rounded-lg bg-[#0f4369]/10 text-[#0f4369] flex items-center justify-center">
+            <Layers size={18} />
           </div>
-          <h3 className="text-2xl font-black italic uppercase tracking-tighter text-[#1c1c19]">Usos BIM Definidos</h3>
+          <h3 className="text-lg font-semibold text-[#1c1c19]">Usos BIM Definidos</h3>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           {bimUses.map((u) => (
-            <div key={u.id} className="bg-[#fcf9f4] border-2 border-[#1c1c19] flex flex-col shadow-[4px_4px_0_0_rgba(28,28,25,1)] h-full group transition-all hover:bg-white">
-              <div className="p-4 border-b-2 border-[#1c1c19] bg-white flex items-center justify-between">
-                <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 border border-[#1c1c19] ${u.valor === 'ALTO' ? 'bg-[#0f4369] text-white' : u.valor === 'MEDIO' ? 'bg-amber-400 text-black' : 'bg-slate-200 text-black'}`}>
+            <div key={u.id} className="bg-white border border-[#1c1c19]/12 rounded-xl flex flex-col shadow-sm hover:shadow-md transition-shadow overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#1c1c19]/10 bg-[#f6f3ee]/70 flex items-center justify-between">
+                <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${valorBadgeClass(u.valor)}`}>
                   Valor: {u.valor}
                 </span>
               </div>
-              <div className="p-5 flex-1 flex flex-col gap-3">
-                <h4 className="text-sm font-black uppercase leading-tight text-[#1c1c19]">{u.uso}</h4>
-                <p className="text-[11px] text-slate-600 leading-relaxed">{u.descripcion}</p>
+              <div className="p-4 flex-1 flex flex-col gap-2">
+                <h4 className="text-sm font-semibold text-[#1c1c19] leading-snug">{u.uso}</h4>
+                <p className="text-xs text-[#72777f] leading-relaxed">{u.descripcion}</p>
               </div>
             </div>
           ))}
@@ -425,66 +445,64 @@ export default function ProjectObjectivesModule({ project }) {
   );
 
   return (
-    <div className="flex flex-col h-full relative">
+    <div className="space-y-5">
       {/* Persistent Top Bar for View Toggle */}
-      <div className="p-3 border-b-2 border-[#1c1c19] bg-[#fcf9f4] flex justify-between items-center shrink-0 shadow-[0_2px_10px_rgba(28,28,25,0.05)] z-20 relative">
-        <h3 className="text-sm font-black italic uppercase tracking-tighter text-[#1c1c19] flex items-center gap-2">
-          <Target size={16} className="text-[#0f4369]" /> Objetivos y Usos BIM
-        </h3>
-        <div className="flex gap-1 bg-white border-2 border-[#1c1c19] p-1 shadow-[2px_2px_0_0_rgba(28,28,25,1)]">
+      <div className="bg-white border border-[#1c1c19]/12 rounded-xl px-5 py-3.5 shadow-sm flex flex-wrap justify-between items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#0f4369]/10 text-[#0f4369] flex items-center justify-center">
+            <Target size={16} />
+          </div>
+          <div>
+            <h3 className="text-base font-semibold text-[#1c1c19] leading-tight">Objetivos y Usos BIM</h3>
+            <p className="text-xs text-[#72777f]">Alineación entre metas del proyecto y usos del modelo.</p>
+          </div>
+        </div>
+        <div className="flex gap-1 bg-[#f6f3ee] border border-[#1c1c19]/10 rounded-lg p-1">
           <button
             onClick={() => setViewMode('cards')}
-            className={`px-3 py-1.5 flex items-center gap-2 text-[10px] font-black uppercase transition-all ${viewMode === 'cards' ? 'bg-[#0f4369] text-white shadow-inner' : 'text-[#72777f] hover:text-[#1c1c19] hover:bg-[#f6f3ee]'}`}
+            className={`px-3 py-1.5 rounded-md flex items-center gap-1.5 text-xs font-medium transition-colors ${
+              viewMode === 'cards' ? 'bg-white text-[#0f4369] shadow-sm' : 'text-[#72777f] hover:text-[#1c1c19]'
+            }`}
             title="Vista de Tarjetas"
           >
-            <LayoutGrid size={14} strokeWidth={3} /> Tarjetas
+            <LayoutGrid size={14} /> Tarjetas
           </button>
-          <div className="w-[2px] bg-[#1c1c19]/10"></div>
           <button
             onClick={() => setViewMode('table')}
-            className={`px-3 py-1.5 flex items-center gap-2 text-[10px] font-black uppercase transition-all ${viewMode === 'table' ? 'bg-[#0f4369] text-white shadow-inner' : 'text-[#72777f] hover:text-[#1c1c19] hover:bg-[#f6f3ee]'}`}
-            title="Ver Tabla General"
+            className={`px-3 py-1.5 rounded-md flex items-center gap-1.5 text-xs font-medium transition-colors ${
+              viewMode === 'table' ? 'bg-white text-[#0f4369] shadow-sm' : 'text-[#72777f] hover:text-[#1c1c19]'
+            }`}
+            title="Ver Tablas Editables"
           >
-            <Table size={14} strokeWidth={3} /> Tablas Editables
+            <Table size={14} /> Tablas
           </button>
         </div>
       </div>
 
       {isFallbackActive && (
-        <div className="px-4 py-3 bg-amber-50 border-b-2 border-[#1c1c19] flex gap-2 items-start text-[#493f36] shrink-0">
+        <div className="px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl flex gap-2.5 items-start text-amber-900">
           <ShieldAlert size={16} className="text-amber-600 shrink-0 mt-0.5" />
-          <div className="text-[8px] font-mono uppercase leading-tight">
-            <span className="font-bold text-amber-700 block mb-0.5">MODO LOCAL (SQL PENDIENTE)</span>
-            Los cambios se guardan localmente en el navegador. Ejecuta <code className="bg-amber-100 px-0.5 text-amber-900 font-bold">supabase_project_objectives.sql</code> para persistir en la nube.
+          <div className="text-xs leading-relaxed">
+            <span className="font-semibold block mb-0.5">Modo local (SQL pendiente)</span>
+            Los cambios se guardan localmente en el navegador. Ejecuta{' '}
+            <code className="bg-amber-100 px-1.5 py-0.5 rounded font-mono text-[11px]">supabase_project_objectives.sql</code>{' '}
+            para persistir en la nube.
           </div>
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto p-8 relative bg-white">
-        <div className="absolute inset-0 pointer-events-none opacity-[0.02]" style={{
-          backgroundImage: 'radial-gradient(circle at center, rgba(28, 28, 25, 0.8) 1px, transparent 1px)',
-          backgroundSize: '20px 20px'
-        }} />
-
-        {loading && objectives.length === 0 ? (
-          <div className="absolute inset-0 flex items-center justify-center z-50 bg-white/50">
-            <Loader2 className="animate-spin text-[#0f4369]" size={32} />
-          </div>
-        ) : viewMode === 'table' ? (
-          <div className="max-w-5xl mx-auto pb-12">
-            <h2 className="text-2xl font-black uppercase italic tracking-tighter mb-4 text-[#1c1c19]">3. Objetivos del Proyecto</h2>
-            <p className="text-xs text-slate-600 mb-6 font-medium">A continuación, se determinan los objetivos generales a alcanzar en el proyecto y se alinean con los usos BIM que soportan dichos objetivos.</p>
-            {renderObjTable()}
-            
-            <h2 className="text-2xl font-black uppercase italic tracking-tighter mt-12 mb-4 text-[#1c1c19]">3.1 Usos BIM</h2>
-            {renderUsesTable()}
-          </div>
-        ) : (
-          <div className="max-w-6xl mx-auto pb-12">
-            {renderCards()}
-          </div>
-        )}
-      </div>
+      {loading && objectives.length === 0 ? (
+        <div className="flex items-center justify-center p-12 bg-white border border-[#1c1c19]/12 rounded-xl shadow-sm">
+          <Loader2 className="animate-spin text-[#0f4369]" size={28} />
+        </div>
+      ) : viewMode === 'table' ? (
+        <div>
+          {renderObjTable()}
+          {renderUsesTable()}
+        </div>
+      ) : (
+        renderCards()
+      )}
     </div>
   );
 }

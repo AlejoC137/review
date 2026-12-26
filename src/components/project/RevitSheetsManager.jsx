@@ -754,10 +754,10 @@ export default function RevitSheetsManager({ projectId, user }) {
 
   if (loading) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-12 bg-[#fcf9f4] font-mono text-[#1c1c19]">
-        <RefreshCw size={32} className="animate-spin text-[#0f4369] mb-4" />
-        <p className="text-xs font-black uppercase tracking-widest">
-          SINCRONIZANDO PLANOS (SHEETS) DEL MODELO REVIT...
+      <div className="flex-1 flex flex-col items-center justify-center p-12 bg-[#fcf9f4] text-[#1c1c19]">
+        <RefreshCw size={28} className="animate-spin text-[#0f4369] mb-3" />
+        <p className="text-xs font-semibold text-[#72777f]">
+          Sincronizando planos (Sheets) del modelo Revit...
         </p>
       </div>
     );
@@ -765,22 +765,24 @@ export default function RevitSheetsManager({ projectId, user }) {
 
   if (!exportRecord || originalSheets.length === 0) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-12 bg-[#fcf9f4] font-mono text-[#1c1c19]">
-        <div className="max-w-lg w-full bg-white border-2 border-[#1c1c19] p-8 shadow-[8px_8px_0_0_rgba(28,28,25,1)] text-center space-y-4">
-          <Layers size={48} className="mx-auto text-[#0f4369]" />
-          <h3 className="text-lg font-black uppercase tracking-tight">
-            NO HAY SHEETS SINCRONIZADOS PARA ESTE PROYECTO
+      <div className="flex-1 flex flex-col items-center justify-center p-12 bg-[#fcf9f4] text-[#1c1c19]">
+        <div className="max-w-lg w-full bg-white border border-[#1c1c19]/12 rounded-2xl p-8 shadow-sm text-center space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-[#0f4369]/8 text-[#0f4369] flex items-center justify-center mx-auto">
+            <Layers size={28} />
+          </div>
+          <h3 className="text-lg font-bold tracking-tight text-[#1c1c19]">
+            No hay planos sincronizados para este proyecto
           </h3>
           <p className="text-xs text-[#72777f] leading-relaxed">
-            1. Abre tu modelo en <strong>Autodesk Revit</strong>.<br />
-            2. En el panel <strong>Review Control Panel</strong> o pestaña <strong>📕 Review</strong>, haz clic en <strong>Sincronizar Modelo a Supabase</strong>.<br />
-            3. Regresa aquí y presiona <strong>Recargar Sincronización</strong>.
+            1. Abre tu modelo en <strong className="text-[#1c1c19]">Autodesk Revit</strong>.<br />
+            2. En el panel <strong className="text-[#1c1c19]">Review Control Panel</strong> o pestaña <strong className="text-[#1c1c19]">Review</strong>, haz clic en <strong className="text-[#1c1c19]">Sincronizar Modelo a Supabase</strong>.<br />
+            3. Regresa aquí y presiona <strong className="text-[#1c1c19]">Recargar sincronización</strong>.
           </p>
           <button
             onClick={loadInitialSyncedData}
-            className="px-6 py-3 bg-[#0f4369] text-white border-2 border-[#1c1c19] font-black text-xs uppercase tracking-widest hover:bg-[#1c1c19] transition-all shadow-[4px_4px_0_0_rgba(28,28,25,1)] inline-flex items-center gap-2"
+            className="px-5 py-2.5 bg-[#0f4369] hover:bg-[#0c3554] text-white rounded-lg font-semibold text-xs shadow-sm transition-colors inline-flex items-center gap-2"
           >
-            <RefreshCw size={14} /> RECARGAR SINCRONIZACIÓN
+            <RefreshCw size={14} /> Recargar sincronización
           </button>
         </div>
       </div>
@@ -788,13 +790,13 @@ export default function RevitSheetsManager({ projectId, user }) {
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#f6f3ee] font-mono text-[#1c1c19]">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#f6f3ee] text-[#1c1c19]">
       {/* TOP BAR: INFO DE SINCRONIZACIÓN Y BOTÓN ENVIAR A COLA DE REVIT */}
-      <div className="p-4 bg-[#e5e2dd] border-b-2 border-[#1c1c19] flex flex-col lg:flex-row lg:items-center justify-between gap-4 shrink-0">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="px-3 py-1.5 bg-[#1c1c19] text-white text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
-            REVIT SYNC: {exportRecord.project_name}
+      <div className="px-4 py-3 bg-white border-b border-[#1c1c19]/12 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="px-3 py-1.5 bg-[#1c1c19] text-white rounded-lg text-[11px] font-semibold flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Revit Sync: {exportRecord.project_name}
           </div>
 
           {allExports.length > 1 && (
@@ -804,7 +806,7 @@ export default function RevitSheetsManager({ projectId, user }) {
                 setSelectedExportId(e.target.value);
                 loadExportDetailsAndQueue(e.target.value);
               }}
-              className="bg-white border-2 border-[#1c1c19] px-2 py-1 text-[10px] font-bold uppercase focus:outline-none"
+              className="bg-[#fcf9f4] border border-[#1c1c19]/12 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-[#1c1c19] focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
               title="Cambiar instantánea de exportación Revit"
             >
               {allExports.map(exp => (
@@ -815,28 +817,28 @@ export default function RevitSheetsManager({ projectId, user }) {
             </select>
           )}
 
-          <span className="text-[10px] font-bold text-[#72777f] uppercase">
-            {workingSheets.length} PLANOS // {collections.length} CATEGORÍAS
+          <span className="text-[11px] font-medium text-[#72777f]">
+            {workingSheets.length} planos · {collections.length} categorías
           </span>
 
           {cloudQueue && (
             <button
               onClick={() => setShowQueueModal(true)}
-              className={`px-2.5 py-1 border-2 border-[#1c1c19] text-[10px] font-black uppercase flex items-center gap-1.5 transition-all ${
+              className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1.5 transition-colors ${
                 cloudQueue.status === 'pending'
-                  ? 'bg-amber-300 text-[#1c1c19] shadow-[2px_2px_0_0_rgba(28,28,25,1)]'
-                  : 'bg-green-200 text-green-900'
+                  ? 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100'
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
               }`}
             >
               {cloudQueue.status === 'pending' ? (
                 <>
-                  <Clock size={12} />
-                  COLA EN NUBE: {cloudQueue.summary?.total_operations || (cloudQueue.changes?.length || 0)} PENDIENTES PARA REVIT
+                  <Clock size={13} />
+                  Cola en nube: {cloudQueue.summary?.total_operations || (cloudQueue.changes?.length || 0)} pendientes
                 </>
               ) : (
                 <>
-                  <CheckCircle2 size={12} />
-                  COLA APLICADA EN REVIT
+                  <CheckCircle2 size={13} />
+                  Cola aplicada en Revit
                 </>
               )}
             </button>
@@ -847,133 +849,129 @@ export default function RevitSheetsManager({ projectId, user }) {
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => loadExportDetailsAndQueue(selectedExportId)}
-            className="px-3 py-2 bg-white hover:bg-[#fcf9f4] text-[#1c1c19] border-2 border-[#1c1c19] text-[10px] font-black uppercase flex items-center gap-1.5 shadow-[2px_2px_0_0_rgba(28,28,25,1)] active:translate-y-[1px]"
+            className="px-3 py-1.5 bg-white hover:bg-[#f6f3ee] text-[#1c1c19] border border-[#1c1c19]/15 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition-colors"
             title="Recargar desde Supabase"
           >
-            <RefreshCw size={13} /> ACTUALIZAR
+            <RefreshCw size={13} className="text-[#0f4369]" /> Actualizar
           </button>
 
           <button
             onClick={() => setShowNewSheetModal(true)}
-            className="px-3 py-2 bg-white hover:bg-[#fcf9f4] text-[#0f4369] border-2 border-[#1c1c19] text-[10px] font-black uppercase flex items-center gap-1.5 shadow-[2px_2px_0_0_rgba(28,28,25,1)] active:translate-y-[1px]"
+            className="px-3 py-1.5 bg-white hover:bg-[#f6f3ee] text-[#0f4369] border border-[#1c1c19]/15 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition-colors"
           >
-            <Plus size={13} strokeWidth={3} /> NUEVO SHEET
+            <Plus size={14} /> Nuevo plano
           </button>
 
           <button
             onClick={() => setShowBatchTools(!showBatchTools)}
-            className={`px-3 py-2 border-2 border-[#1c1c19] text-[10px] font-black uppercase flex items-center gap-1.5 shadow-[2px_2px_0_0_rgba(28,28,25,1)] transition-all ${
-              showBatchTools ? 'bg-[#1c1c19] text-white' : 'bg-[#fcf9f4] text-[#1c1c19] hover:bg-white'
+            className={`px-3 py-1.5 border rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition-colors ${
+              showBatchTools
+                ? 'bg-[#1c1c19] text-white border-[#1c1c19] shadow-sm'
+                : 'bg-[#f6f3ee] text-[#1c1c19] border-[#1c1c19]/12 hover:bg-[#ece8e1]'
             }`}
           >
-            <Sliders size={13} /> LÓGICA DE CAMBIO MASIVO ({selectedIds.size > 0 ? `${selectedIds.size} SEL.` : 'FILTRADOS'})
+            <Sliders size={13} /> Edición masiva ({selectedIds.size > 0 ? `${selectedIds.size} sel.` : 'filtrados'})
           </button>
 
           {pendingChangesSummary.totalCount > 0 && (
             <button
               onClick={revertAllChanges}
-              className="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-700 border-2 border-[#1c1c19] text-[10px] font-black uppercase flex items-center gap-1.5 shadow-[2px_2px_0_0_rgba(28,28,25,1)]"
+              className="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition-colors"
               title="Deshacer todos los cambios locales"
             >
-              <RotateCcw size={13} /> REVERTIR ({pendingChangesSummary.totalCount})
+              <RotateCcw size={13} /> Revertir ({pendingChangesSummary.totalCount})
             </button>
           )}
 
           <button
             onClick={handleSendToRevitQueue}
             disabled={savingQueue || pendingChangesSummary.totalCount === 0}
-            className={`px-4 py-2 border-2 border-[#1c1c19] text-[10px] font-black uppercase tracking-wider flex items-center gap-2 transition-all ${
+            className={`px-4 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-2 transition-colors ${
               pendingChangesSummary.totalCount > 0
-                ? 'bg-[#0f4369] hover:bg-[#16598a] text-white shadow-[4px_4px_0_0_rgba(28,28,25,1)]'
-                : 'bg-gray-300 text-gray-600 cursor-not-allowed opacity-70'
+                ? 'bg-[#0f4369] hover:bg-[#0c3554] text-white shadow-sm'
+                : 'bg-[#e5e2dd] text-[#72777f] cursor-not-allowed'
             }`}
           >
-            {savingQueue ? <RefreshCw size={14} className="animate-spin" /> : <Send size={14} />}
-            ENVIAR CAMBIOS A COLA REVIT ({pendingChangesSummary.totalCount})
+            {savingQueue ? <RefreshCw size={13} className="animate-spin" /> : <Send size={13} />}
+            Enviar a cola Revit ({pendingChangesSummary.totalCount})
           </button>
         </div>
       </div>
 
       {/* BANNERS DE FEEDBACK Y ALERTAS */}
       {errorMsg && (
-        <div className="px-4 py-2.5 bg-red-100 border-b-2 border-[#1c1c19] text-red-900 text-xs font-bold flex items-center justify-between">
+        <div className="px-4 py-2.5 bg-red-50 border-b border-red-200 text-red-800 text-xs font-medium flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <AlertTriangle size={16} />
+            <AlertTriangle size={15} className="text-red-600 shrink-0" />
             <span>{errorMsg}</span>
           </div>
-          <button onClick={() => setErrorMsg('')} className="text-xs font-black px-2">✕</button>
+          <button onClick={() => setErrorMsg('')} className="p-1 rounded hover:bg-red-100 text-red-700 transition-colors" title="Cerrar">
+            <X size={14} />
+          </button>
         </div>
       )}
 
       {successBanner && (
-        <div className="px-4 py-2.5 bg-green-200 border-b-2 border-[#1c1c19] text-green-950 text-xs font-bold flex items-center justify-between">
+        <div className="px-4 py-2.5 bg-emerald-50 border-b border-emerald-200 text-emerald-900 text-xs font-medium flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <CheckCircle2 size={16} />
+            <CheckCircle2 size={15} className="text-emerald-600 shrink-0" />
             <span>{successBanner}</span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setShowQueueModal(true)}
-              className="px-2.5 py-1 bg-[#1c1c19] text-white text-[10px] font-black uppercase"
+              className="px-2.5 py-1 bg-[#1c1c19] hover:bg-[#0f4369] text-white rounded-md text-[11px] font-semibold transition-colors"
             >
-              VER COLA JSON
+              Ver cola JSON
             </button>
-            <button onClick={() => setSuccessBanner('')} className="text-xs font-black px-2">✕</button>
+            <button onClick={() => setSuccessBanner('')} className="p-1 rounded hover:bg-emerald-100 text-emerald-800 transition-colors" title="Cerrar">
+              <X size={14} />
+            </button>
           </div>
         </div>
       )}
 
       {duplicateNumbersSet.size > 0 && (
-        <div className="px-4 py-2 bg-amber-100 border-b-2 border-[#1c1c19] text-amber-900 text-[11px] font-bold flex items-center gap-2">
-          <AlertTriangle size={15} className="text-amber-700 shrink-0" />
+        <div className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-amber-900 text-xs font-medium flex items-center gap-2">
+          <AlertTriangle size={15} className="text-amber-600 shrink-0" />
           <span>
             Numeración duplicada detectada en borrador:{' '}
-            <strong>{Array.from(duplicateNumbersSet).join(', ')}</strong>. Ajusta o usa la herramienta de Renumeración Secuencial antes de enviar a Revit.
+            <strong className="font-semibold">{Array.from(duplicateNumbersSet).join(', ')}</strong>. Ajusta o usa la herramienta de Renumeración Secuencial antes de enviar a Revit.
           </span>
         </div>
       )}
 
-      {/* PANEL DESPLEGABLE: LÓGICA DE CAMBIO MASIVO (NUMERACIÓN, NOMBRES, CATEGORÍAS, PROPIEDADES) */}
+      {/* PANEL DESPLEGABLE: LÓGICA DE CAMBIO MASIVO */}
       {showBatchTools && (
-        <div className="bg-[#fcf9f4] border-b-2 border-[#1c1c19] p-4 shadow-inner shrink-0 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1c1c19]/20 pb-2">
-            <div className="flex flex-wrap items-center gap-1">
-              <button
-                onClick={() => setBatchTab('renumber')}
-                className={`px-3 py-1.5 text-[10px] font-black uppercase border-2 border-[#1c1c19] flex items-center gap-1.5 ${
-                  batchTab === 'renumber' ? 'bg-[#0f4369] text-white' : 'bg-white text-[#1c1c19]'
-                }`}
-              >
-                <Hash size={12} /> 1. NUMERACIÓN Y SECUENCIA
-              </button>
-              <button
-                onClick={() => setBatchTab('names')}
-                className={`px-3 py-1.5 text-[10px] font-black uppercase border-2 border-[#1c1c19] flex items-center gap-1.5 ${
-                  batchTab === 'names' ? 'bg-[#0f4369] text-white' : 'bg-white text-[#1c1c19]'
-                }`}
-              >
-                <Type size={12} /> 2. NOMBRES (BUSCAR / REEMPLAZAR)
-              </button>
-              <button
-                onClick={() => setBatchTab('category')}
-                className={`px-3 py-1.5 text-[10px] font-black uppercase border-2 border-[#1c1c19] flex items-center gap-1.5 ${
-                  batchTab === 'category' ? 'bg-[#0f4369] text-white' : 'bg-white text-[#1c1c19]'
-                }`}
-              >
-                <Tag size={12} /> 3. CAMBIAR CATEGORÍA (COLLECTION)
-              </button>
-              <button
-                onClick={() => setBatchTab('properties')}
-                className={`px-3 py-1.5 text-[10px] font-black uppercase border-2 border-[#1c1c19] flex items-center gap-1.5 ${
-                  batchTab === 'properties' ? 'bg-[#0f4369] text-white' : 'bg-white text-[#1c1c19]'
-                }`}
-              >
-                <Settings2 size={12} /> 4. PROPIEDADES Y RÓTULO EN LOTE
-              </button>
+        <div className="bg-[#fcf9f4] border-b border-[#1c1c19]/12 p-4 shrink-0 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1c1c19]/10 pb-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { id: 'renumber', label: '1. Numeración y secuencia', icon: Hash },
+                { id: 'names', label: '2. Nombres (buscar / reemplazar)', icon: Type },
+                { id: 'category', label: '3. Categoría (Collection)', icon: Tag },
+                { id: 'properties', label: '4. Propiedades y rótulo', icon: Settings2 },
+              ].map((t) => {
+                const Icon = t.icon;
+                const active = batchTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => setBatchTab(t.id)}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold border flex items-center gap-1.5 transition-colors ${
+                      active
+                        ? 'bg-[#0f4369] text-white border-[#0f4369] shadow-sm'
+                        : 'bg-white text-[#1c1c19] border-[#1c1c19]/12 hover:border-[#0f4369]/40'
+                    }`}
+                  >
+                    <Icon size={12} /> {t.label}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="text-[10px] font-black uppercase text-[#0f4369]">
-              APLICANDO A: {selectedIds.size > 0 ? `${selectedIds.size} PLANOS SELECCIONADOS` : `${filteredSheets.length} PLANOS EN VISTA ACTUAL`}
+            <div className="text-[11px] font-semibold text-[#0f4369] bg-[#0f4369]/8 px-2.5 py-1 rounded-md">
+              Aplicando a: {selectedIds.size > 0 ? `${selectedIds.size} seleccionados` : `${filteredSheets.length} en vista actual`}
             </div>
           </div>
 
@@ -981,57 +979,57 @@ export default function RevitSheetsManager({ projectId, user }) {
           {batchTab === 'renumber' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
               <div className="lg:col-span-3 flex flex-col gap-1">
-                <label className="text-[9px] font-black uppercase text-[#72777f]">MODO DE NUMERACIÓN</label>
+                <label className="text-[11px] font-semibold text-[#72777f]">Modo de numeración</label>
                 <select
                   value={renumberMode}
                   onChange={e => setRenumberMode(e.target.value)}
-                  className="bg-white border-2 border-[#1c1c19] p-2 text-xs font-bold"
+                  className="bg-white border border-[#1c1c19]/12 rounded-lg px-3 py-2 text-xs font-medium text-[#1c1c19] focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                 >
-                  <option value="sequence">Secuencia Automática (Prefijo + N°)</option>
-                  <option value="shift">Desplazar Numeración Existente (+N / -N)</option>
-                  <option value="fraction">Solo Recalcular Numeración Interna (1/N, 2/N...)</option>
+                  <option value="sequence">Secuencia automática (Prefijo + N°)</option>
+                  <option value="shift">Desplazar numeración existente (+N / -N)</option>
+                  <option value="fraction">Solo recalcular interna (1/N, 2/N...)</option>
                 </select>
               </div>
 
               {renumberMode === 'sequence' && (
                 <>
                   <div className="lg:col-span-2 flex flex-col gap-1">
-                    <label className="text-[9px] font-black uppercase text-[#72777f]">PREFIJO (OPCIONAL)</label>
+                    <label className="text-[11px] font-semibold text-[#72777f]">Prefijo (opcional)</label>
                     <input
                       type="text"
                       value={seqPrefix}
                       onChange={e => setSeqPrefix(e.target.value)}
                       placeholder="Ej: A- o DET-"
-                      className="bg-white border-2 border-[#1c1c19] p-2 text-xs font-bold"
+                      className="bg-white border border-[#1c1c19]/12 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                     />
                   </div>
                   <div className="lg:col-span-1 flex flex-col gap-1">
-                    <label className="text-[9px] font-black uppercase text-[#72777f]">INICIO</label>
+                    <label className="text-[11px] font-semibold text-[#72777f]">Inicio</label>
                     <input
                       type="number"
                       value={seqStart}
                       onChange={e => setSeqStart(Number(e.target.value))}
-                      className="bg-white border-2 border-[#1c1c19] p-2 text-xs font-bold"
+                      className="bg-white border border-[#1c1c19]/12 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                     />
                   </div>
                   <div className="lg:col-span-1 flex flex-col gap-1">
-                    <label className="text-[9px] font-black uppercase text-[#72777f]">PASO</label>
+                    <label className="text-[11px] font-semibold text-[#72777f]">Paso</label>
                     <input
                       type="number"
                       value={seqStep}
                       onChange={e => setSeqStep(Number(e.target.value))}
-                      className="bg-white border-2 border-[#1c1c19] p-2 text-xs font-bold"
+                      className="bg-white border border-[#1c1c19]/12 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                     />
                   </div>
                   <div className="lg:col-span-1 flex flex-col gap-1">
-                    <label className="text-[9px] font-black uppercase text-[#72777f]">DÍGITOS</label>
+                    <label className="text-[11px] font-semibold text-[#72777f]">Dígitos</label>
                     <input
                       type="number"
                       min="1"
                       max="6"
                       value={seqPadding}
                       onChange={e => setSeqPadding(Number(e.target.value))}
-                      className="bg-white border-2 border-[#1c1c19] p-2 text-xs font-bold"
+                      className="bg-white border border-[#1c1c19]/12 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                     />
                   </div>
                   <div className="lg:col-span-2 flex items-center gap-2 pb-2">
@@ -1040,9 +1038,9 @@ export default function RevitSheetsManager({ projectId, user }) {
                       id="chkAutoFraction"
                       checked={autoUpdateFraction}
                       onChange={e => setAutoUpdateFraction(e.target.checked)}
-                      className="w-4 h-4 accent-[#0f4369]"
+                      className="w-4 h-4 rounded accent-[#0f4369]"
                     />
-                    <label htmlFor="chkAutoFraction" className="text-[10px] font-bold uppercase cursor-pointer">
+                    <label htmlFor="chkAutoFraction" className="text-[11px] font-medium text-[#1c1c19] cursor-pointer">
                       Actualizar X/Total
                     </label>
                   </div>
@@ -1051,14 +1049,14 @@ export default function RevitSheetsManager({ projectId, user }) {
 
               {renumberMode === 'shift' && (
                 <div className="lg:col-span-4 flex flex-col gap-1">
-                  <label className="text-[9px] font-black uppercase text-[#72777f]">
-                    DESPLAZAMIENTO NUMÉRICO (EJ: +1 PARA INSERTAR PLANO, -1 PARA RETROCEDER)
+                  <label className="text-[11px] font-semibold text-[#72777f]">
+                    Desplazamiento numérico (ej: +1 insertar, -1 retroceder)
                   </label>
                   <input
                     type="number"
                     value={shiftOffset}
                     onChange={e => setShiftOffset(Number(e.target.value))}
-                    className="bg-white border-2 border-[#1c1c19] p-2 text-xs font-bold w-40"
+                    className="bg-white border border-[#1c1c19]/12 rounded-lg px-3 py-2 text-xs font-medium w-40 focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                   />
                 </div>
               )}
@@ -1066,9 +1064,9 @@ export default function RevitSheetsManager({ projectId, user }) {
               <div className="lg:col-span-2">
                 <button
                   onClick={handleApplyRenumberLogic}
-                  className="w-full py-2 px-4 bg-[#0f4369] hover:bg-[#1c1c19] text-white border-2 border-[#1c1c19] text-[10px] font-black uppercase shadow-[3px_3px_0_0_rgba(28,28,25,1)]"
+                  className="w-full py-2 px-4 bg-[#0f4369] hover:bg-[#0c3554] text-white rounded-lg text-[11px] font-semibold shadow-sm transition-colors"
                 >
-                  APLICAR NUMERACIÓN
+                  Aplicar numeración
                 </button>
               </div>
             </div>
@@ -1078,75 +1076,76 @@ export default function RevitSheetsManager({ projectId, user }) {
           {batchTab === 'names' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
               <div className="lg:col-span-2 flex flex-col gap-1">
-                <label className="text-[9px] font-black uppercase text-[#72777f]">CAMPO OBJETIVO</label>
+                <label className="text-[11px] font-semibold text-[#72777f]">Campo objetivo</label>
                 <select
                   value={replaceTargetField}
                   onChange={e => setReplaceTargetField(e.target.value)}
-                  className="bg-white border-2 border-[#1c1c19] p-2 text-xs font-bold"
+                  className="bg-white border border-[#1c1c19]/12 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                 >
-                  <option value="sheet_name">Nombre del Plano</option>
-                  <option value="sheet_number">Número del Plano</option>
-                  <option value="both">Ambos Campos</option>
+                  <option value="sheet_name">Nombre del plano</option>
+                  <option value="sheet_number">Número del plano</option>
+                  <option value="both">Ambos campos</option>
                 </select>
               </div>
               <div className="lg:col-span-2 flex flex-col gap-1">
-                <label className="text-[9px] font-black uppercase text-[#72777f]">BUSCAR TEXTO</label>
+                <label className="text-[11px] font-semibold text-[#72777f]">Buscar texto</label>
                 <input
                   type="text"
                   value={findText}
                   onChange={e => setFindText(e.target.value)}
                   placeholder="Ej: MAC_ARQ_CIC_"
-                  className="bg-white border-2 border-[#1c1c19] p-2 text-xs font-bold"
+                  className="bg-white border border-[#1c1c19]/12 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                 />
               </div>
               <div className="lg:col-span-2 flex flex-col gap-1">
-                <label className="text-[9px] font-black uppercase text-[#72777f]">REEMPLAZAR CON</label>
+                <label className="text-[11px] font-semibold text-[#72777f]">Reemplazar con</label>
                 <input
                   type="text"
                   value={replaceText}
                   onChange={e => setReplaceText(e.target.value)}
                   placeholder="Ej: MAC_ARQ_"
-                  className="bg-white border-2 border-[#1c1c19] p-2 text-xs font-bold"
+                  className="bg-white border border-[#1c1c19]/12 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                 />
               </div>
               <div className="lg:col-span-2">
                 <button
                   onClick={() => handleApplyNamesLogic('replace')}
-                  className="w-full py-2 px-3 bg-[#0f4369] text-white border-2 border-[#1c1c19] text-[10px] font-black uppercase shadow-[2px_2px_0_0_rgba(28,28,25,1)]"
+                  className="w-full py-2 px-3 bg-[#0f4369] hover:bg-[#0c3554] text-white rounded-lg text-[11px] font-semibold shadow-sm transition-colors"
                 >
-                  REEMPLAZAR TEXTO
+                  Reemplazar texto
                 </button>
               </div>
               <div className="lg:col-span-2 flex flex-col gap-1">
-                <label className="text-[9px] font-black uppercase text-[#72777f]">AÑADIR PREFIJO AL NOMBRE</label>
-                <div className="flex gap-1">
+                <label className="text-[11px] font-semibold text-[#72777f]">Añadir prefijo</label>
+                <div className="flex gap-1.5">
                   <input
                     type="text"
                     value={namePrefixToAdd}
                     onChange={e => setNamePrefixToAdd(e.target.value)}
                     placeholder="Prefijo..."
-                    className="bg-white border-2 border-[#1c1c19] p-2 text-xs font-bold flex-1 min-w-0"
+                    className="bg-white border border-[#1c1c19]/12 rounded-lg px-2.5 py-2 text-xs font-medium flex-1 min-w-0 focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                   />
                   <button
                     onClick={() => handleApplyNamesLogic('affix')}
-                    className="px-2.5 bg-[#1c1c19] text-white text-[10px] font-black uppercase"
+                    className="px-3 bg-[#1c1c19] hover:bg-[#0f4369] text-white rounded-lg text-xs font-semibold transition-colors"
+                    title="Añadir prefijo"
                   >
                     +
                   </button>
                 </div>
               </div>
-              <div className="lg:col-span-2 flex gap-1">
+              <div className="lg:col-span-2 flex gap-1.5">
                 <button
                   onClick={() => handleApplyNamesLogic('uppercase')}
-                  className="flex-1 py-2 px-2 bg-white hover:bg-[#e5e2dd] border-2 border-[#1c1c19] text-[9px] font-black uppercase"
+                  className="flex-1 py-2 px-2 bg-white hover:bg-[#f6f3ee] border border-[#1c1c19]/12 rounded-lg text-[11px] font-semibold text-[#1c1c19] transition-colors"
                 >
-                  MAYÚSCULAS
+                  Mayúsculas
                 </button>
                 <button
                   onClick={() => handleApplyNamesLogic('clean_spaces')}
-                  className="flex-1 py-2 px-2 bg-white hover:bg-[#e5e2dd] border-2 border-[#1c1c19] text-[9px] font-black uppercase"
+                  className="flex-1 py-2 px-2 bg-white hover:bg-[#f6f3ee] border border-[#1c1c19]/12 rounded-lg text-[11px] font-semibold text-[#1c1c19] transition-colors"
                 >
-                  LIMPIAR ESPACIOS
+                  Limpiar
                 </button>
               </div>
             </div>
@@ -1154,15 +1153,15 @@ export default function RevitSheetsManager({ projectId, user }) {
 
           {/* TAB 3: CATEGORÍAS / COLECCIONES DE PLANOS */}
           {batchTab === 'category' && (
-            <div className="flex flex-wrap items-end gap-4">
+            <div className="flex flex-wrap items-end gap-3">
               <div className="flex flex-col gap-1 min-w-[240px]">
-                <label className="text-[9px] font-black uppercase text-[#72777f]">
-                  MOVER PLANOS SELECCIONADOS A CATEGORÍA (SHEET COLLECTION)
+                <label className="text-[11px] font-semibold text-[#72777f]">
+                  Mover planos seleccionados a categoría
                 </label>
                 <select
                   value={targetCollectionBatch}
                   onChange={e => setTargetCollectionBatch(e.target.value)}
-                  className="bg-white border-2 border-[#1c1c19] p-2 text-xs font-bold"
+                  className="bg-white border border-[#1c1c19]/12 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                 >
                   {collections.map(c => (
                     <option key={c} value={c}>{c}</option>
@@ -1173,27 +1172,27 @@ export default function RevitSheetsManager({ projectId, user }) {
 
               <button
                 onClick={handleApplyCategoryLogic}
-                className="py-2 px-5 bg-[#0f4369] hover:bg-[#1c1c19] text-white border-2 border-[#1c1c19] text-[10px] font-black uppercase shadow-[3px_3px_0_0_rgba(28,28,25,1)]"
+                className="py-2 px-4 bg-[#0f4369] hover:bg-[#0c3554] text-white rounded-lg text-[11px] font-semibold shadow-sm transition-colors"
               >
-                ASIGNAR CATEGORÍA EN LOTE
+                Asignar categoría
               </button>
 
-              <div className="flex items-end gap-2 ml-auto">
+              <div className="flex items-end gap-2 lg:ml-auto">
                 <div className="flex flex-col gap-1">
-                  <label className="text-[9px] font-black uppercase text-[#72777f]">CREAR NUEVA CATEGORÍA EN REVIT</label>
+                  <label className="text-[11px] font-semibold text-[#72777f]">Crear nueva categoría en Revit</label>
                   <input
                     type="text"
                     value={newCollectionName}
                     onChange={e => setNewCollectionName(e.target.value)}
                     placeholder="Ej: ESTRUCTURAL o FACHADAS..."
-                    className="bg-white border-2 border-[#1c1c19] p-2 text-xs font-bold uppercase"
+                    className="bg-white border border-[#1c1c19]/12 rounded-lg px-3 py-2 text-xs font-medium uppercase focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                   />
                 </div>
                 <button
                   onClick={handleCreateCollection}
-                  className="py-2 px-4 bg-[#1c1c19] text-white border-2 border-[#1c1c19] text-[10px] font-black uppercase"
+                  className="py-2 px-4 bg-[#1c1c19] hover:bg-[#0f4369] text-white rounded-lg text-[11px] font-semibold transition-colors"
                 >
-                  + CREAR CATEGORÍA
+                  + Crear
                 </button>
               </div>
             </div>
@@ -1201,83 +1200,83 @@ export default function RevitSheetsManager({ projectId, user }) {
 
           {/* TAB 4: PROPIEDADES Y RÓTULO EN LOTE */}
           {batchTab === 'properties' && (
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-2 items-end">
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-2.5 items-end">
               <div className="flex flex-col gap-1">
-                <label className="text-[8px] font-black uppercase text-[#72777f]">DRAWN BY (DIBUJÓ)</label>
+                <label className="text-[11px] font-semibold text-[#72777f]">Dibujó</label>
                 <input
                   type="text"
                   value={batchProps.drawn_by}
                   onChange={e => setBatchProps({ ...batchProps, drawn_by: e.target.value })}
                   placeholder="Sin cambio..."
-                  className="bg-white border-2 border-[#1c1c19] p-1.5 text-[11px] font-bold"
+                  className="bg-white border border-[#1c1c19]/12 rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-[8px] font-black uppercase text-[#72777f]">CHECKED BY (REVISÓ)</label>
+                <label className="text-[11px] font-semibold text-[#72777f]">Revisó</label>
                 <input
                   type="text"
                   value={batchProps.checked_by}
                   onChange={e => setBatchProps({ ...batchProps, checked_by: e.target.value })}
                   placeholder="Sin cambio..."
-                  className="bg-white border-2 border-[#1c1c19] p-1.5 text-[11px] font-bold"
+                  className="bg-white border border-[#1c1c19]/12 rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-[8px] font-black uppercase text-[#72777f]">APPROVED BY (APROBÓ)</label>
+                <label className="text-[11px] font-semibold text-[#72777f]">Aprobó</label>
                 <input
                   type="text"
                   value={batchProps.approved_by}
                   onChange={e => setBatchProps({ ...batchProps, approved_by: e.target.value })}
                   placeholder="Sin cambio..."
-                  className="bg-white border-2 border-[#1c1c19] p-1.5 text-[11px] font-bold"
+                  className="bg-white border border-[#1c1c19]/12 rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-[8px] font-black uppercase text-[#72777f]">DESIGNED BY (DISEÑÓ)</label>
+                <label className="text-[11px] font-semibold text-[#72777f]">Diseñó</label>
                 <input
                   type="text"
                   value={batchProps.designed_by}
                   onChange={e => setBatchProps({ ...batchProps, designed_by: e.target.value })}
                   placeholder="Sin cambio..."
-                  className="bg-white border-2 border-[#1c1c19] p-1.5 text-[11px] font-bold"
+                  className="bg-white border border-[#1c1c19]/12 rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-[8px] font-black uppercase text-[#72777f]">ISSUE DATE (FECHA)</label>
+                <label className="text-[11px] font-semibold text-[#72777f]">Fecha emisión</label>
                 <input
                   type="text"
                   value={batchProps.issue_date}
                   onChange={e => setBatchProps({ ...batchProps, issue_date: e.target.value })}
                   placeholder="Ej: 16/10/26"
-                  className="bg-white border-2 border-[#1c1c19] p-1.5 text-[11px] font-bold"
+                  className="bg-white border border-[#1c1c19]/12 rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-[8px] font-black uppercase text-[#72777f]">PARAM PERSONALIZADO</label>
+                <label className="text-[11px] font-semibold text-[#72777f]">Parámetro</label>
                 <input
                   type="text"
                   value={batchProps.custom_key}
                   onChange={e => setBatchProps({ ...batchProps, custom_key: e.target.value })}
                   placeholder="Nombre param..."
-                  className="bg-white border-2 border-[#1c1c19] p-1.5 text-[11px] font-bold"
+                  className="bg-white border border-[#1c1c19]/12 rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-[8px] font-black uppercase text-[#72777f]">VALOR PARAM</label>
+                <label className="text-[11px] font-semibold text-[#72777f]">Valor</label>
                 <input
                   type="text"
                   value={batchProps.custom_val}
                   onChange={e => setBatchProps({ ...batchProps, custom_val: e.target.value })}
                   placeholder="Valor..."
-                  className="bg-white border-2 border-[#1c1c19] p-1.5 text-[11px] font-bold"
+                  className="bg-white border border-[#1c1c19]/12 rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                 />
               </div>
               <div>
                 <button
                   onClick={handleApplyBatchProperties}
-                  className="w-full py-2 px-3 bg-[#0f4369] hover:bg-[#1c1c19] text-white border-2 border-[#1c1c19] text-[10px] font-black uppercase shadow-[2px_2px_0_0_rgba(28,28,25,1)]"
+                  className="w-full py-2 px-3 bg-[#0f4369] hover:bg-[#0c3554] text-white rounded-lg text-[11px] font-semibold shadow-sm transition-colors"
                 >
-                  APLICAR PROPIEDADES
+                  Aplicar
                 </button>
               </div>
             </div>
@@ -1286,21 +1285,21 @@ export default function RevitSheetsManager({ projectId, user }) {
       )}
 
       {/* BARRA DE CATEGORÍAS (SHEET COLLECTIONS) Y BÚSQUEDA */}
-      <div className="px-4 py-2.5 bg-white border-b-2 border-[#1c1c19] flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div className="px-4 py-2.5 bg-white border-b border-[#1c1c19]/12 flex flex-wrap items-center justify-between gap-3 shrink-0">
         {/* Pills de Categorías */}
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             onClick={() => setActiveCollection('ALL')}
-            className={`px-2.5 py-1 text-[10px] font-black uppercase border-2 transition-all flex items-center gap-1.5 ${
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors flex items-center gap-1.5 ${
               activeCollection === 'ALL'
-                ? 'bg-[#1c1c19] text-white border-[#1c1c19]'
-                : 'bg-[#f6f3ee] text-[#1c1c19] border-[#1c1c19]/30 hover:border-[#1c1c19]'
+                ? 'bg-[#1c1c19] text-white border-[#1c1c19] shadow-sm'
+                : 'bg-[#f6f3ee] text-[#1c1c19] border-transparent hover:border-[#1c1c19]/15'
             }`}
           >
-            <span>TODOS ({collectionCounts.get('ALL')?.total || 0})</span>
+            <span>Todos ({collectionCounts.get('ALL')?.total || 0})</span>
             {(collectionCounts.get('ALL')?.modified || 0) > 0 && (
-              <span className="px-1 bg-amber-400 text-[#1c1c19] rounded-sm text-[9px]">
-                {collectionCounts.get('ALL')?.modified} mod
+              <span className="px-1.5 py-0.2 bg-amber-400 text-[#1c1c19] rounded-md text-[11px] font-semibold leading-tight">
+                {collectionCounts.get('ALL')?.modified}
               </span>
             )}
           </button>
@@ -1311,15 +1310,15 @@ export default function RevitSheetsManager({ projectId, user }) {
               <button
                 key={col}
                 onClick={() => setActiveCollection(col)}
-                className={`px-2.5 py-1 text-[10px] font-black uppercase border-2 transition-all flex items-center gap-1.5 ${
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors flex items-center gap-1.5 ${
                   activeCollection === col
-                    ? 'bg-[#0f4369] text-white border-[#1c1c19] shadow-[2px_2px_0_0_rgba(28,28,25,1)]'
-                    : 'bg-[#fcf9f4] text-[#1c1c19] border-[#1c1c19]/40 hover:border-[#1c1c19]'
+                    ? 'bg-[#0f4369] text-white border-[#0f4369] shadow-sm'
+                    : 'bg-[#fcf9f4] text-[#493f36] border-[#1c1c19]/12 hover:border-[#0f4369]/40'
                 }`}
               >
                 <span>{col} ({cInfo.total})</span>
                 {cInfo.modified > 0 && (
-                  <span className="px-1 bg-amber-400 text-[#1c1c19] rounded-sm text-[9px]">
+                  <span className="px-1.5 py-0.2 bg-amber-400 text-[#1c1c19] rounded-md text-[11px] font-semibold leading-tight">
                     {cInfo.modified}
                   </span>
                 )}
@@ -1330,13 +1329,13 @@ export default function RevitSheetsManager({ projectId, user }) {
           {(collectionCounts.get('SIN CATEGORÍA')?.total || 0) > 0 && (
             <button
               onClick={() => setActiveCollection('SIN CATEGORÍA')}
-              className={`px-2.5 py-1 text-[10px] font-black uppercase border-2 transition-all ${
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
                 activeCollection === 'SIN CATEGORÍA'
-                  ? 'bg-[#0f4369] text-white border-[#1c1c19]'
-                  : 'bg-[#f6f3ee] text-[#72777f] border-[#1c1c19]/30'
+                  ? 'bg-[#0f4369] text-white border-[#0f4369] shadow-sm'
+                  : 'bg-[#f6f3ee] text-[#72777f] border-transparent hover:border-[#1c1c19]/15'
               }`}
             >
-              SIN CATEGORÍA ({collectionCounts.get('SIN CATEGORÍA')?.total || 0})
+              Sin categoría ({collectionCounts.get('SIN CATEGORÍA')?.total || 0})
             </button>
           )}
 
@@ -1348,18 +1347,20 @@ export default function RevitSheetsManager({ projectId, user }) {
                 value={newCollectionName}
                 onChange={e => setNewCollectionName(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleCreateCollection()}
-                placeholder="NUEVA CATEGORÍA..."
-                className="px-2 py-0.5 text-[10px] font-bold border-2 border-[#0f4369] uppercase w-36"
+                placeholder="Nueva categoría..."
+                className="px-2.5 py-1 text-[11px] font-medium border border-[#0f4369] rounded-lg uppercase w-36 focus:outline-none focus:ring-2 focus:ring-[#0f4369]/15"
               />
               <button
                 onClick={handleCreateCollection}
-                className="p-1 bg-[#0f4369] text-white border border-[#1c1c19]"
+                className="p-1.5 bg-[#0f4369] text-white rounded-lg hover:bg-[#0c3554] transition-colors"
+                title="Confirmar"
               >
                 <Check size={12} />
               </button>
               <button
                 onClick={() => setShowNewCollectionInput(false)}
-                className="p-1 bg-white text-[#1c1c19] border border-[#1c1c19]"
+                className="p-1.5 bg-white text-[#72777f] border border-[#1c1c19]/12 rounded-lg hover:bg-[#f6f3ee] transition-colors"
+                title="Cancelar"
               >
                 <X size={12} />
               </button>
@@ -1367,34 +1368,34 @@ export default function RevitSheetsManager({ projectId, user }) {
           ) : (
             <button
               onClick={() => setShowNewCollectionInput(true)}
-              className="px-2 py-1 text-[10px] font-black uppercase border-2 border-dashed border-[#1c1c19]/40 hover:border-[#1c1c19] text-[#0f4369] flex items-center gap-1"
+              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-dashed border-[#1c1c19]/25 hover:border-[#0f4369] text-[#0f4369] flex items-center gap-1 transition-colors"
               title="Añadir nueva categoría (Sheet Collection)"
             >
-              <FolderPlus size={12} /> + CATEGORÍA
+              <FolderPlus size={12} /> Categoría
             </button>
           )}
         </div>
 
         {/* Buscador y filtro de Solo Modificados */}
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1.5 text-[10px] font-black uppercase cursor-pointer select-none px-2 py-1 border border-[#1c1c19]/30 bg-[#f6f3ee]">
+          <label className="flex items-center gap-1.5 text-[11px] font-semibold text-[#493f36] cursor-pointer select-none px-2.5 py-1.5 rounded-lg border border-[#1c1c19]/12 bg-[#f6f3ee]">
             <input
               type="checkbox"
               checked={onlyModifiedFilter}
               onChange={e => setOnlyModifiedFilter(e.target.checked)}
-              className="accent-[#0f4369]"
+              className="accent-[#0f4369] rounded"
             />
-            SOLO MODIFICADOS ({pendingChangesSummary.totalCount})
+            Modificados ({pendingChangesSummary.totalCount})
           </label>
 
           <div className="relative">
-            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#72777f]" />
+            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#72777f]" />
             <input
               type="text"
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              placeholder="BUSCAR N° O NOMBRE..."
-              className="pl-8 pr-3 py-1 bg-[#fcf9f4] border-2 border-[#1c1c19] text-[10px] font-bold w-52 focus:outline-none"
+              placeholder="Buscar N° o nombre..."
+              className="pl-8 pr-3 py-1.5 bg-[#fcf9f4] border border-[#1c1c19]/12 rounded-lg text-xs text-[#1c1c19] placeholder:text-[#72777f] w-52 focus:bg-white focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
             />
           </div>
         </div>
@@ -1404,33 +1405,33 @@ export default function RevitSheetsManager({ projectId, user }) {
       <div className="flex-1 flex overflow-hidden">
         {/* TABLA DE SHEETS */}
         <div className="flex-1 overflow-auto custom-scrollbar p-4">
-          <div className="bg-white border-2 border-[#1c1c19] shadow-[6px_6px_0_0_rgba(28,28,25,0.12)] overflow-x-auto">
+          <div className="bg-white border border-[#1c1c19]/12 rounded-xl shadow-sm overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#1c1c19] text-white uppercase text-[10px] tracking-wider border-b-2 border-[#1c1c19]">
+                <tr className="bg-[#f6f3ee] text-[#72777f] uppercase text-[11px] font-semibold tracking-wide border-b border-[#1c1c19]/12">
                   <th className="p-2.5 w-9 text-center">
-                    <button onClick={toggleSelectAllFiltered} className="inline-flex items-center justify-center">
+                    <button onClick={toggleSelectAllFiltered} className="inline-flex items-center justify-center text-[#1c1c19]">
                       {filteredSheets.length > 0 && filteredSheets.every(sh => selectedIds.has(sh.id)) ? (
-                        <CheckSquare size={14} className="text-amber-300" />
+                        <CheckSquare size={15} className="text-[#0f4369]" />
                       ) : (
-                        <Square size={14} />
+                        <Square size={15} className="text-[#72777f]" />
                       )}
                     </button>
                   </th>
-                  <th className="p-2.5 w-24">ESTADO</th>
-                  <th className="p-2.5 w-40">N° PLANO (SHEET #)</th>
-                  <th className="p-2.5 min-w-[280px]">NOMBRE DEL PLANO (SHEET NAME)</th>
-                  <th className="p-2.5 w-48">CATEGORÍA (COLLECTION)</th>
-                  <th className="p-2.5 w-28">NUMERACIÓN</th>
-                  <th className="p-2.5 w-32">DIBUJÓ (DRAWN)</th>
-                  <th className="p-2.5 w-28">FECHA EMISIÓN</th>
-                  <th className="p-2.5 w-24 text-right">PROPIEDADES</th>
+                  <th className="p-2.5 w-28">Estado</th>
+                  <th className="p-2.5 w-40">N° plano</th>
+                  <th className="p-2.5 min-w-[280px]">Nombre del plano</th>
+                  <th className="p-2.5 w-48">Categoría</th>
+                  <th className="p-2.5 w-28">Numeración</th>
+                  <th className="p-2.5 w-32">Dibujó</th>
+                  <th className="p-2.5 w-28">Fecha emisión</th>
+                  <th className="p-2.5 w-24 text-right">Datos</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e5e2dd]">
+              <tbody className="divide-y divide-[#1c1c19]/8">
                 {filteredSheets.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="p-8 text-center text-[#72777f] font-bold uppercase text-xs">
+                    <td colSpan={9} className="p-10 text-center text-[#72777f] font-medium text-xs">
                       No hay planos que coincidan con el filtro actual.
                     </td>
                   </tr>
@@ -1450,14 +1451,14 @@ export default function RevitSheetsManager({ projectId, user }) {
                           sh.isNew
                             ? 'bg-emerald-50/70 hover:bg-emerald-50'
                             : hasChanges
-                            ? 'bg-amber-50/80 hover:bg-amber-100/60'
+                            ? 'bg-amber-50/70 hover:bg-amber-50'
                             : isSelected
-                            ? 'bg-[#e5f0f8]/60'
+                            ? 'bg-[#0f4369]/[0.06]'
                             : 'hover:bg-[#fcf9f4]'
                         }`}
                       >
                         {/* Selección */}
-                        <td className="p-2 text-center">
+                        <td className="p-2.5 text-center">
                           <button onClick={() => toggleSelectOne(sh.id)} className="text-[#1c1c19]">
                             {isSelected ? (
                               <CheckSquare size={15} className="text-[#0f4369]" />
@@ -1468,68 +1469,68 @@ export default function RevitSheetsManager({ projectId, user }) {
                         </td>
 
                         {/* Estado */}
-                        <td className="p-2">
+                        <td className="p-2.5">
                           <div className="flex flex-col gap-0.5">
                             {sh.isNew ? (
-                              <span className="px-1.5 py-0.5 bg-emerald-600 text-white text-[9px] font-black uppercase w-fit">
-                                + NUEVO
+                              <span className="px-2 py-0.5 bg-emerald-600 text-white rounded-md text-[11px] font-semibold w-fit">
+                                Nuevo
                               </span>
                             ) : hasChanges ? (
-                              <span className="px-1.5 py-0.5 bg-amber-400 text-[#1c1c19] border border-[#1c1c19] text-[9px] font-black uppercase w-fit">
-                                MODIFICADO
+                              <span className="px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-200 rounded-md text-[11px] font-semibold w-fit">
+                                Modificado
                               </span>
                             ) : (
-                              <span className="text-[9px] font-bold text-[#72777f] uppercase">
-                                SINCRONIZADO
+                              <span className="text-[11px] font-medium text-[#72777f]">
+                                Sincronizado
                               </span>
                             )}
-                            <span className="text-[8px] text-[#72777f]">ID: {sh.id}</span>
+                            <span className="text-[11px] text-[#72777f]/80 font-mono">ID: {sh.id}</span>
                           </div>
                         </td>
 
                         {/* Número de Plano Editable */}
-                        <td className="p-2">
+                        <td className="p-2.5">
                           <div className="flex flex-col gap-0.5">
                             <input
                               type="text"
                               value={sh.sheet_number}
                               onChange={e => updateSheetField(sh.id, 'sheet_number', e.target.value)}
-                              className={`w-full px-2 py-1 border font-black text-xs focus:outline-none ${
+                              className={`w-full px-2.5 py-1.5 rounded-lg border font-semibold text-xs font-mono focus:outline-none transition-colors ${
                                 sh._isDuplicateNumber
-                                  ? 'border-2 border-red-600 bg-red-50 text-red-900'
+                                  ? 'border-red-400 bg-red-50 text-red-900 ring-1 ring-red-200'
                                   : numChanged
-                                  ? 'border-2 border-[#0f4369] bg-white text-[#0f4369]'
-                                  : 'border-[#1c1c19]/30 bg-transparent focus:bg-white focus:border-[#1c1c19]'
+                                  ? 'border-[#0f4369] bg-white text-[#0f4369] ring-1 ring-[#0f4369]/20'
+                                  : 'border-[#1c1c19]/12 bg-transparent focus:bg-white focus:border-[#0f4369]'
                               }`}
                             />
                             {numChanged && (
-                              <span className="text-[9px] font-bold text-[#0f4369] flex items-center gap-1">
+                              <span className="text-[11px] font-medium text-[#0f4369]">
                                 Antes: <del className="opacity-70">{orig.sheet_number}</del>
                               </span>
                             )}
                             {sh._isDuplicateNumber && (
-                              <span className="text-[8px] font-black text-red-600 uppercase">
-                                ⚠️ N° DUPLICADO
+                              <span className="text-[11px] font-semibold text-red-600">
+                                N° duplicado
                               </span>
                             )}
                           </div>
                         </td>
 
                         {/* Nombre del Plano Editable */}
-                        <td className="p-2">
+                        <td className="p-2.5">
                           <div className="flex flex-col gap-0.5">
                             <input
                               type="text"
                               value={sh.sheet_name}
                               onChange={e => updateSheetField(sh.id, 'sheet_name', e.target.value)}
-                              className={`w-full px-2 py-1 border font-bold text-xs focus:outline-none ${
+                              className={`w-full px-2.5 py-1.5 rounded-lg border font-medium text-xs focus:outline-none transition-colors ${
                                 nameChanged
-                                  ? 'border-2 border-[#0f4369] bg-white text-[#0f4369]'
-                                  : 'border-[#1c1c19]/30 bg-transparent focus:bg-white focus:border-[#1c1c19]'
+                                  ? 'border-[#0f4369] bg-white text-[#0f4369] ring-1 ring-[#0f4369]/20'
+                                  : 'border-[#1c1c19]/12 bg-transparent focus:bg-white focus:border-[#0f4369]'
                               }`}
                             />
                             {nameChanged && (
-                              <span className="text-[9px] font-bold text-[#0f4369] truncate max-w-md">
+                              <span className="text-[11px] font-medium text-[#0f4369] truncate max-w-md">
                                 Antes: <del className="opacity-70">{orig.sheet_name}</del>
                               </span>
                             )}
@@ -1537,15 +1538,15 @@ export default function RevitSheetsManager({ projectId, user }) {
                         </td>
 
                         {/* Categoría / Sheet Collection Editable */}
-                        <td className="p-2">
+                        <td className="p-2.5">
                           <div className="flex flex-col gap-0.5">
                             <select
                               value={normalizeCollectionName(sh.sheet_collection)}
                               onChange={e => updateSheetField(sh.id, 'sheet_collection', e.target.value)}
-                              className={`w-full px-2 py-1 border text-[10px] font-black uppercase focus:outline-none ${
+                              className={`w-full px-2 py-1.5 rounded-lg border text-[11px] font-semibold uppercase focus:outline-none transition-colors ${
                                 colChanged
-                                  ? 'border-2 border-[#0f4369] bg-white text-[#0f4369]'
-                                  : 'border-[#1c1c19]/30 bg-[#f6f3ee]'
+                                  ? 'border-[#0f4369] bg-white text-[#0f4369] ring-1 ring-[#0f4369]/20'
+                                  : 'border-[#1c1c19]/12 bg-[#f6f3ee] text-[#1c1c19]'
                               }`}
                             >
                               {collections.map(c => (
@@ -1554,7 +1555,7 @@ export default function RevitSheetsManager({ projectId, user }) {
                               <option value="SIN CATEGORÍA">SIN CATEGORÍA</option>
                             </select>
                             {colChanged && (
-                              <span className="text-[9px] font-bold text-[#0f4369]">
+                              <span className="text-[11px] font-medium text-[#0f4369]">
                                 Antes: {orig.sheet_collection}
                               </span>
                             )}
@@ -1562,43 +1563,43 @@ export default function RevitSheetsManager({ projectId, user }) {
                         </td>
 
                         {/* Numeración Plano (ej. 3/10) */}
-                        <td className="p-2">
+                        <td className="p-2.5">
                           <input
                             type="text"
                             value={sh.numeracion_plano || ''}
                             onChange={e => updateSheetField(sh.id, 'numeracion_plano', e.target.value)}
                             placeholder="Ej: 1/10"
-                            className="w-full px-2 py-1 border border-[#1c1c19]/30 bg-transparent focus:bg-white focus:border-[#1c1c19] text-[11px] font-bold"
+                            className="w-full px-2 py-1.5 rounded-lg border border-[#1c1c19]/12 bg-transparent focus:bg-white focus:border-[#0f4369] text-xs font-medium font-mono"
                           />
                         </td>
 
                         {/* Drawn By */}
-                        <td className="p-2">
+                        <td className="p-2.5">
                           <input
                             type="text"
                             value={sh.drawn_by || ''}
                             onChange={e => updateSheetField(sh.id, 'drawn_by', e.target.value)}
-                            className="w-full px-2 py-1 border border-[#1c1c19]/30 bg-transparent focus:bg-white focus:border-[#1c1c19] text-[11px]"
+                            className="w-full px-2 py-1.5 rounded-lg border border-[#1c1c19]/12 bg-transparent focus:bg-white focus:border-[#0f4369] text-xs"
                           />
                         </td>
 
                         {/* Fecha Emisión */}
-                        <td className="p-2">
+                        <td className="p-2.5">
                           <input
                             type="text"
                             value={sh.issue_date || ''}
                             onChange={e => updateSheetField(sh.id, 'issue_date', e.target.value)}
-                            className="w-full px-2 py-1 border border-[#1c1c19]/30 bg-transparent focus:bg-white focus:border-[#1c1c19] text-[11px]"
+                            className="w-full px-2 py-1.5 rounded-lg border border-[#1c1c19]/12 bg-transparent focus:bg-white focus:border-[#0f4369] text-xs"
                           />
                         </td>
 
-                        {/* Acciones de Fila (Inspector de Propiedades y Revertir) */}
-                        <td className="p-2 text-right">
+                        {/* Acciones de Fila */}
+                        <td className="p-2.5 text-right">
                           <div className="flex items-center justify-end gap-1">
                             {hasChanges && (
                               <button
                                 onClick={() => revertSingleSheet(sh.id)}
-                                className="p-1.5 text-red-600 hover:bg-red-100 border border-transparent hover:border-red-400"
+                                className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg border border-transparent hover:border-red-200 transition-colors"
                                 title="Revertir cambios de este plano"
                               >
                                 <RotateCcw size={13} />
@@ -1606,14 +1607,14 @@ export default function RevitSheetsManager({ projectId, user }) {
                             )}
                             <button
                               onClick={() => setInspectedSheetId(sh.id)}
-                              className={`px-2 py-1 border border-[#1c1c19] text-[9px] font-black uppercase flex items-center gap-1 ${
+                              className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold flex items-center gap-1 transition-colors ${
                                 inspectedSheetId === sh.id
-                                  ? 'bg-[#0f4369] text-white'
-                                  : 'bg-[#f6f3ee] hover:bg-[#1c1c19] hover:text-white'
+                                  ? 'bg-[#0f4369] text-white border-[#0f4369] shadow-sm'
+                                  : 'bg-[#f6f3ee] text-[#1c1c19] border-[#1c1c19]/12 hover:bg-[#ece8e1]'
                               }`}
                               title="Editar todas las propiedades y parámetros del plano"
                             >
-                              <Settings2 size={12} /> DATOS
+                              <Settings2 size={12} /> Datos
                             </button>
                           </div>
                         </td>
@@ -1628,58 +1629,59 @@ export default function RevitSheetsManager({ projectId, user }) {
 
         {/* INSPECTOR LATERAL DE PROPIEDADES DEL PLANO SELECCIONADO */}
         {inspectedSheet && (
-          <div className="w-80 md:w-96 border-l-2 border-[#1c1c19] bg-[#fcf9f4] flex flex-col shrink-0 overflow-y-auto custom-scrollbar">
-            <div className="p-4 bg-[#1c1c19] text-white flex items-center justify-between">
-              <div>
-                <span className="text-[9px] font-black uppercase tracking-widest text-amber-300 block">
-                  INSPECTOR DE PROPIEDADES BIM
+          <div className="w-80 md:w-96 border-l border-[#1c1c19]/12 bg-[#fcf9f4] flex flex-col shrink-0 overflow-y-auto custom-scrollbar">
+            <div className="p-4 bg-[#1c1c19] text-white flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="text-[11px] font-semibold text-amber-300 block">
+                  Inspector de propiedades BIM
                 </span>
-                <h4 className="text-xs font-black uppercase truncate">
-                  {inspectedSheet.sheet_number} // {inspectedSheet.sheet_name}
+                <h4 className="text-xs font-semibold truncate mt-0.5">
+                  {inspectedSheet.sheet_number} · {inspectedSheet.sheet_name}
                 </h4>
               </div>
               <button
                 onClick={() => setInspectedSheetId(null)}
-                className="p-1 hover:bg-white/20 text-white"
+                className="p-1.5 rounded-lg hover:bg-white/15 text-white transition-colors shrink-0"
+                title="Cerrar inspector"
               >
                 <X size={16} />
               </button>
             </div>
 
             <div className="p-4 space-y-4 flex-1 text-xs">
-              <div className="space-y-2.5 bg-white p-3 border-2 border-[#1c1c19]">
-                <h5 className="text-[10px] font-black uppercase text-[#0f4369] border-b border-[#1c1c19]/20 pb-1">
-                  IDENTIFICACIÓN Y CATEGORÍA
+              <div className="space-y-3 bg-white p-4 border border-[#1c1c19]/12 rounded-xl shadow-sm">
+                <h5 className="text-xs font-semibold text-[#0f4369] border-b border-[#1c1c19]/10 pb-1.5">
+                  Identificación y categoría
                 </h5>
 
                 <div>
-                  <label className="text-[9px] font-black uppercase text-[#72777f]">SHEET NUMBER (N° PLANO)</label>
+                  <label className="text-[11px] font-semibold text-[#72777f]">Sheet Number (N° plano)</label>
                   <input
                     type="text"
                     value={inspectedSheet.sheet_number}
                     onChange={e => updateSheetField(inspectedSheet.id, 'sheet_number', e.target.value)}
-                    className="w-full mt-0.5 p-2 border-2 border-[#1c1c19] font-black text-xs"
+                    className="w-full mt-1 px-3 py-2 border border-[#1c1c19]/12 rounded-lg font-semibold font-mono text-xs focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[9px] font-black uppercase text-[#72777f]">SHEET NAME (NOMBRE)</label>
+                  <label className="text-[11px] font-semibold text-[#72777f]">Sheet Name (Nombre)</label>
                   <input
                     type="text"
                     value={inspectedSheet.sheet_name}
                     onChange={e => updateSheetField(inspectedSheet.id, 'sheet_name', e.target.value)}
-                    className="w-full mt-0.5 p-2 border-2 border-[#1c1c19] font-bold text-xs"
+                    className="w-full mt-1 px-3 py-2 border border-[#1c1c19]/12 rounded-lg font-medium text-xs focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[9px] font-black uppercase text-[#72777f]">
-                    SHEET COLLECTION (CATEGORÍA REVIT)
+                  <label className="text-[11px] font-semibold text-[#72777f]">
+                    Sheet Collection (Categoría Revit)
                   </label>
                   <select
                     value={normalizeCollectionName(inspectedSheet.sheet_collection)}
                     onChange={e => updateSheetField(inspectedSheet.id, 'sheet_collection', e.target.value)}
-                    className="w-full mt-0.5 p-2 border-2 border-[#1c1c19] font-black text-xs uppercase bg-white"
+                    className="w-full mt-1 px-3 py-2 border border-[#1c1c19]/12 rounded-lg font-semibold text-xs uppercase bg-white focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                   >
                     {collections.map(c => (
                       <option key={c} value={c}>{c}</option>
@@ -1689,122 +1691,122 @@ export default function RevitSheetsManager({ projectId, user }) {
                 </div>
 
                 <div>
-                  <label className="text-[9px] font-black uppercase text-[#72777f]">
-                    NUMERACIÓN PLANO (CONSECUTIVO INTERNO)
+                  <label className="text-[11px] font-semibold text-[#72777f]">
+                    Numeración interna
                   </label>
                   <input
                     type="text"
                     value={inspectedSheet.numeracion_plano || ''}
                     onChange={e => updateSheetField(inspectedSheet.id, 'numeracion_plano', e.target.value)}
                     placeholder="Ej: 3/10"
-                    className="w-full mt-0.5 p-2 border-2 border-[#1c1c19] font-bold text-xs"
+                    className="w-full mt-1 px-3 py-2 border border-[#1c1c19]/12 rounded-lg font-medium font-mono text-xs focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                   />
                 </div>
               </div>
 
               {/* DATOS DE RÓTULO / TITLEBLOCK */}
-              <div className="space-y-2.5 bg-white p-3 border-2 border-[#1c1c19]">
-                <h5 className="text-[10px] font-black uppercase text-[#0f4369] border-b border-[#1c1c19]/20 pb-1">
-                  PROPIEDADES DE RÓTULO Y FIRMAS
+              <div className="space-y-3 bg-white p-4 border border-[#1c1c19]/12 rounded-xl shadow-sm">
+                <h5 className="text-xs font-semibold text-[#0f4369] border-b border-[#1c1c19]/10 pb-1.5">
+                  Propiedades de rótulo y firmas
                 </h5>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="text-[8px] font-black uppercase text-[#72777f]">DRAWN BY (DIBUJÓ)</label>
+                    <label className="text-[11px] font-semibold text-[#72777f]">Dibujó</label>
                     <input
                       type="text"
                       value={inspectedSheet.drawn_by || ''}
                       onChange={e => updateSheetField(inspectedSheet.id, 'drawn_by', e.target.value)}
-                      className="w-full mt-0.5 p-1.5 border border-[#1c1c19] font-bold text-[11px]"
+                      className="w-full mt-1 px-2.5 py-1.5 border border-[#1c1c19]/12 rounded-lg text-xs focus:outline-none focus:border-[#0f4369]"
                     />
                   </div>
                   <div>
-                    <label className="text-[8px] font-black uppercase text-[#72777f]">CHECKED BY (REVISÓ)</label>
+                    <label className="text-[11px] font-semibold text-[#72777f]">Revisó</label>
                     <input
                       type="text"
                       value={inspectedSheet.checked_by || ''}
                       onChange={e => updateSheetField(inspectedSheet.id, 'checked_by', e.target.value)}
-                      className="w-full mt-0.5 p-1.5 border border-[#1c1c19] font-bold text-[11px]"
+                      className="w-full mt-1 px-2.5 py-1.5 border border-[#1c1c19]/12 rounded-lg text-xs focus:outline-none focus:border-[#0f4369]"
                     />
                   </div>
                   <div>
-                    <label className="text-[8px] font-black uppercase text-[#72777f]">APPROVED BY (APROBÓ)</label>
+                    <label className="text-[11px] font-semibold text-[#72777f]">Aprobó</label>
                     <input
                       type="text"
                       value={inspectedSheet.approved_by || ''}
                       onChange={e => updateSheetField(inspectedSheet.id, 'approved_by', e.target.value)}
-                      className="w-full mt-0.5 p-1.5 border border-[#1c1c19] font-bold text-[11px]"
+                      className="w-full mt-1 px-2.5 py-1.5 border border-[#1c1c19]/12 rounded-lg text-xs focus:outline-none focus:border-[#0f4369]"
                     />
                   </div>
                   <div>
-                    <label className="text-[8px] font-black uppercase text-[#72777f]">DESIGNED BY (DISEÑÓ)</label>
+                    <label className="text-[11px] font-semibold text-[#72777f]">Diseñó</label>
                     <input
                       type="text"
                       value={inspectedSheet.designed_by || ''}
                       onChange={e => updateSheetField(inspectedSheet.id, 'designed_by', e.target.value)}
-                      className="w-full mt-0.5 p-1.5 border border-[#1c1c19] font-bold text-[11px]"
+                      className="w-full mt-1 px-2.5 py-1.5 border border-[#1c1c19]/12 rounded-lg text-xs focus:outline-none focus:border-[#0f4369]"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="text-[8px] font-black uppercase text-[#72777f]">SHEET ISSUE DATE</label>
+                    <label className="text-[11px] font-semibold text-[#72777f]">Fecha emisión</label>
                     <input
                       type="text"
                       value={inspectedSheet.issue_date || ''}
                       onChange={e => updateSheetField(inspectedSheet.id, 'issue_date', e.target.value)}
-                      className="w-full mt-0.5 p-1.5 border border-[#1c1c19] font-bold text-[11px]"
+                      className="w-full mt-1 px-2.5 py-1.5 border border-[#1c1c19]/12 rounded-lg text-xs focus:outline-none focus:border-[#0f4369]"
                     />
                   </div>
                   <div>
-                    <label className="text-[8px] font-black uppercase text-[#72777f]">ESCALA (SOLO LECTURA)</label>
+                    <label className="text-[11px] font-semibold text-[#72777f]">Escala</label>
                     <input
                       type="text"
                       readOnly
                       value={inspectedSheet.scale || 'N/A'}
-                      className="w-full mt-0.5 p-1.5 border border-[#1c1c19]/30 bg-gray-100 text-[#72777f] text-[11px]"
+                      className="w-full mt-1 px-2.5 py-1.5 border border-[#1c1c19]/10 rounded-lg bg-[#f6f3ee] text-[#72777f] text-xs"
                     />
                   </div>
                 </div>
               </div>
 
               {/* PARÁMETROS PERSONALIZADOS DEL PLANO */}
-              <div className="space-y-2.5 bg-white p-3 border-2 border-[#1c1c19]">
-                <h5 className="text-[10px] font-black uppercase text-[#0f4369] border-b border-[#1c1c19]/20 pb-1">
-                  PARÁMETROS PERSONALIZADOS REVIT
+              <div className="space-y-3 bg-white p-4 border border-[#1c1c19]/12 rounded-xl shadow-sm">
+                <h5 className="text-xs font-semibold text-[#0f4369] border-b border-[#1c1c19]/10 pb-1.5">
+                  Parámetros personalizados Revit
                 </h5>
 
                 {Object.entries(inspectedSheet.custom_parameters || {}).map(([pKey, pVal]) => (
                   <div key={pKey}>
-                    <label className="text-[8px] font-black uppercase text-[#72777f]">{pKey}</label>
+                    <label className="text-[11px] font-semibold text-[#72777f]">{pKey}</label>
                     <input
                       type="text"
                       value={pVal}
                       onChange={e => updateSheetCustomParam(inspectedSheet.id, pKey, e.target.value)}
-                      className="w-full mt-0.5 p-1.5 border border-[#1c1c19] font-bold text-[11px]"
+                      className="w-full mt-1 px-2.5 py-1.5 border border-[#1c1c19]/12 rounded-lg text-xs focus:outline-none focus:border-[#0f4369]"
                     />
                   </div>
                 ))}
 
-                <div className="pt-2 border-t border-[#1c1c19]/10 space-y-1.5">
-                  <span className="text-[8px] font-black uppercase text-[#72777f] block">
-                    + AGREGAR / MODIFICAR PARÁMETRO DE PROYECTO
+                <div className="pt-2.5 border-t border-[#1c1c19]/10 space-y-2">
+                  <span className="text-[11px] font-semibold text-[#72777f] block">
+                    Agregar o modificar parámetro
                   </span>
-                  <div className="flex gap-1">
+                  <div className="flex gap-1.5">
                     <input
                       type="text"
                       value={newCustomParamKey}
                       onChange={e => setNewCustomParamKey(e.target.value)}
                       placeholder="Parámetro..."
-                      className="w-1/2 p-1.5 border border-[#1c1c19] text-[10px]"
+                      className="w-1/2 px-2.5 py-1.5 border border-[#1c1c19]/12 rounded-lg text-xs focus:outline-none focus:border-[#0f4369]"
                     />
                     <input
                       type="text"
                       value={newCustomParamVal}
                       onChange={e => setNewCustomParamVal(e.target.value)}
                       placeholder="Valor..."
-                      className="w-1/2 p-1.5 border border-[#1c1c19] text-[10px]"
+                      className="w-1/2 px-2.5 py-1.5 border border-[#1c1c19]/12 rounded-lg text-xs focus:outline-none focus:border-[#0f4369]"
                     />
                     <button
                       onClick={() => {
@@ -1813,7 +1815,7 @@ export default function RevitSheetsManager({ projectId, user }) {
                         setNewCustomParamKey('');
                         setNewCustomParamVal('');
                       }}
-                      className="px-2 bg-[#0f4369] text-white text-[10px] font-black"
+                      className="px-2.5 bg-[#0f4369] hover:bg-[#0c3554] text-white rounded-lg text-xs font-semibold transition-colors"
                     >
                       +
                     </button>
@@ -1827,33 +1829,39 @@ export default function RevitSheetsManager({ projectId, user }) {
 
       {/* MODAL: CREAR NUEVO SHEET EN COLA */}
       {showNewSheetModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#fcf9f4] border-4 border-[#1c1c19] shadow-[8px_8px_0_0_rgba(28,28,25,1)] w-full max-w-lg p-6 space-y-4">
-            <div className="flex items-center justify-between border-b-2 border-[#1c1c19] pb-3">
-              <h3 className="text-sm font-black uppercase text-[#0f4369]">
-                + AGREGAR NUEVO PLANO (SHEET) A LA COLA DE REVIT
+        <div className="fixed inset-0 z-50 bg-[#1c1c19]/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-[#1c1c19]/12 rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#1c1c19]/10 bg-[#fcf9f4]">
+              <h3 className="text-sm font-semibold text-[#1c1c19]">
+                Agregar nuevo plano (Sheet) a la cola
               </h3>
-              <button onClick={() => setShowNewSheetModal(false)} className="font-black text-sm">✕</button>
+              <button
+                onClick={() => setShowNewSheetModal(false)}
+                className="p-1.5 rounded-lg text-[#72777f] hover:text-[#1c1c19] hover:bg-[#f6f3ee] transition-colors"
+                title="Cerrar"
+              >
+                <X size={16} />
+              </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
               <div>
-                <label className="text-[9px] font-black uppercase text-[#72777f]">SHEET NUMBER (N° PLANO) *</label>
+                <label className="text-[11px] font-semibold text-[#72777f]">Sheet Number (N° plano) *</label>
                 <input
                   type="text"
                   value={newSheetForm.sheet_number}
                   onChange={e => setNewSheetForm({ ...newSheetForm, sheet_number: e.target.value })}
                   placeholder="Ej: 115 o DET-10"
-                  className="w-full mt-1 p-2 bg-white border-2 border-[#1c1c19] font-black"
+                  className="w-full mt-1 px-3 py-2 bg-[#fcf9f4] border border-[#1c1c19]/12 rounded-lg font-semibold font-mono focus:bg-white focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                 />
               </div>
 
               <div>
-                <label className="text-[9px] font-black uppercase text-[#72777f]">CATEGORÍA (SHEET COLLECTION)</label>
+                <label className="text-[11px] font-semibold text-[#72777f]">Categoría (Sheet Collection)</label>
                 <select
                   value={newSheetForm.sheet_collection}
                   onChange={e => setNewSheetForm({ ...newSheetForm, sheet_collection: e.target.value })}
-                  className="w-full mt-1 p-2 bg-white border-2 border-[#1c1c19] font-bold uppercase"
+                  className="w-full mt-1 px-3 py-2 bg-[#fcf9f4] border border-[#1c1c19]/12 rounded-lg font-semibold uppercase focus:bg-white focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                 >
                   {collections.map(c => (
                     <option key={c} value={c}>{c}</option>
@@ -1863,50 +1871,50 @@ export default function RevitSheetsManager({ projectId, user }) {
               </div>
 
               <div className="md:col-span-2">
-                <label className="text-[9px] font-black uppercase text-[#72777f]">SHEET NAME (NOMBRE DEL PLANO) *</label>
+                <label className="text-[11px] font-semibold text-[#72777f]">Sheet Name (Nombre del plano) *</label>
                 <input
                   type="text"
                   value={newSheetForm.sheet_name}
                   onChange={e => setNewSheetForm({ ...newSheetForm, sheet_name: e.target.value })}
                   placeholder="Ej: MAC_ARQ_CIC_PLANTA CUBIERTAS"
-                  className="w-full mt-1 p-2 bg-white border-2 border-[#1c1c19] font-bold"
+                  className="w-full mt-1 px-3 py-2 bg-[#fcf9f4] border border-[#1c1c19]/12 rounded-lg font-medium focus:bg-white focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                 />
               </div>
 
               <div>
-                <label className="text-[9px] font-black uppercase text-[#72777f]">NUMERACIÓN INTERNA</label>
+                <label className="text-[11px] font-semibold text-[#72777f]">Numeración interna</label>
                 <input
                   type="text"
                   value={newSheetForm.numeracion_plano}
                   onChange={e => setNewSheetForm({ ...newSheetForm, numeracion_plano: e.target.value })}
                   placeholder="Ej: 11/12"
-                  className="w-full mt-1 p-2 bg-white border-2 border-[#1c1c19] font-bold"
+                  className="w-full mt-1 px-3 py-2 bg-[#fcf9f4] border border-[#1c1c19]/12 rounded-lg font-medium font-mono focus:bg-white focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                 />
               </div>
 
               <div>
-                <label className="text-[9px] font-black uppercase text-[#72777f]">DRAWN BY (DIBUJADO POR)</label>
+                <label className="text-[11px] font-semibold text-[#72777f]">Dibujado por</label>
                 <input
                   type="text"
                   value={newSheetForm.drawn_by}
                   onChange={e => setNewSheetForm({ ...newSheetForm, drawn_by: e.target.value })}
-                  className="w-full mt-1 p-2 bg-white border-2 border-[#1c1c19] font-bold"
+                  className="w-full mt-1 px-3 py-2 bg-[#fcf9f4] border border-[#1c1c19]/12 rounded-lg font-medium focus:bg-white focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#1c1c19]/20">
+            <div className="flex justify-end gap-2.5 px-6 py-4 bg-[#fcf9f4] border-t border-[#1c1c19]/10">
               <button
                 onClick={() => setShowNewSheetModal(false)}
-                className="px-4 py-2 bg-white border-2 border-[#1c1c19] text-[10px] font-black uppercase"
+                className="px-4 py-2 bg-white border border-[#1c1c19]/15 rounded-lg text-xs font-semibold hover:bg-[#f6f3ee] transition-colors"
               >
-                CANCELAR
+                Cancelar
               </button>
               <button
                 onClick={handleAddNewSheetToQueue}
-                className="px-5 py-2 bg-[#0f4369] text-white border-2 border-[#1c1c19] text-[10px] font-black uppercase shadow-[3px_3px_0_0_rgba(28,28,25,1)]"
+                className="px-5 py-2 bg-[#0f4369] hover:bg-[#0c3554] text-white rounded-lg text-xs font-semibold shadow-sm transition-colors"
               >
-                AGREGAR A BORRADOR DE COLA
+                Agregar a borrador de cola
               </button>
             </div>
           </div>
@@ -1915,133 +1923,138 @@ export default function RevitSheetsManager({ projectId, user }) {
 
       {/* MODAL: DETALLE DE LA COLA EN LA NUBE (PARA CONFIRMAR EN REVIT) */}
       {showQueueModal && cloudQueue && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#fcf9f4] border-4 border-[#1c1c19] shadow-[8px_8px_0_0_rgba(28,28,25,1)] w-full max-w-4xl max-h-[85vh] flex flex-col">
-            <div className="p-4 bg-[#0f4369] text-white flex items-center justify-between border-b-2 border-[#1c1c19]">
+        <div className="fixed inset-0 z-50 bg-[#1c1c19]/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-[#1c1c19]/12 rounded-2xl shadow-xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 bg-[#0f4369] text-white flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-black uppercase">
-                  COLA DE CAMBIOS DE PLANOS EN SUPABASE ({cloudQueue.revit_project_name})
+                <h3 className="text-sm font-semibold">
+                  Cola de cambios en Supabase · {cloudQueue.revit_project_name}
                 </h3>
-                <p className="text-[10px] opacity-80">
-                  Estado: {cloudQueue.status?.toUpperCase()} // Enviado: {new Date(cloudQueue.queued_at).toLocaleString()} por {cloudQueue.queued_by}
+                <p className="text-[11px] text-white/80 mt-0.5">
+                  Estado: {cloudQueue.status?.toUpperCase()} · Enviado: {new Date(cloudQueue.queued_at).toLocaleString()} por {cloudQueue.queued_by}
                 </p>
               </div>
               <button
                 onClick={() => setShowQueueModal(false)}
-                className="px-2.5 py-1 bg-red-600 text-white text-xs font-black border border-white"
+                className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 transition-colors"
+                title="Cerrar"
               >
-                ✕ CERRAR
+                <X size={18} />
               </button>
             </div>
 
-            <div className="p-4 overflow-y-auto flex-1 space-y-4 text-xs">
-              <div className="p-3 bg-amber-50 border-2 border-[#1c1c19] text-[11px] leading-relaxed">
-                <strong>¿Cómo aplicar estos cambios en Revit?</strong><br />
-                1. En Autodesk Revit, abre el <strong>Panel de Control Review</strong> (o usa la cinta <strong>📕 Review &rarr; Sincronizar Planos (Cola)</strong>).<br />
-                2. Haz clic en <strong>📐 Cargar y Aplicar Cola de Planos (Sheets)</strong>.<br />
+            <div className="p-6 overflow-y-auto flex-1 space-y-4 text-xs bg-[#fcf9f4]">
+              <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-950 leading-relaxed">
+                <strong className="font-semibold">¿Cómo aplicar estos cambios en Revit?</strong><br />
+                1. En Autodesk Revit, abre el <strong>Panel de Control Review</strong> (o usa la cinta <strong>Review &rarr; Sincronizar Planos (Cola)</strong>).<br />
+                2. Haz clic en <strong>Cargar y Aplicar Cola de Planos (Sheets)</strong>.<br />
                 3. Revisa la tabla de confirmación en Revit y presiona <strong>Confirmar y Aplicar Automáticamente</strong>.
               </div>
 
               {Array.isArray(cloudQueue.changes) && cloudQueue.changes.length > 0 && (
-                <div className="bg-white border-2 border-[#1c1c19]">
-                  <div className="p-2 bg-[#1c1c19] text-white text-[10px] font-black uppercase">
-                    PLANOS MODIFICADOS EN COLA ({cloudQueue.changes.length})
+                <div className="bg-white border border-[#1c1c19]/12 rounded-xl shadow-sm overflow-hidden">
+                  <div className="px-4 py-2.5 bg-[#1c1c19] text-white text-xs font-semibold">
+                    Planos modificados en cola ({cloudQueue.changes.length})
                   </div>
-                  <table className="w-full text-left border-collapse text-[11px]">
-                    <thead>
-                      <tr className="bg-[#f6f3ee] border-b border-[#1c1c19]">
-                        <th className="p-2">ID REVIT</th>
-                        <th className="p-2">N° PLANO (ANTES &rarr; NUEVO)</th>
-                        <th className="p-2">NOMBRE (ANTES &rarr; NUEVO)</th>
-                        <th className="p-2">CATEGORÍA (ANTES &rarr; NUEVA)</th>
-                        <th className="p-2">OTROS CAMBIOS</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {cloudQueue.changes.map((ch, idx) => (
-                        <tr key={idx}>
-                          <td className="p-2 font-bold text-[#0f4369]">{ch.sheet_id}</td>
-                          <td className="p-2 font-black">
-                            {ch.original?.sheet_number !== ch.target?.sheet_number ? (
-                              <span>
-                                <del className="text-gray-400 mr-1">{ch.original?.sheet_number}</del>
-                                <span className="text-[#0f4369]">&rarr; {ch.target?.sheet_number}</span>
-                              </span>
-                            ) : (
-                              ch.target?.sheet_number
-                            )}
-                          </td>
-                          <td className="p-2">
-                            {ch.original?.sheet_name !== ch.target?.sheet_name ? (
-                              <span>
-                                <del className="text-gray-400 mr-1">{ch.original?.sheet_name}</del>
-                                <strong className="text-[#0f4369]">&rarr; {ch.target?.sheet_name}</strong>
-                              </span>
-                            ) : (
-                              ch.target?.sheet_name
-                            )}
-                          </td>
-                          <td className="p-2 font-bold">
-                            {ch.original?.sheet_collection !== ch.target?.sheet_collection ? (
-                              <span>
-                                <del className="text-gray-400 mr-1">{ch.original?.sheet_collection}</del>
-                                <span className="text-[#0f4369]">&rarr; {ch.target?.sheet_collection}</span>
-                              </span>
-                            ) : (
-                              ch.target?.sheet_collection
-                            )}
-                          </td>
-                          <td className="p-2 text-[10px] text-[#72777f]">
-                            {(ch.changed_fields || []).join(', ')}
-                          </td>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-[#f6f3ee] text-[#72777f] text-[11px] font-semibold uppercase border-b border-[#1c1c19]/12">
+                          <th className="p-2.5">ID Revit</th>
+                          <th className="p-2.5">N° plano (antes &rarr; nuevo)</th>
+                          <th className="p-2.5">Nombre (antes &rarr; nuevo)</th>
+                          <th className="p-2.5">Categoría (antes &rarr; nueva)</th>
+                          <th className="p-2.5">Otros cambios</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-[#1c1c19]/8">
+                        {cloudQueue.changes.map((ch, idx) => (
+                          <tr key={idx} className="hover:bg-[#fcf9f4]">
+                            <td className="p-2.5 font-semibold text-[#0f4369] font-mono">{ch.sheet_id}</td>
+                            <td className="p-2.5 font-semibold font-mono">
+                              {ch.original?.sheet_number !== ch.target?.sheet_number ? (
+                                <span>
+                                  <del className="text-[#72777f] mr-1">{ch.original?.sheet_number}</del>
+                                  <span className="text-[#0f4369]">&rarr; {ch.target?.sheet_number}</span>
+                                </span>
+                              ) : (
+                                ch.target?.sheet_number
+                              )}
+                            </td>
+                            <td className="p-2.5">
+                              {ch.original?.sheet_name !== ch.target?.sheet_name ? (
+                                <span>
+                                  <del className="text-[#72777f] mr-1">{ch.original?.sheet_name}</del>
+                                  <strong className="text-[#0f4369]">&rarr; {ch.target?.sheet_name}</strong>
+                                </span>
+                              ) : (
+                                ch.target?.sheet_name
+                              )}
+                            </td>
+                            <td className="p-2.5 font-medium">
+                              {ch.original?.sheet_collection !== ch.target?.sheet_collection ? (
+                                <span>
+                                  <del className="text-[#72777f] mr-1">{ch.original?.sheet_collection}</del>
+                                  <span className="text-[#0f4369] font-semibold">&rarr; {ch.target?.sheet_collection}</span>
+                                </span>
+                              ) : (
+                                ch.target?.sheet_collection
+                              )}
+                            </td>
+                            <td className="p-2.5 text-[11px] text-[#72777f]">
+                              {(ch.changed_fields || []).join(', ')}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
 
               {Array.isArray(cloudQueue.new_sheets) && cloudQueue.new_sheets.length > 0 && (
-                <div className="bg-white border-2 border-[#1c1c19]">
-                  <div className="p-2 bg-emerald-700 text-white text-[10px] font-black uppercase">
-                    NUEVOS PLANOS POR CREAR EN REVIT ({cloudQueue.new_sheets.length})
+                <div className="bg-white border border-[#1c1c19]/12 rounded-xl shadow-sm overflow-hidden">
+                  <div className="px-4 py-2.5 bg-emerald-700 text-white text-xs font-semibold">
+                    Nuevos planos por crear en Revit ({cloudQueue.new_sheets.length})
                   </div>
-                  <table className="w-full text-left border-collapse text-[11px]">
-                    <thead>
-                      <tr className="bg-[#f6f3ee] border-b border-[#1c1c19]">
-                        <th className="p-2">N° PLANO</th>
-                        <th className="p-2">NOMBRE</th>
-                        <th className="p-2">CATEGORÍA</th>
-                        <th className="p-2">DIBUJÓ</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {cloudQueue.new_sheets.map((ns, idx) => (
-                        <tr key={idx}>
-                          <td className="p-2 font-black text-emerald-800">{ns.sheet_number}</td>
-                          <td className="p-2 font-bold">{ns.sheet_name}</td>
-                          <td className="p-2">{ns.sheet_collection}</td>
-                          <td className="p-2">{ns.drawn_by}</td>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-[#f6f3ee] text-[#72777f] text-[11px] font-semibold uppercase border-b border-[#1c1c19]/12">
+                          <th className="p-2.5">N° plano</th>
+                          <th className="p-2.5">Nombre</th>
+                          <th className="p-2.5">Categoría</th>
+                          <th className="p-2.5">Dibujó</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-[#1c1c19]/8">
+                        {cloudQueue.new_sheets.map((ns, idx) => (
+                          <tr key={idx} className="hover:bg-[#fcf9f4]">
+                            <td className="p-2.5 font-semibold font-mono text-emerald-800">{ns.sheet_number}</td>
+                            <td className="p-2.5 font-medium">{ns.sheet_name}</td>
+                            <td className="p-2.5">{ns.sheet_collection}</td>
+                            <td className="p-2.5">{ns.drawn_by}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </div>
 
-            <div className="p-4 bg-[#e5e2dd] border-t-2 border-[#1c1c19] flex justify-between items-center">
+            <div className="px-6 py-4 bg-[#f6f3ee] border-t border-[#1c1c19]/12 flex justify-between items-center">
               <button
                 onClick={handleClearCloudQueue}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white border-2 border-[#1c1c19] text-[10px] font-black uppercase flex items-center gap-1.5"
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors"
               >
-                <Trash2 size={13} /> VACIAR / CANCELAR COLA EN NUBE
+                <Trash2 size={14} /> Vaciar cola en nube
               </button>
               <button
                 onClick={() => setShowQueueModal(false)}
-                className="px-6 py-2 bg-[#1c1c19] text-white text-[10px] font-black uppercase"
+                className="px-5 py-2 bg-[#1c1c19] hover:bg-[#0f4369] text-white rounded-lg text-xs font-semibold transition-colors"
               >
-                ENTENDIDO
+                Entendido
               </button>
             </div>
           </div>
