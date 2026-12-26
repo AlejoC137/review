@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useResources } from '../hooks/useResources';
 import { useAuth } from '../context/AuthContext';
+import { useMediaServer } from '../context/MediaServerContext';
 import ResourcePlaceholder from '../components/ui/ResourcePlaceholder';
 import { ArrowLeft, ExternalLink, Image as ImageIcon, Box, Edit2, Save, X, Trash2, Database, Link as LinkIcon, Search, Eye, Sparkles, Copy, Check, Loader2 } from 'lucide-react';
 import { RESOURCE_CATEGORIES } from '../services/sareNames';
@@ -212,6 +213,7 @@ export default function AdminResourceDetailView() {
     uploadResourceImage
   } = useResources();
   const { user, isAdmin, isBimManager } = useAuth();
+  const { resolveMediaUrl } = useMediaServer();
   const canEdit = isAdmin || isBimManager;
 
   const [resource, setResource] = useState(null);
@@ -596,7 +598,7 @@ export default function AdminResourceDetailView() {
           <div className="h-64 sm:h-96 w-full bg-[#e5e2dd] flex items-center justify-center overflow-hidden">
             {(isEditing ? formData.image_url : resource.image_url) ? (
               <img
-                src={isEditing ? formData.image_url : resource.image_url}
+                src={resolveMediaUrl(isEditing ? formData.image_url : resource.image_url)}
                 alt={resource.title}
                 className="w-full h-full object-cover mix-blend-multiply opacity-80"
               />

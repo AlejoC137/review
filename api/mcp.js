@@ -19,6 +19,8 @@
  */
 
 import { randomUUID, createHmac } from 'node:crypto';
+import { CRUD_TOOLS_DEFINITIONS, CRUD_TOOL_NAMES, handleCrudTool } from './_lib/mcp_crud_tools.js';
+import { PROJECT_DATA_UD_DEFINITIONS, PROJECT_DATA_UD_NAMES, handleProjectDataUdTool } from './_lib/mcp_project_data_ud.js';
 
 // Variables de entorno con fallback al proyecto configurado
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://irkrljhfbtnjspyvrapa.supabase.co';
@@ -893,7 +895,9 @@ const TOOLS_DEFINITIONS = [
       },
       required: ["title"]
     }
-  }
+  },
+  ...CRUD_TOOLS_DEFINITIONS,
+  ...PROJECT_DATA_UD_DEFINITIONS
 ];
 
 // ============================================================================
@@ -1014,7 +1018,7 @@ async function handlePisosCuantificacion({ project_id, agrupar_por = 'material' 
 
   return {
     proyecto: projectName,
-    agrupado_por,
+    agrupado_por: agrupar_por,
     items,
     area_total_m2: areaTotal,
     costo_total: costoTotal,
@@ -1102,7 +1106,7 @@ async function handleMurosCuantificacion({ project_id, agrupar_por = 'material' 
 
   return {
     proyecto: projectName,
-    agrupado_por,
+    agrupado_por: agrupar_por,
     items,
     area_total_m2: Math.round(items.reduce((acc, it) => acc + it.area_m2, 0) * 100) / 100,
     volumen_total_m3: Math.round(items.reduce((acc, it) => acc + it.volumen_m3, 0) * 100) / 100,
@@ -1249,11 +1253,33 @@ async function handleEspacios({ project_id, nivel, categoria_uso }) {
 }
 
 /**
+ * Resuelve un project_id UUID o nombre contra la tabla projects
+ */
+async function resolveProjectUuid(projectId) {
+  if (!projectId) return null;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(projectId).trim())) {
+    return String(projectId).trim();
+  }
+  const { data: projs } = await supabaseFetch('projects?select=id,name&limit=100');
+  const norm = normalizeStr(projectId);
+  const found = (projs || []).find(p =>
+    p.id === projectId ||
+    normalizeStr(p.name) === norm ||
+    normalizeStr(p.name).includes(norm) ||
+    norm.includes(normalizeStr(p.name))
+  );
+  return found ? found.id : null;
+}
+
+/**
  * Handler 8: areas_proyecto_consultar
  */
 async function handleAreasProyecto({ project_id }) {
-  const { data: areasDb } = await supabaseFetch(`project_area_details?select=*,level:project_levels(nombre,elevacion)&order=created_at.asc`);
-  const { data: generalInfo } = await supabaseFetch(`project_general_info?select=*&limit=1`);
+  const pid = await resolveProjectUuid(project_id);
+  const areaFilter = pid ? `&project_id=eq.${encodeURIComponent(pid)}` : '';
+  const infoFilter = pid ? `&project_id=eq.${encodeURIComponent(pid)}` : '';
+  const { data: areasDb } = await supabaseFetch(`project_area_details?select=*,level:project_levels(nombre,elevacion)${areaFilter}&order=created_at.asc`);
+  const { data: generalInfo } = await supabaseFetch(`project_general_info?select=*${infoFilter}&limit=1`);
 
   return {
     informacion_general_areas: generalInfo ? generalInfo[0] : null,
@@ -1265,7 +1291,9 @@ async function handleAreasProyecto({ project_id }) {
  * Handler 9: niveles_proyecto_consultar
  */
 async function handleNivelesProyecto({ project_id }) {
-  const { data: levelsDb } = await supabaseFetch(`project_levels?select=*&order=indice.asc`);
+  const pid = await resolveProjectUuid(project_id);
+  const levelFilter = pid ? `&project_id=eq.${encodeURIComponent(pid)}` : (project_id ? `&project_id=eq.${encodeURIComponent(project_id)}` : '');
+  const { data: levelsDb } = await supabaseFetch(`project_levels?select=*${levelFilter}&order=indice.asc`);
   const matchedExport = await getProjectBimExport(project_id);
 
   return {
@@ -1338,15 +1366,18 @@ async function handleComponentesCatalogo({ categoria_revit, busqueda }) {
  * Handler 13: bep_resumen_consultar
  */
 async function handleBepResumen({ project_id }) {
+  const pid = await resolveProjectUuid(project_id);
+  const pf = pid ? `project_id=eq.${encodeURIComponent(pid)}&` : '';
   const [genInfoRes, objRes, usesRes, softRes, unitsRes] = await Promise.all([
-    supabaseFetch(`project_general_info?limit=1`),
-    supabaseFetch(`project_objectives?limit=20`),
-    supabaseFetch(`project_bim_uses?limit=20`),
-    supabaseFetch(`project_software?limit=20`),
-    supabaseFetch(`project_units?limit=10`)
+    supabaseFetch(`project_general_info?${pf}limit=1`),
+    supabaseFetch(`project_objectives?${pf}order=prioridad.asc&limit=50`),
+    supabaseFetch(`project_bim_uses?${pf}limit=50`),
+    supabaseFetch(`project_software?${pf}order=orden.asc&limit=50`),
+    supabaseFetch(`project_units?${pf}limit=10`)
   ]);
 
   return {
+    project_id_resuelto: pid || project_id || null,
     informacion_general: genInfoRes.data?.[0] || null,
     objetivos_bim: objRes.data || [],
     usos_bim_prioritarios: usesRes.data || [],
@@ -1359,14 +1390,17 @@ async function handleBepResumen({ project_id }) {
  * Handler 14: bep_equipo_consultar
  */
 async function handleBepEquipo({ project_id }) {
+  const pid = await resolveProjectUuid(project_id);
+  const pf = pid ? `project_id=eq.${encodeURIComponent(pid)}&` : '';
   const [teamRes, contactsRes, rolesRes, specialtiesRes] = await Promise.all([
-    supabaseFetch(`bep_team?limit=50`),
-    supabaseFetch(`directory_contacts?limit=50`),
-    supabaseFetch(`roles?limit=50`),
-    supabaseFetch(`specialties?limit=50`)
+    supabaseFetch(`bep_team?${pf}limit=50`),
+    supabaseFetch(`directory_contacts?${pf}limit=50`),
+    supabaseFetch(`roles?${pf}limit=50`),
+    supabaseFetch(`specialties?${pf}limit=50`)
   ]);
 
   return {
+    project_id_resuelto: pid || project_id || null,
     equipo_bep: teamRes.data || [],
     directorio_externo: contactsRes.data || [],
     roles: rolesRes.data || [],
@@ -1378,11 +1412,16 @@ async function handleBepEquipo({ project_id }) {
  * Handler 15: bep_lod_matriz
  */
 async function handleBepLodMatriz({ project_id, disciplina }) {
-  let query = 'project_element_lod_tdi?select=*&limit=100';
-  if (disciplina) query += `&disciplina=ilike.*${encodeURIComponent(disciplina)}*`;
+  const pid = await resolveProjectUuid(project_id);
+  let query = 'project_element_lod_tdi?select=*&limit=200';
+  if (pid) query += `&project_id=eq.${encodeURIComponent(pid)}`;
+  if (disciplina) {
+    query += `&discipline=ilike.*${encodeURIComponent(disciplina)}*`;
+  }
   const { data } = await supabaseFetch(query);
 
   return {
+    project_id_resuelto: pid || project_id || null,
     matriz_lod_tdi: data || []
   };
 }
@@ -1391,8 +1430,11 @@ async function handleBepLodMatriz({ project_id, disciplina }) {
  * Handler 16: bep_entregables_calendario
  */
 async function handleBepEntregables({ project_id }) {
-  const { data } = await supabaseFetch(`project_delivery_schedule?select=*&order=fecha_entrega.asc&limit=50`);
+  const pid = await resolveProjectUuid(project_id);
+  const pf = pid ? `project_id=eq.${encodeURIComponent(pid)}&` : '';
+  const { data } = await supabaseFetch(`project_delivery_schedule?select=*&${pf}order=fecha.asc&limit=100`);
   return {
+    project_id_resuelto: pid || project_id || null,
     calendario_entregables: data || []
   };
 }
@@ -2534,6 +2576,16 @@ async function processMcpMessage(message, sessionUser = null) {
         case 'materiales_consultar':
           toolResult = await handleMaterialesConsultar(args || {});
           break;
+        case 'materiales_catalogo_consultar':
+          toolResult = await handleMaterialesConsultar(args || {});
+          break;
+        case 'proyecto_general_info_obtener': {
+          const pid = await resolveProjectUuid(args?.project_id);
+          const pf = pid ? `project_id=eq.${encodeURIComponent(pid)}&` : '';
+          const { data } = await supabaseFetch(`project_general_info?${pf}limit=1`);
+          toolResult = { project_id: pid || args?.project_id || null, informacion_general: data?.[0] || null };
+          break;
+        }
         case 'materiales_presupuestar':
           toolResult = await handleMaterialesPresupuestar(args || {});
           break;
@@ -2613,7 +2665,13 @@ async function processMcpMessage(message, sessionUser = null) {
           toolResult = await handleTableroLlmImportar(args || {});
           break;
         default:
-          throw new Error(`Herramienta '${name}' no reconocida.`);
+          if (CRUD_TOOL_NAMES.has(name)) {
+            toolResult = await handleCrudTool(name, args || {}, supabaseFetch);
+          } else if (PROJECT_DATA_UD_NAMES.has(name)) {
+            toolResult = await handleProjectDataUdTool(name, args || {}, supabaseFetch);
+          } else {
+            throw new Error(`Herramienta '${name}' no reconocida.`);
+          }
       }
 
       return {

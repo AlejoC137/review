@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useResources } from '../hooks/useResources';
 import { useAuth } from '../context/AuthContext';
+import { useMediaServer } from '../context/MediaServerContext';
 import ResourcePlaceholder from '../components/ui/ResourcePlaceholder';
 import { 
   ArrowLeft, ExternalLink, Box, Database, Eye, X, 
@@ -117,6 +118,7 @@ export default function ResourceDetailView() {
     fetchResourceBlocks
   } = useResources();
   const { isAdmin, isBimManager, isDemo } = useAuth();
+  const { resolveMediaUrl } = useMediaServer();
   const isUnlocked = isAdmin || isBimManager;
 
   const [resource, setResource] = useState(null);
@@ -451,7 +453,7 @@ export default function ResourceDetailView() {
             {resource.image_url && !['Manual', 'Plantilla', 'Requisito', 'manual', 'plantilla', 'requisito'].includes(resource.category?.toLowerCase()) && (
               <div className="mb-10 border-2 border-[#1c1c19] overflow-hidden max-h-96">
                 <img 
-                  src={resource.image_url} 
+                  src={resolveMediaUrl(resource.image_url)} 
                   alt={resource.title} 
                   className="w-full h-full object-cover mix-blend-multiply opacity-90"
                 />

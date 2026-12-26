@@ -3,8 +3,10 @@ import { Trash2, ArrowUp, ArrowDown, Image as ImageIcon, FileText, Plus, Loader2
 import MarkdownEditor from '../ui/MarkdownEditor';
 import { getCustomFonts, addCustomFont } from '../../utils/fontManager';
 import ContentBlockEditorClassic from './ContentBlockEditorClassic';
+import { useMediaServer } from '../../context/MediaServerContext';
 
 const ContentBlockEditor = (props) => {
+  const { resolveMediaUrl } = useMediaServer();
   const { blocks = [], onChange, onUploadImage, isEditing = false, fontSize = 12, hideGuidelines = false } = props;
 
   // Check if blocks contain any advanced features
@@ -279,7 +281,7 @@ const ContentBlockEditor = (props) => {
                     <div className="absolute -inset-6 bg-[#0f4369]/3 opacity-0 group-hover:opacity-100 transition-opacity -z-10 border-x-2 border-[#1c1c19]/5"></div>
                     <div className={`flex flex-col h-full justify-center w-full ${block.align === 'left' ? 'items-start' : block.align === 'right' ? 'items-end' : 'items-center'}`}>
                       <img 
-                        src={(typeof block.content === 'string' && block.content.startsWith('blob:')) ? '' : block.content} 
+                        src={(typeof block.content === 'string' && block.content.startsWith('blob:')) ? '' : resolveMediaUrl(block.content)} 
                         alt="" 
                         className="object-contain border-2 border-[#1c1c19] shadow-[16px_16px_0_0_rgba(28,28,25,0.05)] transition-all duration-500 hover:shadow-[20px_20px_0_0_rgba(28,28,25,0.08)]" 
                         style={{ 
@@ -588,7 +590,7 @@ const ContentBlockEditor = (props) => {
                       <div className="absolute inset-0 bg-[#0f4369]/5 opacity-0 group-hover/img-preview:opacity-100 transition-opacity pointer-events-none -z-10"></div>
                       <div className={`flex w-full overflow-hidden items-center ${block.align === 'left' ? 'justify-start' : block.align === 'right' ? 'justify-end' : 'justify-center'}`}>
                         <img 
-                          src={(typeof block.content === 'string' && !block.content.startsWith('blob:')) ? block.content : (localPreviews[block.id] || '')} 
+                          src={(typeof block.content === 'string' && !block.content.startsWith('blob:')) ? resolveMediaUrl(block.content) : (localPreviews[block.id] || '')} 
                           alt="" 
                           className="object-contain border-2 border-[#1c1c19] shadow-[8px_8px_0_0_rgba(28,28,25,0.05)] transition-all duration-300" 
                           style={{ 
