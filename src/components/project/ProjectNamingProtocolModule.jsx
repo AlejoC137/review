@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  FileText, Layers, Database, ChevronDown, Loader2, Info, BookOpen, Fingerprint, Copy, CheckCircle2
+  FileText, Layers, Database, ChevronDown, Loader2, Info, BookOpen, Fingerprint, Copy, CheckCircle2, AlertTriangle, ShieldCheck
 } from 'lucide-react';
 import { projectService } from '../../services/projectService';
 import { supabase } from '../../services/supabaseClient';
@@ -171,8 +171,28 @@ export default function ProjectNamingProtocolModule({ project }) {
     return 'XXX';
   };
 
+  // ISO 19650 / Forma Data Management sanitizer & validator
+  const sanitizeToken = (val) =>
+    String(val || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^A-Za-z0-9_-]/g, '')
+      .trim();
+
+  const validateIsoCode = (code) => {
+    const warnings = [];
+    if (/\s/.test(code)) warnings.push('Contiene espacios (prohibido en ISO 19650).');
+    if (/[^A-Za-z0-9_-]/.test(code)) warnings.push('Contiene tildes o caracteres especiales (usa solo A-Z, 0-9, - y _).');
+    if (/(_rev|rev[-_ ]?\d|\b20\d{2}[-_]?\d{2})/i.test(code)) {
+      warnings.push('No incluyas códigos de revisión ni fechas en el nombre: Autodesk Forma/Docs versiona automáticamente al mantener el nombre estable.');
+    }
+    return { valid: warnings.length === 0, warnings };
+  };
+
   const centralCode = `${projectCode}-${activeSpecialty.abbreviation || 'XXX'}-${zona || 'ZZ'}-${nivel || 'ZZ'}-${tipo || 'M3'}-${disciplinaSec || 'A'}-${numero || '0001'}`;
   const familiaCode = `${originCode}_${activeSpecialty.abbreviation || 'XXX'}_${categoryAbbrev}_${descripcion || 'Desc'}_${variante || 'Var'}`;
+  const centralValidation = validateIsoCode(centralCode);
+  const familiaValidation = validateIsoCode(familiaCode);
 
   return (
     <div className="flex flex-col h-full bg-[#fcf9f4] overflow-y-auto p-5 md:p-8">
@@ -330,11 +350,23 @@ export default function ProjectNamingProtocolModule({ project }) {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-[#72777f] block">Número</label>
+                  <label className="text-xs font-semibold text-[#72777f] block">Disciplina Sec. (Rol)</label>
+                  <input
+                    type="text"
+                    value={disciplinaSec}
+                    onChange={e => setDisciplinaSec(sanitizeToken(e.target.value).toUpperCase())}
+                    className="w-full px-3 py-2 border border-[#1c1c19]/15 rounded-lg bg-[#fcf9f4] text-xs font-semibold uppercase focus:bg-white focus:border-[#0f4369] outline-none"
+                    placeholder="A"
+                    maxLength={4}
+                  />
+                </div>
+
+                <div className="space-y-1.5 col-span-2">
+                  <label className="text-xs font-semibold text-[#72777f] block">Número Consecutivo</label>
                   <input
                     type="text"
                     value={numero}
-                    onChange={e => setNumero(e.target.value.toUpperCase())}
+                    onChange={e => setNumero(sanitizeToken(e.target.value).toUpperCase())}
                     className="w-full px-3 py-2 border border-[#1c1c19]/15 rounded-lg bg-[#fcf9f4] text-xs font-semibold uppercase focus:bg-white focus:border-[#0f4369] outline-none"
                     placeholder="0001"
                   />
@@ -343,12 +375,39 @@ export default function ProjectNamingProtocolModule({ project }) {
             </div>
 
             <div className="bg-[#f6f3ee] p-5 border border-[#1c1c19]/12 rounded-xl flex flex-col justify-center">
-              <p className="text-xs font-semibold text-[#72777f] mb-2.5">
-                Generador de Código (Archivo Central):
-              </p>
+              <div className="flex items-center justify-between mb-2.5 gap-2">
+                <p className="text-xs font-semibold text-[#72777f]">
+                  Generador de Código (Archivo Central):
+                </p>
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${centralValidation.valid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
+                  {centralValidation.valid ? <><ShieldCheck size={12} /> ISO 19650 OK</> : <><AlertTriangle size={12} /> Revisar</>}
+                </span>
+              </div>
               <div className="bg-white border border-[#1c1c19]/12 rounded-lg p-4 text-sm md:text-base font-mono font-bold text-center overflow-x-auto whitespace-nowrap text-[#0f4369] shadow-sm">
                 {centralCode}
               </div>
+              {!centralValidation.valid && (
+                <div className="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800 space-y-1">
+                  {centralValidation.warnings.map((w, i) => (
+                    <div key={i} className="flex items-start gap-1.5">
+                      <AlertTriangle size={12} className="shrink-0 mt-0.5" />
+                      <span>{w}</span>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setZona(sanitizeToken(zona) || 'ZZ');
+                      setNivel(sanitizeToken(nivel) || 'ZZ');
+                      setTipo(sanitizeToken(tipo) || 'M3');
+                      setNumero(sanitizeToken(numero) || '0001');
+                    }}
+                    className="mt-1 text-[#0f4369] font-semibold hover:underline"
+                  >
+                    Limpiar caracteres no válidos automáticamente
+                  </button>
+                </div>
+              )}
               <button
                 onClick={() => copyToClipboard(centralCode, 'central')}
                 className={`mt-4 w-full py-2.5 rounded-lg flex items-center justify-center gap-2 text-xs font-semibold transition-all shadow-sm ${
@@ -449,12 +508,37 @@ export default function ProjectNamingProtocolModule({ project }) {
             </div>
 
             <div className="bg-[#f6f3ee] p-5 border border-[#1c1c19]/12 rounded-xl flex flex-col justify-center">
-              <p className="text-xs font-semibold text-[#72777f] mb-2.5">
-                Generador de Código (Familia .RFA):
-              </p>
+              <div className="flex items-center justify-between mb-2.5 gap-2">
+                <p className="text-xs font-semibold text-[#72777f]">
+                  Generador de Código (Familia .RFA):
+                </p>
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${familiaValidation.valid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
+                  {familiaValidation.valid ? <><ShieldCheck size={12} /> ISO 19650 OK</> : <><AlertTriangle size={12} /> Revisar</>}
+                </span>
+              </div>
               <div className="bg-white border border-[#1c1c19]/12 rounded-lg p-4 text-sm md:text-base font-mono font-bold text-center overflow-x-auto whitespace-nowrap text-[#0f4369] shadow-sm">
                 {familiaCode}
               </div>
+              {!familiaValidation.valid && (
+                <div className="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800 space-y-1">
+                  {familiaValidation.warnings.map((w, i) => (
+                    <div key={i} className="flex items-start gap-1.5">
+                      <AlertTriangle size={12} className="shrink-0 mt-0.5" />
+                      <span>{w}</span>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDescripcion(sanitizeToken(descripcion) || 'Desc');
+                      setVariante(sanitizeToken(variante) || 'Var');
+                    }}
+                    className="mt-1 text-[#0f4369] font-semibold hover:underline"
+                  >
+                    Limpiar caracteres no válidos automáticamente
+                  </button>
+                </div>
+              )}
 
               <button
                 onClick={() => copyToClipboard(familiaCode, 'familia')}

@@ -32,7 +32,7 @@ const SchemaHUD = ({
     <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[100] flex items-stretch gap-6 animate-in slide-in-from-bottom-8 duration-500">
       
       {/* BLOQUE 1: NAVEGACIÓN Y ZOOM */}
-      <div className="flex items-stretch bg-[#fcf9f4] border-2 border-[#1c1c19] shadow-[6px_6px_0_0_rgba(28,28,25,1)]">
+      <div className="flex items-stretch bg-[#fcf9f4] border border-[#1c1c19]/12 shadow-md">
         <button
           onClick={() => {
             const newZoom = Math.min(zoom + 0.1, 3);
@@ -46,15 +46,15 @@ const SchemaHUD = ({
             }
             setZoom(newZoom);
           }}
-          className="w-12 h-12 flex items-center justify-center text-[#0f4369] hover:bg-[#e5e2dd] border-r-2 border-[#1c1c19]/10 transition-all font-bold"
+          className="w-12 h-12 flex items-center justify-center text-[#0f4369] hover:bg-[#e5e2dd] border-r border-[#1c1c19]/10 transition-all font-bold"
           title="Acercar (Zoom In)"
         >
           <ZoomIn size={18} strokeWidth={3} />
         </button>
         
-        <div className="flex flex-col items-center justify-center px-3 border-r-2 border-[#1c1c19]/10 min-w-[70px]">
-          <span className="font-mono text-[8px] font-black text-[#72777f] uppercase tracking-[1px] leading-none mb-1">ZOOM</span>
-          <span className="font-mono text-sm font-black text-[#1c1c19] leading-none">{(zoom * 100).toFixed(0)}%</span>
+        <div className="flex flex-col items-center justify-center px-3 border-r border-[#1c1c19]/10 min-w-[70px]">
+          <span className="font-mono text-[11px] font-semibold text-[#72777f] uppercase tracking-[1px] leading-none mb-1">ZOOM</span>
+          <span className="font-mono text-sm font-semibold text-[#1c1c19] leading-none">{(zoom * 100).toFixed(0)}%</span>
         </div>
 
         <button
@@ -70,7 +70,7 @@ const SchemaHUD = ({
             }
             setZoom(newZoom);
           }}
-          className="w-12 h-12 flex items-center justify-center text-[#0f4369] hover:bg-[#e5e2dd] border-r-2 border-[#1c1c19]/10 transition-all font-bold"
+          className="w-12 h-12 flex items-center justify-center text-[#0f4369] hover:bg-[#e5e2dd] border-r border-[#1c1c19]/10 transition-all font-bold"
           title="Alejar (Zoom Out)"
         >
           <ZoomOut size={18} strokeWidth={3} />
@@ -78,7 +78,7 @@ const SchemaHUD = ({
 
         <button
           onClick={() => setZoom(1)}
-          className="w-12 h-12 flex items-center justify-center text-[#1c1c19] hover:bg-[#e5e2dd] border-r-2 border-[#1c1c19]/10 transition-all font-bold"
+          className="w-12 h-12 flex items-center justify-center text-[#1c1c19] hover:bg-[#e5e2dd] border-r border-[#1c1c19]/10 transition-all font-bold"
           title="Reset Zoom (100%)"
         >
           <Maximize size={16} strokeWidth={3} />
@@ -94,36 +94,36 @@ const SchemaHUD = ({
       </div>
 
       {/* BLOQUE 2: GESTIÓN DE VISTA (TOGGLES) */}
-      <div className="flex items-stretch bg-[#fcf9f4] border-2 border-[#1c1c19] shadow-[6px_6px_0_0_rgba(15,67,105,1)]">
+      <div className="flex items-stretch bg-[#fcf9f4] border border-[#1c1c19]/12 shadow-md">
         {/* Tree Visibility Toggle */}
         <button
           onClick={handleGlobalTreeToggle}
-          className={`w-12 h-12 flex flex-col items-center justify-center border-r-2 border-[#1c1c19]/10 transition-all font-bold ${allBranchesExpanded ? 'bg-[#0f4369] text-white' : 'text-[#0f4369] hover:bg-[#e5e2dd]'}`}
+          className={`w-12 h-12 flex flex-col items-center justify-center border-r border-[#1c1c19]/10 transition-all font-bold ${allBranchesExpanded ? 'bg-[#0f4369] text-white' : 'text-[#0f4369] hover:bg-[#e5e2dd]'}`}
           title={allBranchesExpanded ? "Contraer todas las ramas" : "Expandir todas las ramas"}
         >
           <ChevronDown size={18} strokeWidth={4} className={allBranchesExpanded ? 'rotate-180 transition-transform' : ''} />
-          <span className="font-mono text-[7px] font-black mt-0.5">TREE</span>
+          <span className="font-mono text-[11px] font-semibold mt-0.5">TREE</span>
         </button>
 
         {/* Data Visibility Toggle */}
         <button
           onClick={handleGlobalDataToggle}
-          className={`w-12 h-12 flex flex-col items-center justify-center border-r-2 border-[#1c1c19]/10 transition-all font-bold ${allDataExpanded ? 'bg-[#1c1c19] text-white' : 'text-[#1c1c19] hover:bg-[#e5e2dd]'}`}
+          className={`w-12 h-12 flex flex-col items-center justify-center border-r border-[#1c1c19]/10 transition-all font-bold ${allDataExpanded ? 'bg-[#1c1c19] text-white' : 'text-[#1c1c19] hover:bg-[#e5e2dd]'}`}
           title={allDataExpanded ? "Ocultar descriptiones" : "Mostrar descriptiones"}
         >
           {allDataExpanded ? <EyeOff size={16} /> : <Eye size={16} />}
-          <span className="font-mono text-[7px] font-black mt-0.5">DATA</span>
+          <span className="font-mono text-[11px] font-semibold mt-0.5">DATA</span>
         </button>
 
         {/* Marker Toggle */}
-        <div className="flex border-r-2 border-[#1c1c19]/10">
+        <div className="flex border-r border-[#1c1c19]/10">
             <button
             onClick={() => setIsHighlighterActive(!isHighlighterActive)}
             className={`w-12 h-12 flex flex-col items-center justify-center transition-all font-bold ${isHighlighterActive ? 'bg-[#1c1c19] text-white' : 'text-[#1c1c19] hover:bg-[#e5e2dd]'}`}
             title="Modo Resaltador"
             >
             <Highlighter size={16} strokeWidth={3} style={{ color: isHighlighterActive ? markerColor : 'currentColor' }} />
-            <span className="font-mono text-[7px] font-black mt-0.5">MARK</span>
+            <span className="font-mono text-[11px] font-semibold mt-0.5">MARK</span>
             </button>
             
             {isHighlighterActive && (
@@ -132,7 +132,7 @@ const SchemaHUD = ({
                         <button
                             key={c.name}
                             onClick={() => setMarkerColor(c.value)}
-                            className={`w-3 flex-1 border border-[#1c1c19]/20 transition-transform ${markerColor === c.value ? 'scale-110 border-[#1c1c19] z-10 shadow-sm' : 'opacity-60 hover:opacity-100'}`}
+                            className={`w-3 flex-1 border border-[#1c1c19]/20 transition-transform ${markerColor === c.value ? 'scale-110 border-[#1c1c19]/12 z-10 shadow-sm' : 'opacity-60 hover:opacity-100'}`}
                             style={{ backgroundColor: c.value }}
                             title={`Color ${c.name}`}
                         />
@@ -145,7 +145,7 @@ const SchemaHUD = ({
         <button 
           disabled={isCreatorMode}
           onClick={() => setIsLocked(!isLocked)}
-          className={`w-12 h-12 flex items-center justify-center border-r-2 border-[#1c1c19]/10 transition-all font-bold ${isCreatorMode ? 'opacity-30 cursor-not-allowed' : (isLocked ? 'bg-red-50 text-red-600' : 'text-green-600 hover:bg-green-50')}`}
+          className={`w-12 h-12 flex items-center justify-center border-r border-[#1c1c19]/10 transition-all font-bold ${isCreatorMode ? 'opacity-30 cursor-not-allowed' : (isLocked ? 'bg-red-50 text-red-600' : 'text-green-600 hover:bg-green-50')}`}
           title={isLocked ? "Desbloquear" : "Bloquear"}
         >
           {isLocked ? <Lock size={16} strokeWidth={3} /> : <Unlock size={16} strokeWidth={3} />}
@@ -159,15 +159,15 @@ const SchemaHUD = ({
           title="Aislar Nodo (Solo ruta activa)"
         >
           <Focus size={16} strokeWidth={3} />
-          <span className="font-mono text-[7px] font-black mt-0.5">ISO</span>
+          <span className="font-mono text-[11px] font-semibold mt-0.5">ISO</span>
         </button>
       </div>
 
       {/* BLOQUE 3: ACCIONES Y MODOS */}
-      <div className="flex items-stretch bg-[#fcf9f4] border-2 border-[#1c1c19] shadow-[6px_6px_0_0_rgba(230,32,32,0.4)]">
+      <div className="flex items-stretch bg-[#fcf9f4] border border-[#1c1c19]/12 shadow-md">
         <button
           onClick={() => window.print()}
-          className="w-12 h-12 flex items-center justify-center text-[#1c1c19] hover:bg-[#1c1c19] hover:text-white border-r-2 border-[#1c1c19]/10 transition-all font-bold"
+          className="w-12 h-12 flex items-center justify-center text-[#1c1c19] hover:bg-[#1c1c19] hover:text-white border-r border-[#1c1c19]/10 transition-all font-bold"
           title="Imprimir (Export)"
         >
           <Printer size={18} strokeWidth={3} />
@@ -175,11 +175,11 @@ const SchemaHUD = ({
 
         <button
           onClick={handleAutoOrganize}
-          className={`px-4 h-12 flex flex-col items-center justify-center border-r-2 border-[#1c1c19]/10 transition-all font-bold ${selectedNodeIds.size > 0 ? 'bg-green-600 text-white' : 'text-[#0f4369] hover:bg-[#e5e2dd]'}`}
+          className={`px-4 h-12 flex flex-col items-center justify-center border-r border-[#1c1c19]/10 transition-all font-bold ${selectedNodeIds.size > 0 ? 'bg-green-600 text-white' : 'text-[#0f4369] hover:bg-[#e5e2dd]'}`}
           title="Auto-organizar"
         >
           <Wand2 size={16} className={selectedNodeIds.size > 0 ? 'animate-bounce' : ''} />
-          <span className="font-mono text-[8px] font-black mt-0.5">LAYOUT</span>
+          <span className="font-mono text-[11px] font-semibold mt-0.5">LAYOUT</span>
         </button>
 
         <button
@@ -188,17 +188,17 @@ const SchemaHUD = ({
           title="Modo Edición AI"
         >
           {isCreatorMode ? <Zap size={16} className="animate-pulse" /> : <Info size={16} />}
-          <span className="font-mono text-[8px] font-black mt-0.5">{isCreatorMode ? 'CREATOR_ON' : 'DETAIL_MODE'}</span>
+          <span className="font-mono text-[11px] font-semibold mt-0.5">{isCreatorMode ? 'CREATOR_ON' : 'DETAIL_MODE'}</span>
         </button>
 
         {isAdmin && (
           <button
             onClick={() => setShowJsonView(!showJsonView)}
-            className={`px-4 h-12 flex flex-col items-center justify-center border-l-2 border-[#1c1c19]/10 transition-all font-bold ${showJsonView ? 'bg-[#1c1c19] text-white' : 'text-[#1c1c19] hover:bg-[#e5e2dd]'}`}
+            className={`px-4 h-12 flex flex-col items-center justify-center border-l border-[#1c1c19]/10 transition-all font-bold ${showJsonView ? 'bg-[#1c1c19] text-white' : 'text-[#1c1c19] hover:bg-[#e5e2dd]'}`}
             title="Ver Estructura JSON"
           >
             <FileText size={14} className={showJsonView ? 'text-green-400' : ''} />
-            <span className="font-mono text-[8px] font-black mt-0.5">JSON_DATA</span>
+            <span className="font-mono text-[11px] font-semibold mt-0.5">JSON_DATA</span>
           </button>
         )}
       </div>

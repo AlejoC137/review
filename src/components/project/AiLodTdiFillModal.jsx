@@ -42,18 +42,17 @@ Devuelve SOLO un bloque de código JSON válido, sin explicaciones ni texto adic
       let cleanJson = jsonInput.trim();
       if (cleanJson.startsWith('```json')) cleanJson = cleanJson.replace(/```json/g, '').trim();
       if (cleanJson.endsWith('```')) cleanJson = cleanJson.replace(/```/g, '').trim();
-      
+
       const parsed = JSON.parse(cleanJson);
-      
+
       if (!Array.isArray(parsed)) {
         throw new Error("El JSON debe ser un arreglo (array) de objetos.");
       }
-      
+
       if (parsed.length === 0) {
         throw new Error("El arreglo JSON está vacío.");
       }
 
-      // Check format of first item to ensure it's roughly correct
       const first = parsed[0];
       if (!first.discipline || !first.element) {
         throw new Error("Cada objeto debe contener al menos 'discipline' y 'element'.");
@@ -95,7 +94,7 @@ Devuelve SOLO un bloque de código JSON válido, sin explicaciones ni texto adic
       });
 
       await projectService.saveLodTdiMatrixBatch(projectId, elementsToSave);
-      
+
       if (onComplete) {
         await onComplete();
       }
@@ -109,63 +108,55 @@ Devuelve SOLO un bloque de código JSON válido, sin explicaciones ni texto adic
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#fcf9f4]/95 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white border-4 border-[#1c1c19] shadow-[16px_16px_0_0_rgba(28,28,25,0.2)] w-full max-w-4xl my-8 flex flex-col max-h-[90vh]">
-        
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#1c1c19]/45 backdrop-blur-sm p-4 overflow-y-auto">
+      <div className="bg-white border border-[#1c1c19]/12 rounded-2xl shadow-xl w-full max-w-4xl my-8 flex flex-col max-h-[90vh] overflow-hidden">
         {/* Header */}
-        <div className="p-6 border-b-2 border-[#1c1c19] bg-[#0f4369] text-white flex justify-between items-center flex-none">
+        <div className="px-6 py-4 border-b border-[#1c1c19]/10 bg-[#0f4369] text-white flex justify-between items-center flex-none">
           <div className="flex items-center gap-3">
-            <Sparkles size={24} className="text-yellow-400 animate-pulse" />
-            <div>
-              <h3 className="text-xl font-black italic uppercase tracking-tighter">CO-PILOTO IA: IMPORTAR MATRIZ LOD/TDI</h3>
-            </div>
+            <Sparkles size={20} className="text-amber-300" />
+            <h3 className="text-base font-semibold">Co-piloto IA: Importar Matriz LOD / TDI</h3>
           </div>
-          <button onClick={onClose} className="text-white hover:rotate-90 transition-transform">
-            <X size={24} />
+          <button onClick={onClose} className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors">
+            <X size={20} />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-8 flex-1 overflow-y-auto custom-scrollbar space-y-8">
-          
-          {/* Step 1: Prompt */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 border-b-2 border-[#1c1c19] pb-2">
-              <span className="bg-[#1c1c19] text-white font-black text-xs px-2 py-1">PASO 1</span>
-              <h4 className="text-sm font-black uppercase tracking-widest text-[#1c1c19]">Copiar Prompt Base</h4>
+        <div className="p-6 flex-1 overflow-y-auto custom-scrollbar space-y-6 bg-[#fcf9f4]">
+          {/* Step 1 */}
+          <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-5 shadow-sm space-y-3">
+            <div className="flex items-center gap-2.5 border-b border-[#1c1c19]/10 pb-2.5">
+              <span className="bg-[#0f4369] text-white font-semibold text-[11px] px-2.5 py-0.5 rounded-full">Paso 1</span>
+              <h4 className="text-sm font-semibold text-[#1c1c19]">Copiar prompt base</h4>
             </div>
-            
-            <p className="text-[10px] uppercase font-bold text-[#72777f] leading-normal font-sans">
+            <p className="text-xs text-[#72777f]">
               Copia este prompt y úsalo en tu IA para generar los elementos con el formato correcto.
             </p>
-
             <div className="relative">
               <textarea
                 readOnly
                 value={promptTemplate}
-                className="w-full bg-[#f6f3ee] border-2 border-[#1c1c19] p-4 text-[9px] font-mono focus:outline-none min-h-[150px] max-h-[250px] custom-scrollbar"
+                className="w-full bg-[#fcf9f4] border border-[#1c1c19]/15 rounded-lg p-4 text-[11px] font-mono text-[#1c1c19] focus:outline-none min-h-[150px] max-h-[250px] custom-scrollbar"
               />
               <button
                 onClick={handleCopyPrompt}
-                className={`absolute right-3 bottom-3 px-4 py-2 border-2 font-display font-black text-[9px] uppercase tracking-widest flex items-center gap-2 transition-all ${copied ? 'bg-green-600 text-white border-green-800' : 'bg-[#1c1c19] text-white border-[#1c1c19] hover:bg-[#0f4369]'}`}
+                className={`absolute right-3 bottom-3 px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors shadow-sm ${
+                  copied ? 'bg-emerald-600 text-white' : 'bg-[#1c1c19] text-white hover:bg-[#0f4369]'
+                }`}
               >
-                {copied ? <Check size={12} /> : <Copy size={12} />}
-                {copied ? 'COPIADO' : 'COPIAR PROMPT'}
+                {copied ? <Check size={13} /> : <Copy size={13} />}
+                {copied ? 'Copiado' : 'Copiar prompt'}
               </button>
             </div>
           </div>
 
-          {/* Step 2: Paste JSON */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 border-b-2 border-[#1c1c19] pb-2">
-              <span className="bg-[#1c1c19] text-white font-black text-xs px-2 py-1">PASO 2</span>
-              <h4 className="text-sm font-black uppercase tracking-widest text-[#1c1c19]">Pegar JSON Generado</h4>
+          {/* Step 2 */}
+          <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-5 shadow-sm space-y-4">
+            <div className="flex items-center gap-2.5 border-b border-[#1c1c19]/10 pb-2.5">
+              <span className="bg-[#0f4369] text-white font-semibold text-[11px] px-2.5 py-0.5 rounded-full">Paso 2</span>
+              <h4 className="text-sm font-semibold text-[#1c1c19]">Pegar JSON generado</h4>
             </div>
-
-            <p className="text-[10px] uppercase font-bold text-[#72777f] leading-normal font-sans">
-              Pega aquí la respuesta en formato JSON de la IA.
-            </p>
-
+            <p className="text-xs text-[#72777f]">Pega aquí la respuesta en formato JSON de la IA.</p>
             <textarea
               value={jsonInput}
               onChange={(e) => {
@@ -174,12 +165,14 @@ Devuelve SOLO un bloque de código JSON válido, sin explicaciones ni texto adic
                 setPreviewData(null);
               }}
               placeholder="Pega el JSON aquí..."
-              className={`w-full bg-white border-2 p-4 text-[10px] font-mono focus:outline-none min-h-[200px] max-h-[400px] custom-scrollbar transition-colors ${error ? 'border-red-500' : 'border-[#1c1c19] focus:border-[#0f4369]'}`}
+              className={`w-full bg-white border rounded-lg p-4 text-xs font-mono focus:outline-none min-h-[180px] max-h-[360px] custom-scrollbar transition-colors ${
+                error ? 'border-red-400 focus:border-red-500' : 'border-[#1c1c19]/15 focus:border-[#0f4369]'
+              }`}
             />
 
             {error && (
-              <div className="flex items-center gap-2 text-red-600 bg-red-50 p-3 border border-red-200 text-xs font-bold font-mono">
-                <AlertCircle size={14} />
+              <div className="flex items-center gap-2 text-red-700 bg-red-50 p-3 rounded-lg border border-red-200 text-xs font-medium">
+                <AlertCircle size={15} className="shrink-0" />
                 {error}
               </div>
             )}
@@ -187,51 +180,50 @@ Devuelve SOLO un bloque de código JSON válido, sin explicaciones ni texto adic
             <button
               onClick={handleValidate}
               disabled={!jsonInput.trim()}
-              className="w-full flex justify-center items-center gap-2 py-3 bg-[#f6f3ee] border-2 border-[#1c1c19] text-[#1c1c19] font-black text-xs uppercase tracking-widest hover:bg-[#1c1c19] hover:text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full flex justify-center items-center gap-2 py-2.5 bg-[#f6f3ee] border border-[#1c1c19]/15 rounded-lg text-[#1c1c19] font-semibold text-xs hover:bg-[#e5e2dd] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Validar JSON
             </button>
           </div>
 
-          {/* Step 3: Confirmation */}
+          {/* Step 3 */}
           {previewData && (
-            <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4">
-              <div className="flex items-center gap-2 border-b-2 border-[#1c1c19] pb-2">
-                <span className="bg-green-600 text-white font-black text-xs px-2 py-1">PASO 3</span>
-                <h4 className="text-sm font-black uppercase tracking-widest text-[#1c1c19]">Confirmar Importación</h4>
+            <div className="bg-white border border-emerald-200 rounded-xl p-5 shadow-sm space-y-4 animate-in fade-in slide-in-from-bottom-4">
+              <div className="flex items-center gap-2.5 border-b border-emerald-100 pb-2.5">
+                <span className="bg-emerald-600 text-white font-semibold text-[11px] px-2.5 py-0.5 rounded-full">Paso 3</span>
+                <h4 className="text-sm font-semibold text-[#1c1c19]">Confirmar importación</h4>
               </div>
 
-              <div className="bg-green-50 border-2 border-green-600 p-4">
-                <p className="text-xs font-bold text-green-800 mb-2">¡JSON Validado Correctamente!</p>
-                <p className="text-[10px] text-green-700">Se detectaron <strong>{previewData.length}</strong> elementos para importar.</p>
-                <ul className="list-disc pl-4 mt-2 text-[10px] text-green-700 font-mono">
+              <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4">
+                <p className="text-xs font-semibold text-emerald-800 mb-1">JSON validado correctamente</p>
+                <p className="text-xs text-emerald-700">Se detectaron <strong>{previewData.length}</strong> elementos para importar.</p>
+                <ul className="list-disc pl-4 mt-2 text-xs text-emerald-700 font-mono space-y-0.5">
                   {previewData.slice(0, 3).map((item, idx) => (
-                    <li key={idx}>{item.discipline} - {item.element}</li>
+                    <li key={idx}>{item.discipline} — {item.element}</li>
                   ))}
-                  {previewData.length > 3 && <li>...y {previewData.length - 3} más</li>}
+                  {previewData.length > 3 && <li>... y {previewData.length - 3} más</li>}
                 </ul>
               </div>
 
               <button
                 onClick={handleSave}
                 disabled={isPopulating}
-                className="w-full flex justify-center items-center gap-2 py-4 bg-[#00ff9d] border-2 border-[#1c1c19] text-[#1c1c19] font-black text-sm uppercase tracking-widest shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all disabled:opacity-50"
+                className="w-full flex justify-center items-center gap-2 py-3 bg-[#0f4369] text-white rounded-lg text-xs font-semibold shadow-sm hover:bg-[#0b3350] transition-colors disabled:opacity-50"
               >
                 {isPopulating ? (
                   <>
-                    <Loader2 size={18} className="animate-spin" />
+                    <Loader2 size={16} className="animate-spin" />
                     Guardando matriz...
                   </>
                 ) : (
                   <>
-                    <Save size={18} />
-                    Importar Elementos
+                    <Save size={16} />
+                    Importar elementos
                   </>
                 )}
               </button>
             </div>
           )}
-
         </div>
       </div>
     </div>

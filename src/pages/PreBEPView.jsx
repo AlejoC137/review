@@ -159,8 +159,8 @@ export default function PreBEPView() {
     const table = activeTables.find(t => t.id === id);
     if (!table) return null;
     return (
-      <div className="bg-[#1c1c19] text-white text-[9px] font-black uppercase tracking-wider px-3 py-1.5 flex justify-between items-center w-full">
-        <span>TABLA {table.number}: {table.title}</span>
+      <div className="bg-[#0f4369] text-white text-[11px] font-semibold uppercase tracking-wider px-3.5 py-2 rounded-t-lg flex justify-between items-center w-full">
+        <span>Tabla {table.number}: {table.title}</span>
       </div>
     );
   };
@@ -169,16 +169,16 @@ export default function PreBEPView() {
   const renderedDocument = useMemo(() => {
     return (
       <div className="continuous-document-content w-full flex flex-col items-center bg-white text-[#1c1c19]">
-        <PreBEPCoverPage 
-          project={project} 
-          projectId={projectId} 
-          availableTablesCount={availableTables.length} 
+        <PreBEPCoverPage
+          project={project}
+          projectId={projectId}
+          availableTablesCount={availableTables.length}
         />
 
-        <div className="w-full border-t border-dashed border-gray-400 my-8"></div>
+        <div className="w-full border-t border-dashed border-[#1c1c19]/20 my-8"></div>
 
         {config.showIndex && (
-          <PreBEPIndexPage 
+          <PreBEPIndexPage
             chapterOrder={config.chapterOrder}
             chapterVisibility={config.chapterVisibility}
             getChapterNum={getChapterNum}
@@ -187,7 +187,7 @@ export default function PreBEPView() {
           />
         )}
 
-        <PreBEPChapters 
+        <PreBEPChapters
           projectId={projectId}
           project={project}
           pebInfo={pebInfo}
@@ -212,7 +212,6 @@ export default function PreBEPView() {
           chapterVisibility={config.chapterVisibility}
           getChapterNum={getChapterNum}
           renderTableTitle={renderTableTitle}
-          // Visibilidad de columnas
           subproyectosVisibleColumns={config.subproyectosVisibleColumns}
           equipoVisibleColumns={config.equipoVisibleColumns}
           directorioVisibleColumns={config.directorioVisibleColumns}
@@ -224,7 +223,6 @@ export default function PreBEPView() {
           calendarioVisibleColumns={config.calendarioVisibleColumns}
           objetivosVisibleColumns={config.objetivosVisibleColumns}
           entregasVisibleColumns={config.entregasVisibleColumns}
-          // Protocolos
           orderedProtocols={config.orderedProtocols}
           showFullProtocols={config.showFullProtocols}
           expandedProtocols={config.expandedProtocols}
@@ -261,18 +259,18 @@ export default function PreBEPView() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen w-full bg-[#f0ede6] font-mono">
-        <Loader2 className="w-12 h-12 animate-spin text-[#0f4369] mb-4" />
-        <p className="font-black text-xs uppercase tracking-widest text-[#1c1c19]">Compilando Base de Datos Pre-BEP...</p>
-        <span className="text-[10px] text-gray-500 mt-2 font-bold uppercase">Extrayendo requerimientos de proyecto</span>
+      <div className="flex flex-col items-center justify-center h-screen w-full bg-[#fcf9f4]">
+        <Loader2 className="w-10 h-10 animate-spin text-[#0f4369] mb-3" />
+        <p className="font-semibold text-sm text-[#1c1c19]">Compilando base de datos Pre-BEP...</p>
+        <span className="text-xs text-[#72777f] mt-1">Extrayendo requerimientos de proyecto</span>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#f0ede6] overflow-hidden font-mono text-[#1c1c19] select-text prebep-print-root">
+    <div className="flex-1 flex flex-col h-full bg-[#fcf9f4] overflow-hidden text-[#1c1c19] select-text prebep-print-root">
       {/* 1. Header Toolbar */}
-      <PreBEPToolbar 
+      <PreBEPToolbar
         project={project}
         refreshing={refreshing}
         loadData={loadData}
@@ -287,15 +285,14 @@ export default function PreBEPView() {
 
       {/* 2. Cuerpo Principal */}
       <div className="flex-1 flex overflow-hidden w-full relative print:block print:overflow-visible">
-        {/* Vista Documento: Barra de Miniaturas + Slicer de Páginas */}
         {config.activeView === 'document' && (
           <>
-            <PreBEPThumbnails 
+            <PreBEPThumbnails
               pageHeights={config.pageHeights}
               contentHeightMm={contentHeightMm}
             />
 
-            <PreBEPPageSlicer 
+            <PreBEPPageSlicer
               pageHeights={config.pageHeights}
               setPageHeights={config.setPageHeights}
               contentHeightMm={contentHeightMm}
@@ -309,9 +306,8 @@ export default function PreBEPView() {
           </>
         )}
 
-        {/* Vista Panel de Control */}
         {config.activeView === 'control_panel' && (
-          <PreBEPControlPanel 
+          <PreBEPControlPanel
             projectId={projectId}
             chapterOrder={config.chapterOrder}
             chapterVisibility={config.chapterVisibility}
@@ -376,7 +372,7 @@ export default function PreBEPView() {
       </div>
 
       {/* 3. Modal de Explorador de Base de Datos */}
-      <PreBEPExplorerModal 
+      <PreBEPExplorerModal
         selectedExplorerTable={config.selectedExplorerTable}
         setSelectedExplorerTable={config.setSelectedExplorerTable}
         searchQuery={config.searchQuery}
@@ -386,7 +382,7 @@ export default function PreBEPView() {
       />
 
       {/* 4. Div oculto fuera de pantalla para medir la altura real en mm del contenido */}
-      <div 
+      <div
         ref={hiddenMeasureRef}
         aria-hidden="true"
         className="no-print pointer-events-none"
@@ -413,8 +409,8 @@ export default function PreBEPView() {
         .page-wrapper {
           box-sizing: border-box;
           transition: height 0.1s ease-out;
-          outline: 4px solid #1c1c19;
-          outline-offset: -4px;
+          outline: 1px solid rgba(28, 28, 25, 0.12);
+          outline-offset: -1px;
         }
 
         .markdown-content img {

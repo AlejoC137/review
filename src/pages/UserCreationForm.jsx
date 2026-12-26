@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import { supabase } from '../services/supabaseClient';
 
-
-
 const UserCreationForm = () => {
   const [formData, setFormData] = useState({
     userName: '',
@@ -30,7 +28,6 @@ const UserCreationForm = () => {
     setCreatedProfile(null);
 
     try {
-      // Create user directly in the user_profiles table 
       const payload = {
         userName: formData.userName,
         mail: formData.mail,
@@ -52,7 +49,6 @@ const UserCreationForm = () => {
       }
 
       setFormData({ userName: '', mail: '', password: '', finished: true, admin: false });
-
     } catch (err) {
       console.error(err);
       setMessage({ type: 'error', text: err.message || 'Error al crear el perfil de usuario.' });
@@ -62,41 +58,41 @@ const UserCreationForm = () => {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-100 flex items-center justify-center p-6">
-      <div className="bg-white border-2 border-neutral-900 drop-shadow-[4px_4px_0_rgba(0,0,0,1)] p-8 max-w-md w-full rounded-none">
-        <h2 className="text-2xl font-bold font-space text-neutral-900 mb-6 uppercase tracking-tight border-b-2 border-neutral-900 pb-2">
+    <div className="min-h-screen bg-[#fcf9f4] flex items-center justify-center p-6">
+      <div className="bg-white border border-[#1c1c19]/12 rounded-2xl shadow-xl p-8 max-w-md w-full">
+        <h2 className="text-xl font-semibold text-[#1c1c19] mb-6 pb-3 border-b border-[#1c1c19]/10">
           Crear Perfil de Usuario
         </h2>
 
         {message.text && (
-          <div className={`mb-6 p-4 border-2 font-mono text-sm ${message.type === 'success' ? 'bg-green-100 border-green-900 text-green-900' : 'bg-red-100 border-red-900 text-red-900'}`}>
+          <div className={`mb-5 p-3.5 rounded-lg border text-xs font-medium ${message.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'}`}>
             {message.text}
           </div>
         )}
 
         {createdProfile && (
-          <div className="mb-6 p-4 bg-blue-50 border-2 border-blue-900 text-blue-900 font-mono text-sm break-all">
-            <p className="font-bold mb-2">Perfil creado con ID:</p>
-            <p className="select-all bg-white p-2 border border-blue-200">{createdProfile.id}</p>
+          <div className="mb-5 p-4 bg-[#0f4369]/5 border border-[#0f4369]/20 rounded-xl text-[#0f4369] text-xs break-all">
+            <p className="font-semibold mb-1.5">Perfil creado con ID:</p>
+            <p className="select-all bg-white p-2 rounded-lg border border-[#0f4369]/15 font-mono">{createdProfile.id}</p>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-bold text-neutral-900 mb-2 font-space">Nombre de Usuario (userName)</label>
+            <label className="block text-xs font-medium text-[#72777f] mb-1">Nombre de usuario</label>
             <input
               type="text"
               name="userName"
               value={formData.userName}
               onChange={handleChange}
-              placeholder="e.g. Juan Perez"
+              placeholder="Ej: Juan Pérez"
               required
-              className="w-full p-3 bg-neutral-50 border-2 border-neutral-900 focus:outline-none focus:ring-0 font-mono text-sm"
+              className="w-full px-3.5 py-2.5 bg-[#fcf9f4] border border-[#1c1c19]/15 rounded-lg focus:bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 focus:outline-none text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-bold text-neutral-900 mb-2 font-space">Correo Electrónico (mail)</label>
+            <label className="block text-xs font-medium text-[#72777f] mb-1">Correo electrónico</label>
             <input
               type="email"
               name="mail"
@@ -104,12 +100,12 @@ const UserCreationForm = () => {
               onChange={handleChange}
               placeholder="usuario@ejemplo.com"
               required
-              className="w-full p-3 bg-neutral-50 border-2 border-neutral-900 focus:outline-none focus:ring-0 font-mono text-sm"
+              className="w-full px-3.5 py-2.5 bg-[#fcf9f4] border border-[#1c1c19]/15 rounded-lg focus:bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 focus:outline-none text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-bold text-neutral-900 mb-2 font-space">Contraseña (password)</label>
+            <label className="block text-xs font-medium text-[#72777f] mb-1">Contraseña</label>
             <input
               type="text"
               name="password"
@@ -118,44 +114,40 @@ const UserCreationForm = () => {
               placeholder="Mínimo 6 caracteres"
               required
               minLength={6}
-              className="w-full p-3 bg-neutral-50 border-2 border-neutral-900 focus:outline-none focus:ring-0 font-mono text-sm"
+              className="w-full px-3.5 py-2.5 bg-[#fcf9f4] border border-[#1c1c19]/15 rounded-lg focus:bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 focus:outline-none text-sm"
             />
           </div>
 
-          <div className="flex items-center space-x-3 bg-neutral-50 p-3 border-2 border-neutral-900">
+          <label htmlFor="finished-checkbox" className="flex items-center gap-3 bg-[#f6f3ee] p-3 rounded-lg border border-[#1c1c19]/10 cursor-pointer">
             <input
               type="checkbox"
               name="finished"
               checked={formData.finished}
               onChange={handleChange}
               id="finished-checkbox"
-              className="h-5 w-5 border-2 border-neutral-900 text-teal-600 focus:ring-teal-500 rounded-none cursor-pointer"
+              className="h-4 w-4 accent-[#0f4369] rounded cursor-pointer"
             />
-            <label htmlFor="finished-checkbox" className="text-sm font-bold text-neutral-900 font-space cursor-pointer">
-              Estado Activo (finished)
-            </label>
-          </div>
+            <span className="text-xs font-medium text-[#1c1c19]">Estado activo</span>
+          </label>
 
-          <div className="flex items-center space-x-3 bg-neutral-50 p-3 border-2 border-neutral-900">
+          <label htmlFor="admin-checkbox" className="flex items-center gap-3 bg-[#f6f3ee] p-3 rounded-lg border border-[#1c1c19]/10 cursor-pointer">
             <input
               type="checkbox"
               name="admin"
               checked={formData.admin}
               onChange={handleChange}
               id="admin-checkbox"
-              className="h-5 w-5 border-2 border-neutral-900 text-teal-600 focus:ring-teal-500 rounded-none cursor-pointer"
+              className="h-4 w-4 accent-[#0f4369] rounded cursor-pointer"
             />
-            <label htmlFor="admin-checkbox" className="text-sm font-bold text-neutral-900 font-space cursor-pointer">
-              Es Administrador (admin)
-            </label>
-          </div>
+            <span className="text-xs font-medium text-[#1c1c19]">Es administrador</span>
+          </label>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-4 bg-indigo-600 hover:bg-indigo-700 text-white font-space font-bold py-3 px-4 border-2 border-neutral-900 drop-shadow-[2px_2px_0_rgba(0,0,0,1)] hover:drop-shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full mt-2 bg-[#0f4369] hover:bg-[#0a314e] text-white font-medium text-sm py-3 px-4 rounded-lg shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? 'CREANDO PERFIL...' : 'CREAR PERFIL'}
+            {loading ? 'Creando perfil...' : 'Crear perfil'}
           </button>
         </form>
       </div>

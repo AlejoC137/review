@@ -7,9 +7,9 @@ const CarouselContent = ({ slide }) => {
     {
       title: "Bienvenido a Arca Review",
       content: (
-        <div className="text-[#1c1c19]/80 font-sans mb-8 leading-relaxed space-y-3 text-sm min-h-[140px]">
+        <div className="text-[#72777f] font-sans mb-6 leading-relaxed space-y-3 text-sm min-h-[132px]">
           <p>
-            <strong>Arca Review</strong> es la herramienta definitiva para la gestión e implementación de protocolos BIM (Building Information Modeling).
+            <strong className="text-[#1c1c19]">Arca Review</strong> es la herramienta definitiva para la gestión e implementación de protocolos BIM (Building Information Modeling).
           </p>
           <p>
             Nuestra plataforma está diseñada para acompañarte en todo el ciclo de vida de tus proyectos: desde la planificación y diseño (Pre-BEP), hasta la gestión de recursos, seguimiento de entregables y revisión esquemática.
@@ -20,13 +20,13 @@ const CarouselContent = ({ slide }) => {
     {
       title: "Colaboración Eficiente",
       content: (
-        <div className="text-[#1c1c19]/80 font-sans mb-8 leading-relaxed space-y-3 text-sm min-h-[140px]">
-          <div className="bg-[#e5e2dd] w-full h-24 mb-4 border-2 border-[#1c1c19] flex items-center justify-center overflow-hidden relative group">
-            <span className="text-[#1c1c19]/50 font-mono text-xs uppercase tracking-widest">[Placeholder Imagen]</span>
-            <div className="absolute inset-0 bg-[#0f4369]/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        <div className="text-[#72777f] font-sans mb-6 leading-relaxed space-y-3 text-sm min-h-[132px]">
+          <div className="bg-[#f6f3ee] rounded-xl w-full h-24 mb-3 border border-[#1c1c19]/12 flex items-center justify-center overflow-hidden relative group">
+            <span className="text-[#72777f] text-xs font-medium">Vista de colaboración</span>
+            <div className="absolute inset-0 bg-[#0f4369]/5 opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
           <p>
-            Conecta a tu equipo, centraliza la documentación y estandariza los flujos de trabajo de manera ágil y visual. 
+            Conecta a tu equipo, centraliza la documentación y estandariza los flujos de trabajo de manera ágil y visual.
           </p>
         </div>
       )
@@ -34,10 +34,10 @@ const CarouselContent = ({ slide }) => {
     {
       title: "Control Total",
       content: (
-        <div className="text-[#1c1c19]/80 font-sans mb-8 leading-relaxed space-y-3 text-sm min-h-[140px]">
-          <div className="bg-[#e5e2dd] w-full h-24 mb-4 border-2 border-[#1c1c19] flex items-center justify-center overflow-hidden relative group">
-            <span className="text-[#1c1c19]/50 font-mono text-xs uppercase tracking-widest">[Placeholder Imagen]</span>
-            <div className="absolute inset-0 bg-[#0f4369]/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        <div className="text-[#72777f] font-sans mb-6 leading-relaxed space-y-3 text-sm min-h-[132px]">
+          <div className="bg-[#f6f3ee] rounded-xl w-full h-24 mb-3 border border-[#1c1c19]/12 flex items-center justify-center overflow-hidden relative group">
+            <span className="text-[#72777f] text-xs font-medium">Control en tiempo real</span>
+            <div className="absolute inset-0 bg-[#0f4369]/5 opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
           <p>
             Mantén el control total sobre los cambios de esquemas, los módulos de desarrollo y las métricas clave del proyecto BIM en tiempo real.
@@ -51,7 +51,7 @@ const CarouselContent = ({ slide }) => {
 
   return (
     <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-      <h2 className="text-xl md:text-2xl font-bold text-[#1c1c19] uppercase mb-4 font-mono tracking-wider">{current.title}</h2>
+      <h2 className="text-xl md:text-2xl font-semibold text-[#1c1c19] mb-3 tracking-tight">{current.title}</h2>
       {current.content}
     </div>
   );
@@ -63,74 +63,69 @@ export default function Login() {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden font-sans" style={{ backgroundColor: '#fcf9f4' }}>
-      <div className="absolute top-8 left-8 bottom-8 right-8 border-2 border-[#c2c7cf]/30 pointer-events-none md:block hidden">
-        <div className="absolute -top-1 -left-1 w-4 h-4 border-t-2 border-l-2 border-[#72777f]" />
-        <div className="absolute -top-1 -right-1 w-4 h-4 border-t-2 border-r-2 border-[#72777f]" />
-        <div className="absolute -bottom-1 -left-1 w-4 h-4 border-b-2 border-l-2 border-[#72777f]" />
-        <div className="absolute -bottom-1 -right-1 w-4 h-4 border-b-2 border-r-2 border-[#72777f]" />
-      </div>
+    <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden font-sans bg-[#fcf9f4]">
+      <div className="absolute top-8 left-8 bottom-8 right-8 border border-[#1c1c19]/8 rounded-2xl pointer-events-none md:block hidden" />
 
       <div className="relative z-10 w-full px-4 flex justify-center">
         {showWelcome ? (
-          <div className="w-full max-w-md bg-[#fcf9f4] border-2 border-[#1c1c19] relative shadow-[8px_8px_0_0_rgba(28,28,25,0.2)] p-8">
-             <div className="absolute -top-3 -left-3 w-12 h-6 bg-[#0f4369] border border-[#1c1c19] -rotate-12 z-20 flex items-center justify-center">
-               <span className="text-[8px] text-white font-bold tracking-widest font-mono">NEW</span>
-             </div>
-             
-             <CarouselContent slide={currentSlide} />
+          <div className="w-full max-w-md bg-white border border-[#1c1c19]/12 rounded-2xl relative shadow-xl p-8">
+            <div className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#0f4369]/10 text-[#0f4369] text-[11px] font-medium mb-4">
+              Nuevo
+            </div>
 
-             {/* Carousel Dots */}
-             <div className="flex justify-center gap-2 mb-6">
-               {[0, 1, 2].map((idx) => (
-                 <button
-                   key={idx}
-                   onClick={() => setCurrentSlide(idx)}
-                   className={`w-2 h-2 rounded-none border border-[#1c1c19] transition-all ${currentSlide === idx ? 'bg-[#0f4369] scale-125' : 'bg-[#c2c7cf] hover:bg-[#72777f]'}`}
-                   aria-label={`Ir a diapositiva ${idx + 1}`}
-                 />
-               ))}
-             </div>
+            <CarouselContent slide={currentSlide} />
 
-             <div className="flex flex-col gap-3">
-               <div className="flex gap-3">
-                 <button 
-                   onClick={() => setCurrentSlide(prev => Math.max(0, prev - 1))}
-                   disabled={currentSlide === 0}
-                   className="flex-1 bg-[#fcf9f4] text-[#1c1c19] border-2 border-[#1c1c19] hover:bg-[#e5e2dd] p-2 text-xs font-bold uppercase tracking-widest transition-all active:translate-y-[2px] font-mono disabled:opacity-30 disabled:hover:bg-[#fcf9f4] disabled:active:translate-y-0"
-                 >
-                   &lt; Ant
-                 </button>
-                 <button 
-                   onClick={() => setCurrentSlide(prev => Math.min(2, prev + 1))}
-                   disabled={currentSlide === 2}
-                   className="flex-1 bg-[#fcf9f4] text-[#1c1c19] border-2 border-[#1c1c19] hover:bg-[#e5e2dd] p-2 text-xs font-bold uppercase tracking-widest transition-all active:translate-y-[2px] font-mono disabled:opacity-30 disabled:hover:bg-[#fcf9f4] disabled:active:translate-y-0"
-                 >
-                   Sig &gt;
-                 </button>
-               </div>
-               
-               <button 
-                 onClick={() => navigate('/admin/user-create')}
-                 className="w-full bg-[#e5e2dd] text-[#1c1c19] border-2 border-[#1c1c19] hover:bg-[#d5d2cd] p-3 text-sm font-bold uppercase tracking-widest transition-all flex items-center justify-center active:translate-y-[2px] font-mono mt-2"
-               >
-                 Nuevo Usuario
-               </button>
-               <button 
-                 onClick={() => setShowWelcome(false)}
-                 className="w-full bg-[#0f4369] text-white border-2 border-transparent hover:border-[#1c1c19] p-3 text-sm font-bold uppercase tracking-widest transition-all flex items-center justify-center active:translate-y-[2px] font-mono"
-               >
-                 Acceder
-               </button>
-             </div>
+            {/* Carousel Dots */}
+            <div className="flex justify-center gap-2 mb-6">
+              {[0, 1, 2].map((idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setCurrentSlide(idx)}
+                  className={`h-2 rounded-full transition-all ${currentSlide === idx ? 'w-6 bg-[#0f4369]' : 'w-2 bg-[#1c1c19]/15 hover:bg-[#1c1c19]/30'}`}
+                  aria-label={`Ir a diapositiva ${idx + 1}`}
+                />
+              ))}
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              <div className="flex gap-2.5">
+                <button
+                  onClick={() => setCurrentSlide(prev => Math.max(0, prev - 1))}
+                  disabled={currentSlide === 0}
+                  className="flex-1 bg-[#f6f3ee] text-[#1c1c19] border border-[#1c1c19]/12 rounded-lg hover:bg-[#ebe7df] py-2 text-xs font-medium transition-colors disabled:opacity-35"
+                >
+                  Anterior
+                </button>
+                <button
+                  onClick={() => setCurrentSlide(prev => Math.min(2, prev + 1))}
+                  disabled={currentSlide === 2}
+                  className="flex-1 bg-[#f6f3ee] text-[#1c1c19] border border-[#1c1c19]/12 rounded-lg hover:bg-[#ebe7df] py-2 text-xs font-medium transition-colors disabled:opacity-35"
+                >
+                  Siguiente
+                </button>
+              </div>
+
+              <button
+                onClick={() => navigate('/admin/user-create')}
+                className="w-full bg-white text-[#1c1c19] border border-[#1c1c19]/15 rounded-lg hover:bg-[#f6f3ee] py-2.5 text-xs font-medium transition-colors flex items-center justify-center mt-1"
+              >
+                Nuevo Usuario
+              </button>
+              <button
+                onClick={() => setShowWelcome(false)}
+                className="w-full bg-[#0f4369] hover:bg-[#0a314e] text-white rounded-lg py-2.5 text-xs font-medium transition-colors flex items-center justify-center shadow-sm"
+              >
+                Acceder
+              </button>
+            </div>
           </div>
         ) : (
           <LoginForm />
         )}
       </div>
 
-      <div className="absolute bottom-12 right-12 text-[10px] text-[#72777f] hidden md:block uppercase tracking-widest text-right font-mono">
-        <span className="block mb-1 text-[#493f36] font-bold">Draft No. 1.0</span>
+      <div className="absolute bottom-10 right-10 text-[11px] text-[#72777f] hidden md:block text-right">
+        <span className="block mb-0.5 text-[#1c1c19] font-medium">v1.0</span>
         BIM Implementation Protocol
       </div>
     </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Folder, File, FileText, ChevronRight, ChevronDown, ExternalLink, HardDrive, Copy } from 'lucide-react';
+import { Folder, File, FileText, ChevronRight, ChevronDown, ExternalLink, HardDrive } from 'lucide-react';
 import { PROMPTS } from '../../config/aiPrompts';
 
 const FolderNode = ({ node, level = 0, currentPath = [], isStatic = false }) => {
@@ -21,25 +21,27 @@ const FolderNode = ({ node, level = 0, currentPath = [], isStatic = false }) => 
     setIsCopied(true);
     setTimeout(() => setIsCopied(false), 2000);
   };
-  
+
   const getIcon = () => {
-    if (isFolder) return isOpen ? <ChevronDown size={14} className="text-gray-400" /> : <ChevronRight size={14} className="text-gray-400" />;
-    if (node.type?.includes('.md')) return <FileText size={14} className="text-blue-400" />;
-    if (node.type?.includes('.rvt')) return <HardDrive size={14} className="text-orange-500" />;
-    return <File size={14} className="text-gray-300" />;
+    if (isFolder) return isOpen ? <ChevronDown size={14} className="text-[#72777f]" /> : <ChevronRight size={14} className="text-[#72777f]" />;
+    if (node.type?.includes('.md')) return <FileText size={14} className="text-[#0f4369]" />;
+    if (node.type?.includes('.rvt')) return <HardDrive size={14} className="text-amber-600" />;
+    return <File size={14} className="text-[#72777f]/60" />;
   };
 
   return (
-    <div className="font-mono">
-      <div 
-        className="flex items-center gap-3 py-2 px-3 hover:bg-[#1c1c19]/5 cursor-pointer border-b border-transparent hover:border-[#1c1c19]/10 transition-all rounded-sm group" 
+    <div>
+      <div
+        className="flex items-center gap-2.5 py-2 px-3 hover:bg-[#f6f3ee] cursor-pointer rounded-lg transition-colors group"
         onClick={() => !isStatic && setIsOpen(!isOpen)}
-        style={{ paddingLeft: `${level * 20}px` }}
+        style={{ paddingLeft: `${level * 20 + 8}px` }}
       >
         <span>{getIcon()}</span>
         <div className="flex items-center gap-2 overflow-hidden">
-          {isFolder && <Folder size={18} className={`${isOpen ? 'text-[#0f4369]' : 'text-gray-400'} fill-current opacity-20`} />}
-          <span className={`text-[11px] uppercase tracking-tight truncate ${isFolder ? 'font-black text-[#1c1c19]' : 'text-gray-600'}`}>
+          {isFolder && (
+            <Folder size={16} className={`${isOpen ? 'text-[#0f4369]' : 'text-[#72777f]'} shrink-0`} />
+          )}
+          <span className={`text-xs truncate ${isFolder ? 'font-semibold text-[#1c1c19]' : 'text-[#72777f]'}`}>
             {node.name}
           </span>
         </div>
@@ -47,23 +49,32 @@ const FolderNode = ({ node, level = 0, currentPath = [], isStatic = false }) => 
         {/* AI COMMAND BUTTON */}
         {!isStatic && (
           <button
-              onClick={handleCopyPrompt}
-              className={`ml-2 px-1.5 py-0.5 rounded-[2px] text-[7px] font-black uppercase tracking-tighter transition-all border border-[#1c1c19]/10 shadow-[2px_2px_0_0_rgba(28,28,25,0.1)] ${isCopied ? 'bg-green-600 text-white translate-y-[1px] shadow-none' : 'bg-amber-400 text-[#1c1c19] hover:bg-amber-500 active:translate-y-[1px] active:shadow-none'}`}
-              title="Copiar AI Command"
+            onClick={handleCopyPrompt}
+            className={`ml-2 px-2 py-0.5 rounded-md text-[10.5px] font-semibold transition-all border shrink-0 ${
+              isCopied
+                ? 'bg-emerald-600 text-white border-emerald-600'
+                : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+            }`}
+            title="Copiar AI Command"
           >
-              {isCopied ? 'COPIADO' : 'AI COMMAND'}
+            {isCopied ? 'Copiado' : 'AI Command'}
           </button>
         )}
-        
+
         {node.url && (
-            <a href={node.url} target="_blank" rel="noreferrer" className="ml-auto opacity-0 group-hover:opacity-100 p-1 hover:bg-[#0f4369] hover:text-white rounded transition-all">
-                <ExternalLink size={12} />
-            </a>
+          <a
+            href={node.url}
+            target="_blank"
+            rel="noreferrer"
+            className="ml-auto opacity-0 group-hover:opacity-100 p-1.5 text-[#72777f] hover:bg-[#0f4369] hover:text-white rounded-md transition-all"
+          >
+            <ExternalLink size={12} />
+          </a>
         )}
       </div>
-      
+
       {isOpen && children.length > 0 && (
-        <div className="border-l-[1px] border-[#1c1c19]/10 ml-5 my-1">
+        <div className="border-l border-[#1c1c19]/10 ml-5 my-0.5">
           {children.map((child, idx) => (
             <FolderNode key={child.id || idx} node={child} level={level + 1} currentPath={newPath} isStatic={isStatic} />
           ))}
@@ -75,32 +86,34 @@ const FolderNode = ({ node, level = 0, currentPath = [], isStatic = false }) => 
 
 export default function BimFolderExplorer({ mapData, title, isStatic = false }) {
   if (!mapData) return (
-    <div className="p-20 text-center">
-      <div className="animate-pulse flex flex-col items-center gap-4">
-        <HardDrive size={48} className="text-gray-200" />
-        <span className="font-mono text-[10px] uppercase text-gray-400 tracking-[5px]">Empty Structure</span>
+    <div className="p-16 text-center bg-white border border-dashed border-[#1c1c19]/15 rounded-xl">
+      <div className="flex flex-col items-center gap-3 text-[#72777f]">
+        <HardDrive size={36} className="opacity-40" />
+        <span className="text-xs font-medium">Estructura vacía</span>
       </div>
     </div>
   );
 
   return (
-    <div className="bg-[#fcf9f4] border-2 border-[#1c1c19] h-full flex flex-col shadow-[12px_12px_0_0_rgba(28,28,25,1)]">
-      <div className="bg-[#1c1c19] p-4 flex justify-between items-center">
-        <div className="flex items-center gap-3">
-            <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse shadow-[0_0_8px_rgba(74,222,128,0.6)]" />
-            <h3 className="text-[#e5e2dd] font-black text-xs uppercase tracking-[3px]">{title || 'CDE STRUCTURE'}</h3>
+    <div className="bg-white border border-[#1c1c19]/12 rounded-xl h-full flex flex-col shadow-sm overflow-hidden">
+      <div className="bg-[#0f4369] px-5 py-3.5 flex justify-between items-center">
+        <div className="flex items-center gap-2.5">
+          <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
+          <h3 className="text-white font-bold text-sm tracking-tight">{title || 'Estructura CDE'}</h3>
         </div>
-        <div className="flex items-center gap-4">
-            <span className="text-[10px] font-mono text-white/40 hidden md:block">ISO 19650 SYNC: ACTIVE</span>
-            <div className="px-2 py-1 bg-white/10 text-white text-[9px] font-mono uppercase tracking-tighter">Estructura Visual</div>
+        <div className="flex items-center gap-3">
+          <span className="text-[11px] font-mono text-white/75 hidden md:block">ISO 19650 Sync: Activo</span>
+          <div className="px-2.5 py-0.5 rounded-md bg-white/15 text-white text-[11px] font-medium">
+            Estructura visual
+          </div>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto p-6 custom-scrollbar bg-white/30 backdrop-blur-sm">
+      <div className="flex-1 overflow-y-auto p-5 custom-scrollbar bg-[#fcf9f4]/50">
         <FolderNode node={mapData} isStatic={isStatic} />
       </div>
-      <div className="p-3 border-t border-[#1c1c19]/10 bg-white/50 text-[9px] font-mono text-gray-400 uppercase tracking-widest flex justify-between items-center">
-        <span>© ARK DIGITAL TWIN ENGINE</span>
-        <span>Latent Node Synchronization</span>
+      <div className="px-5 py-2.5 border-t border-[#1c1c19]/10 bg-[#f6f3ee] text-[11px] text-[#72777f] flex justify-between items-center">
+        <span>ARK Digital Twin Engine</span>
+        <span className="font-mono">Sincronización de nodos</span>
       </div>
     </div>
   );

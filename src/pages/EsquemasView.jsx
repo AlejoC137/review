@@ -193,17 +193,17 @@ const EsquemasView = ({ projectId: propProjectId = null }) => {
               setSelectedSchema(null);
               if (!projectId) navigate('/esquemas');
             }}
-            className="p-2.5 bg-[#fcf9f4] border-2 border-[#1c1c19] shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:bg-[#1c1c19] hover:text-white transition-all flex items-center gap-2 font-black text-xs uppercase"
+            className="p-2.5 bg-[#fcf9f4] border border-[#1c1c19]/12 shadow-md hover:bg-[#1c1c19] hover:text-white transition-all flex items-center gap-2 font-semibold text-xs uppercase"
           >
             <ArrowLeft size={16} strokeWidth={3} />
             <span className="hidden sm:inline">Esquemas</span>
           </button>
 
-          <div className="bg-[#1c1c19] text-white px-3.5 py-2 border-2 border-[#1c1c19] shadow-[4px_4px_0_0_rgba(15,67,105,1)]">
-            <span className="font-mono text-[7px] uppercase tracking-[0.2em] block opacity-60">
+          <div className="bg-[#1c1c19] text-white px-3.5 py-2 border border-[#1c1c19]/12 shadow-md">
+            <span className="font-mono text-[11px] uppercase tracking-wide block opacity-60">
               ESQUEMA ACTIVO {isSaving ? '• GUARDANDO...' : ''}
             </span>
-            <h2 className="text-xs font-black uppercase tracking-tight truncate max-w-[240px]">
+            <h2 className="text-xs font-semibold uppercase tracking-tight truncate max-w-[240px]">
               {selectedSchema?.title || mapData.name}
             </h2>
           </div>
@@ -212,10 +212,10 @@ const EsquemasView = ({ projectId: propProjectId = null }) => {
         {/* Center/Right: View Switcher Tabs + Quick AI/JSON Actions */}
         <div className="flex flex-wrap items-center gap-2 pointer-events-auto">
           {/* 3-Tab Switcher */}
-          <div className="flex bg-[#fcf9f4] border-2 border-[#1c1c19] shadow-[4px_4px_0_0_rgba(28,28,25,1)] p-0.5">
+          <div className="flex bg-[#fcf9f4] border border-[#1c1c19]/12 shadow-md p-0.5">
             <button
               onClick={() => setViewMode('canvas')}
-              className={`px-3 py-1.5 flex items-center gap-1.5 font-black text-[10px] uppercase tracking-wider transition-all ${
+              className={`px-3 py-1.5 flex items-center gap-1.5 font-semibold text-[11px] uppercase tracking-wider transition-all ${
                 viewMode === 'canvas'
                   ? 'bg-[#0f4369] text-white'
                   : 'text-[#1c1c19] hover:bg-[#e5e2dd]'
@@ -227,7 +227,7 @@ const EsquemasView = ({ projectId: propProjectId = null }) => {
 
             <button
               onClick={() => setViewMode('revit_actions')}
-              className={`px-3 py-1.5 flex items-center gap-1.5 font-black text-[10px] uppercase tracking-wider transition-all ${
+              className={`px-3 py-1.5 flex items-center gap-1.5 font-semibold text-[11px] uppercase tracking-wider transition-all ${
                 viewMode === 'revit_actions'
                   ? 'bg-[#0f4369] text-white'
                   : 'text-[#1c1c19] hover:bg-[#e5e2dd]'
@@ -235,14 +235,14 @@ const EsquemasView = ({ projectId: propProjectId = null }) => {
             >
               <Cpu size={13} className={viewMode === 'revit_actions' ? 'text-yellow-400' : 'text-[#0f4369]'} />
               <span>2. Pestaña Acciones Revit</span>
-              <span className="px-1.5 py-0.2 bg-yellow-400 text-[#1c1c19] font-mono text-[9px] font-black rounded-sm">
+              <span className="px-1.5 py-0.2 bg-yellow-400 text-[#1c1c19] font-mono text-[11px] font-semibold rounded-sm">
                 {revitActionsCount}
               </span>
             </button>
 
             <button
               onClick={() => setViewMode('cde')}
-              className={`px-3 py-1.5 flex items-center gap-1.5 font-black text-[10px] uppercase tracking-wider transition-all ${
+              className={`px-3 py-1.5 flex items-center gap-1.5 font-semibold text-[11px] uppercase tracking-wider transition-all ${
                 viewMode === 'cde'
                   ? 'bg-[#0f4369] text-white'
                   : 'text-[#1c1c19] hover:bg-[#e5e2dd]'
@@ -256,7 +256,7 @@ const EsquemasView = ({ projectId: propProjectId = null }) => {
           {/* Universal JSON + AI Prompt Button */}
           <button
             onClick={() => setShowUniversalJsonModal(true)}
-            className="px-3.5 py-2 bg-[#0f4369] text-white border-2 border-[#1c1c19] shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:bg-[#1c1c19] transition-all flex items-center gap-1.5 font-black text-[10px] uppercase tracking-wider"
+            className="px-3.5 py-2 bg-[#0f4369] text-white border border-[#1c1c19]/12 shadow-md hover:bg-[#1c1c19] transition-all flex items-center gap-1.5 font-semibold text-[11px] uppercase tracking-wider"
             title="Generar Prompt IA o Inyectar JSON de Acciones Revit / Esquema"
           >
             <FileJson size={14} className="text-yellow-400" />
@@ -266,7 +266,7 @@ const EsquemasView = ({ projectId: propProjectId = null }) => {
           {/* BIM Planner Button */}
           <button
             onClick={() => setShowBimPlannerModal(true)}
-            className="px-3 py-2 bg-[#fcf9f4] text-[#1c1c19] border-2 border-[#1c1c19] shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:bg-[#1c1c19] hover:text-white transition-all flex items-center gap-1.5 font-black text-[10px] uppercase tracking-wider"
+            className="px-3 py-2 bg-[#fcf9f4] text-[#1c1c19] border border-[#1c1c19]/12 shadow-md hover:bg-[#1c1c19] hover:text-white transition-all flex items-center gap-1.5 font-semibold text-[11px] uppercase tracking-wider"
           >
             <Wand2 size={13} />
             <span className="hidden lg:inline">BIM Planner</span>
@@ -391,7 +391,7 @@ const EsquemasView = ({ projectId: propProjectId = null }) => {
                   width: Math.abs(selectionBox.endX - selectionBox.startX),
                   height: Math.abs(selectionBox.endY - selectionBox.startY)
                 }}
-                className="absolute border-2 border-[#0f4369] bg-[#0f4369]/10 pointer-events-none z-50"
+                className="absolute border border-[#0f4369] bg-[#0f4369]/10 pointer-events-none z-50"
               />
             )}
           </div>
@@ -536,8 +536,8 @@ const EsquemasView = ({ projectId: propProjectId = null }) => {
       {/* Loading Overlay */}
       {loading && (
         <div className="fixed inset-0 z-[500] bg-[#fcf9f4]/80 backdrop-blur-md flex flex-col items-center justify-center">
-          <div className="w-16 h-16 border-4 border-[#1c1c19] border-t-[#0f4369] animate-spin mb-4" />
-          <span className="font-mono text-[10px] font-black uppercase tracking-[0.3em]">
+          <div className="w-16 h-16 border border-[#1c1c19]/12 border-t-[#0f4369] animate-spin mb-4" />
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-wide">
             Sincronizando Esquema & Acciones Revit...
           </span>
         </div>

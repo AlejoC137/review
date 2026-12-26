@@ -29,55 +29,50 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="w-full max-w-md bg-[#fcf9f4] border-2 border-[#1c1c19] relative shadow-[8px_8px_0_0_rgba(28,28,25,0.2)]">
-      <div className="absolute -top-3 -right-3 w-12 h-6 bg-[#e5e2dd] border border-[#c2c7cf] rotate-12 z-20 flex items-center justify-center">
-        <span className="text-[8px] text-[#493f36] font-bold tracking-widest font-mono">#42</span>
-      </div>
-
-      <div className="p-8 border-b-2 border-[#1c1c19] bg-[#f6f3ee] relative flex items-center gap-6">
-        <div className=" bg-[#fcf9f4] shadow-[4px_4px_0_0_rgba(28,28,25,0.05)]">
-          <SiteLogo className="w-20 h-20" color="#0f4369" />
+    <div className="w-full max-w-md bg-white border border-[#1c1c19]/12 rounded-2xl shadow-xl overflow-hidden">
+      <div className="p-7 border-b border-[#1c1c19]/10 bg-[#f6f3ee] flex items-center gap-5">
+        <div className="bg-white rounded-xl p-2 border border-[#1c1c19]/10 shadow-sm shrink-0">
+          <SiteLogo className="w-12 h-12" color="#0f4369" />
         </div>
         <div>
-          <h2 className="text-3xl font-bold text-[#1c1c19] uppercase mt-0 font-mono tracking-wider">REVIEW</h2>
-          <p className="text-sm font-sans text-[#1c1c19]/70 mt-1">La Herramienta de implementacion BIM</p>
+          <h2 className="text-2xl font-semibold text-[#1c1c19] tracking-tight leading-tight">REVIEW</h2>
+          <p className="text-xs text-[#72777f] mt-0.5">La herramienta de implementación BIM</p>
         </div>
       </div>
 
-      <div className="p-8 bg-[#fcf9f4]">
+      <div className="p-7 bg-white">
         {error && (
-          <div className="mb-6 p-4 border-2 border-[#ba1a1a] bg-[#f6f3ee] relative">
-            <div className="absolute -right-2 -top-2 w-6 h-6 bg-[#ba1a1a] text-white text-xs flex items-center justify-center border border-[#1c1c19] rotate-6 shadow-[4px_4px_0_0_rgba(28,28,25,0.1)] font-mono font-bold">X</div>
-            <p className="font-sans text-sm text-[#ba1a1a] font-medium">{error}</p>
+          <div className="mb-5 p-3.5 border border-red-200 bg-red-50 rounded-lg">
+            <p className="text-xs text-red-700 font-medium">{error}</p>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="space-y-2">
-            <label className="text-[11px] text-[#1c1c19] font-bold uppercase tracking-widest block font-mono">
-              Target [Email]
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-1.5">
+            <label className="text-xs text-[#1c1c19] font-medium block">
+              Correo electrónico
             </label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full bg-[#fcf9f4] border-2 border-[#72777f] focus:border-[#0f4369] p-3 text-sm font-sans focus:outline-none transition-colors rounded-none placeholder-[#c2c7cf] text-[#1c1c19]"
-              placeholder="operator@bim.draft"
+              className="w-full bg-[#fcf9f4] border border-[#1c1c19]/15 rounded-lg focus:bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 px-3.5 py-2.5 text-sm focus:outline-none transition-all text-[#1c1c19]"
+              placeholder="usuario@empresa.com"
             />
           </div>
 
-          <div className="space-y-2">
-            <label className="text-[11px] text-[#1c1c19] font-bold uppercase tracking-widest flex flex-row items-center justify-between font-mono">
-              <span>Pass_Key</span>
-              <span className="text-[9px] text-[#493f36]">8_CHAR_MIN</span>
+          <div className="space-y-1.5">
+            <label className="text-xs text-[#1c1c19] font-medium flex items-center justify-between">
+              <span>Contraseña</span>
+              <span className="text-[11px] text-[#72777f]">Mín. 8 caracteres</span>
             </label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="w-full bg-[#fcf9f4] border-2 border-[#72777f] focus:border-[#0f4369] p-3 text-sm font-sans focus:outline-none transition-colors rounded-none placeholder-[#c2c7cf] text-[#1c1c19] tracking-widest"
+              className="w-full bg-[#fcf9f4] border border-[#1c1c19]/15 rounded-lg focus:bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 px-3.5 py-2.5 text-sm focus:outline-none transition-all text-[#1c1c19] tracking-widest"
               placeholder="••••••••"
             />
           </div>
@@ -85,9 +80,9 @@ export default function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#0f4369] text-white border-2 border-transparent hover:border-[#1c1c19] p-4 text-sm font-bold uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center mt-4 active:translate-y-[2px] font-mono"
+            className="w-full bg-[#0f4369] hover:bg-[#0a314e] text-white rounded-lg py-3 text-sm font-medium transition-colors disabled:opacity-50 flex items-center justify-center mt-2 shadow-sm"
           >
-            {loading ? <Loader2 className="animate-spin" size={20} /> : 'Execute Login'}
+            {loading ? <Loader2 className="animate-spin" size={18} /> : 'Iniciar sesión'}
           </button>
         </form>
       </div>

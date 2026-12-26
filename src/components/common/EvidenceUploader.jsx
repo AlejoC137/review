@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ImageIcon, X, UploadCloud, Loader2, CheckCircle } from 'lucide-react';
+import { X, UploadCloud, Loader2, CheckCircle } from 'lucide-react';
 import { supabase } from '../../services/supabaseClient';
 
 export default function EvidenceUploader({ currentUrl, onUpload, pathPrefix = 'tasks', label = 'Evidencia', bucketName = 'evidence' }) {
@@ -35,35 +35,40 @@ export default function EvidenceUploader({ currentUrl, onUpload, pathPrefix = 't
   };
 
   return (
-    <div className="space-y-1">
-      <label className="text-[9px] font-black text-[#72777f] uppercase tracking-widest block">{label}</label>
+    <div className="space-y-1.5">
+      <label className="text-[11px] font-medium text-[#72777f] block">{label}</label>
       <div className="relative h-28 group">
         {currentUrl ? (
-          <div className="h-full w-full border-2 border-[#1c1c19] overflow-hidden relative">
-            <img src={(typeof currentUrl === 'string' && currentUrl.startsWith('blob:')) ? '' : currentUrl} alt="Evidencia" className="w-full h-full object-cover" />
-            <button 
+          <div className="h-full w-full rounded-xl border border-[#1c1c19]/15 overflow-hidden relative shadow-sm">
+            <img
+              src={(typeof currentUrl === 'string' && currentUrl.startsWith('blob:')) ? '' : currentUrl}
+              alt="Evidencia"
+              className="w-full h-full object-cover"
+            />
+            <button
               onClick={() => onUpload('')}
-              className="absolute top-1 right-1 p-1 bg-red-600 text-white hover:scale-110 transition-all shadow-[2px_2px_0_0_rgba(0,0,0,1)]"
+              className="absolute top-1.5 right-1.5 p-1 rounded-md bg-red-600 hover:bg-red-700 text-white transition-colors shadow-sm"
+              title="Eliminar imagen"
             >
-              <X size={12} strokeWidth={3} />
+              <X size={12} />
             </button>
-            <div className="absolute bottom-0 left-0 right-0 bg-[#1c1c19]/80 p-1 flex items-center gap-1">
-               <CheckCircle size={10} className="text-green-400" />
-               <span className="text-[8px] font-black text-white uppercase tracking-tighter">Archivo_Verificado</span>
+            <div className="absolute bottom-0 left-0 right-0 bg-[#1c1c19]/75 px-2.5 py-1 flex items-center gap-1.5">
+              <CheckCircle size={11} className="text-emerald-400" />
+              <span className="text-[11px] font-medium text-white">Archivo verificado</span>
             </div>
           </div>
         ) : (
-          <label className={`h-full w-full border-2 border-dashed border-[#1c1c19]/30 bg-white flex flex-col items-center justify-center cursor-pointer transition-all hover:border-[#0f4369] hover:bg-[#fcf9f4] ${uploading ? 'pointer-events-none' : ''}`}>
+          <label className={`h-full w-full rounded-xl border border-dashed border-[#1c1c19]/25 bg-[#fcf9f4] flex flex-col items-center justify-center cursor-pointer transition-all hover:border-[#0f4369]/50 hover:bg-white ${uploading ? 'pointer-events-none' : ''}`}>
             {uploading ? (
               <>
-                <Loader2 size={24} className="animate-spin text-[#0f4369] mb-2" />
-                <span className="text-[9px] font-black uppercase tracking-widest text-[#0f4369]">Sincronizando...</span>
+                <Loader2 size={22} className="animate-spin text-[#0f4369] mb-1.5" />
+                <span className="text-[11px] font-medium text-[#0f4369]">Subiendo...</span>
               </>
             ) : (
               <>
-                <UploadCloud size={24} className="text-[#72777f] mb-1 group-hover:text-[#0f4369] group-hover:animate-bounce" />
-                <span className="text-[9px] font-black uppercase tracking-widest text-[#72777f]">Click para subir foto</span>
-                <span className="text-[7px] font-bold text-[#72777f]/50 uppercase mt-1">Max 100kb (auto-comprime)</span>
+                <UploadCloud size={22} className="text-[#72777f] mb-1 group-hover:text-[#0f4369] transition-colors" />
+                <span className="text-xs font-medium text-[#1c1c19]">Subir imagen</span>
+                <span className="text-[11px] text-[#72777f] mt-0.5">Máx. 100 KB</span>
               </>
             )}
             <input type="file" className="hidden" accept="image/*" onChange={handleUpload} />

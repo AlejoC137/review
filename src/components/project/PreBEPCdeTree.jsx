@@ -17,7 +17,7 @@ export default function PreBEPCdeTree({ plan }) {
             .from('esquema_nodes')
             .select('*')
             .eq('esquema_id', plan.schema_id);
-          
+
           if (nodes && nodes.length > 0) {
             schemaTree = buildTreeFromFlatNodes(nodes);
           } else if (plan.schema?.map_data) {
@@ -51,7 +51,7 @@ export default function PreBEPCdeTree({ plan }) {
         };
 
         const targetBranch = findNodeByName(fullTree, "SERVIDOR DE PROYECTO") || findNodeByName(fullTree, "CDE CLOUD");
-        
+
         if (targetBranch) {
           setMergedData(targetBranch);
         } else {
@@ -68,8 +68,8 @@ export default function PreBEPCdeTree({ plan }) {
 
   if (loading) {
     return (
-      <div className="p-6 bg-[#fcf9f4] border-2 border-[#1c1c19] border-dashed text-[10px] uppercase text-gray-500 font-mono flex items-center gap-3">
-        <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
+      <div className="p-5 bg-[#fcf9f4] border border-dashed border-[#1c1c19]/15 rounded-xl text-xs text-[#72777f] flex items-center gap-3">
+        <div className="w-4 h-4 border border-[#0f4369] border-t-transparent rounded-full animate-spin"></div>
         Procesando estructura de carpetas...
       </div>
     );
@@ -77,7 +77,7 @@ export default function PreBEPCdeTree({ plan }) {
 
   if (!mergedData) {
     return (
-      <div className="p-6 bg-[#fcf9f4] border-2 border-gray-200 text-[10px] uppercase text-gray-500 font-mono italic">
+      <div className="p-5 bg-[#fcf9f4] border border-[#1c1c19]/10 rounded-xl text-xs text-[#72777f]">
         Estructura vacía o sin esquema vinculado.
       </div>
     );
@@ -85,19 +85,18 @@ export default function PreBEPCdeTree({ plan }) {
 
   const renderTreeLines = (node, prefix = '', isLast = true) => {
     const isFolder = node.type?.toLowerCase() === 'folder' || (node.children && node.children.length > 0);
-    
-    // Icon logic
+
     let Icon = File;
-    let iconColor = "text-gray-400";
+    let iconColor = "text-[#72777f]";
     if (isFolder) {
       Icon = Folder;
-      iconColor = "text-[#0f4369] fill-current opacity-60";
+      iconColor = "text-[#0f4369]";
     } else if (node.type?.includes('.md')) {
       Icon = FileText;
-      iconColor = "text-blue-500";
+      iconColor = "text-sky-600";
     } else if (node.type?.includes('.rvt')) {
       Icon = HardDrive;
-      iconColor = "text-orange-500";
+      iconColor = "text-orange-600";
     }
 
     const currentLinePrefix = isLast ? '└── ' : '├── ';
@@ -105,16 +104,16 @@ export default function PreBEPCdeTree({ plan }) {
 
     return (
       <div key={node.id || node.name || Math.random()} className="flex flex-col">
-        <div className="flex items-center gap-2 hover:bg-gray-100 py-0.5 px-2 -ml-2 rounded-sm transition-colors">
-          <span className="text-gray-300 whitespace-pre font-mono leading-none select-none">{prefix}{currentLinePrefix}</span>
+        <div className="flex items-center gap-2 hover:bg-[#fcf9f4] py-0.5 px-2 -ml-2 rounded-md transition-colors">
+          <span className="text-[#72777f]/45 whitespace-pre font-mono leading-none select-none">{prefix}{currentLinePrefix}</span>
           <Icon size={14} className={iconColor} />
-          <span className={`text-[11px] font-mono tracking-tight truncate max-w-[500px] ${isFolder ? 'font-black text-[#1c1c19]' : 'text-gray-600'}`}>
+          <span className={`text-[11px] font-mono tracking-tight truncate max-w-[500px] ${isFolder ? 'font-semibold text-[#1c1c19]' : 'text-[#72777f]'}`}>
             {node.name}
           </span>
         </div>
         {node.children && node.children.length > 0 && (
           <div>
-            {node.children.map((child, idx) => 
+            {node.children.map((child, idx) =>
               renderTreeLines(child, childPrefix, idx === node.children.length - 1)
             )}
           </div>
@@ -124,19 +123,21 @@ export default function PreBEPCdeTree({ plan }) {
   };
 
   return (
-    <div className="bg-white border-2 border-[#1c1c19] p-6 mb-6 overflow-x-auto shadow-[4px_4px_0_0_rgba(28,28,25,1)]">
-      <div className="flex items-center gap-3 mb-4 border-b-2 border-[#1c1c19]/10 pb-3">
-        <Folder size={20} className="text-[#0f4369] fill-current" />
-        <span className="font-black text-xs uppercase tracking-widest text-[#1c1c19]">RAÍZ: {mergedData.name || 'CDE STRUCTURE'}</span>
+    <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-5 mb-6 overflow-x-auto shadow-sm">
+      <div className="flex items-center gap-2.5 mb-4 border-b border-[#1c1c19]/10 pb-3">
+        <div className="w-7 h-7 rounded-lg bg-[#0f4369]/10 text-[#0f4369] flex items-center justify-center">
+          <Folder size={15} />
+        </div>
+        <span className="font-semibold text-xs text-[#1c1c19]">Raíz: {mergedData.name || 'CDE Structure'}</span>
       </div>
-      <div className="font-mono text-[11px] text-[#1c1c19] pt-2 pb-2 pl-1">
-        {mergedData.children?.map((child, idx) => 
+      <div className="font-mono text-[11px] text-[#1c1c19] py-1 pl-1">
+        {mergedData.children?.map((child, idx) =>
           renderTreeLines(child, '', idx === mergedData.children.length - 1)
         )}
       </div>
-      <div className="mt-4 pt-3 border-t border-[#1c1c19]/10 text-[8px] text-gray-400 font-mono tracking-widest uppercase flex justify-between">
-        <span>© ARK DIGITAL TWIN ENGINE</span>
-        <span>STATIC DIRECTORY TREE</span>
+      <div className="mt-4 pt-3 border-t border-[#1c1c19]/10 text-[11px] text-[#72777f] font-mono flex justify-between">
+        <span>ARK Digital Twin Engine</span>
+        <span>Static Directory Tree</span>
       </div>
     </div>
   );

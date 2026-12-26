@@ -18,7 +18,7 @@ function TreeRow({ node, depth = 0, onPreviewNode, onEditNode, onAddChild }) {
             <FileText size={15} className="text-[#1c1c19]/60 shrink-0" />
           )}
           <div className="min-w-0">
-            <div className="text-xs font-black text-[#1c1c19] truncate">{node.name}</div>
+            <div className="text-xs font-semibold text-[#1c1c19] truncate">{node.name}</div>
             {node.description && (
               <div className="text-[11px] text-[#1c1c19]/60 truncate">{node.description}</div>
             )}
@@ -68,9 +68,9 @@ function TreeRow({ node, depth = 0, onPreviewNode, onEditNode, onAddChild }) {
 
 export default function CdeExplorerView({ mapData, onPreviewNode, onEditNode, onAddChild }) {
   return (
-    <div className="max-w-5xl mx-auto bg-[#fcf9f4] border-2 border-[#1c1c19] shadow-[6px_6px_0_0_rgba(28,28,25,1)] overflow-hidden">
-      <div className="px-4 py-3 bg-[#0f4369] text-white border-b-2 border-[#1c1c19] flex items-center justify-between">
-        <span className="text-xs font-black uppercase tracking-wider">Explorador CDE — {mapData?.name || 'Esquema'}</span>
+    <div className="max-w-5xl mx-auto bg-[#fcf9f4] border border-[#1c1c19]/12 shadow-md overflow-hidden">
+      <div className="px-4 py-3 bg-[#0f4369] text-white border-b border-[#1c1c19]/12 flex items-center justify-between">
+        <span className="text-xs font-semibold uppercase tracking-wider">Explorador CDE — {mapData?.name || 'Esquema'}</span>
       </div>
       <div className="bg-white">
         {mapData ? (

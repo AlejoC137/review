@@ -68,14 +68,14 @@ const NodeJsonOperationsModal = ({ node, mapData, onImport, onCancel }) => {
 
   return (
     <div className="fixed inset-0 z-[350] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-[#fcf9f4] border-[3px] border-[#1c1c19] w-full max-w-2xl max-h-[90vh] shadow-[16px_16px_0_0_rgba(15,67,105,1)] flex flex-col transform animate-in zoom-in-95 duration-200 overflow-hidden">
+      <div className="bg-[#fcf9f4] border border-[#1c1c19]/12 w-full max-w-2xl max-h-[90vh] shadow-2xl flex flex-col transform animate-in zoom-in-95 duration-200 overflow-hidden">
         {/* Header */}
         <div className="bg-[#1c1c19] p-5 text-white flex justify-between items-start shrink-0">
           <div>
-            <h2 className="text-xl font-black uppercase tracking-tighter">
+            <h2 className="text-xl font-semibold uppercase tracking-tighter">
               Operaciones JSON & IA (Rama / Acciones Revit)
             </h2>
-            <p className="font-mono text-[10px] text-white/60 font-bold uppercase tracking-[0.2em] mt-1">
+            <p className="font-mono text-[11px] text-white/60 font-bold uppercase tracking-wide mt-1">
               Nodo Objetivo: <span className="text-yellow-400">{node.name}</span>
             </p>
           </div>
@@ -88,10 +88,10 @@ const NodeJsonOperationsModal = ({ node, mapData, onImport, onCancel }) => {
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b-2 border-[#1c1c19] shrink-0">
+        <div className="flex border-b border-[#1c1c19]/12 shrink-0">
           <button
             onClick={() => setActiveTab('import')}
-            className={`flex-1 py-3.5 font-black uppercase tracking-widest text-xs transition-all ${
+            className={`flex-1 py-3.5 font-semibold uppercase tracking-widest text-xs transition-all ${
               activeTab === 'import'
                 ? 'bg-[#fcf9f4] text-[#1c1c19]'
                 : 'bg-[#e5e2dd] text-[#1c1c19]/40 hover:text-[#1c1c19]'
@@ -101,7 +101,7 @@ const NodeJsonOperationsModal = ({ node, mapData, onImport, onCancel }) => {
           </button>
           <button
             onClick={() => setActiveTab('export')}
-            className={`flex-1 py-3.5 font-black uppercase tracking-widest text-xs transition-all ${
+            className={`flex-1 py-3.5 font-semibold uppercase tracking-widest text-xs transition-all ${
               activeTab === 'export'
                 ? 'bg-[#fcf9f4] text-[#1c1c19]'
                 : 'bg-[#e5e2dd] text-[#1c1c19]/40 hover:text-[#1c1c19]'
@@ -114,11 +114,11 @@ const NodeJsonOperationsModal = ({ node, mapData, onImport, onCancel }) => {
         <div className="p-6 overflow-y-auto">
           {activeTab === 'import' ? (
             <>
-              <div className="mb-5 bg-[#0f4369] p-4 border-l-8 border-[#1c1c19] text-white">
+              <div className="mb-5 bg-[#0f4369] p-4 border-l-8 border-[#1c1c19]/12 text-white">
                 <div className="flex items-center justify-between gap-3 mb-2">
                   <div className="flex items-center gap-2">
                     <Wand2 size={18} className="text-yellow-400" />
-                    <p className="text-xs font-black uppercase tracking-tight">
+                    <p className="text-xs font-semibold uppercase tracking-tight">
                       Generador Contextual con Capa Revit + Esquema
                     </p>
                   </div>
@@ -126,9 +126,9 @@ const NodeJsonOperationsModal = ({ node, mapData, onImport, onCancel }) => {
                     <button
                       type="button"
                       onClick={() => setUseRevitLayer(!useRevitLayer)}
-                      className={`px-2 py-1 text-[9px] font-mono font-black uppercase border flex items-center gap-1 transition-all ${
+                      className={`px-2 py-1 text-[11px] font-mono font-semibold uppercase border flex items-center gap-1 transition-all ${
                         useRevitLayer
-                          ? 'bg-yellow-400 text-[#1c1c19] border-[#1c1c19]'
+                          ? 'bg-yellow-400 text-[#1c1c19] border-[#1c1c19]/12'
                           : 'bg-white/10 text-white border-white/20'
                       }`}
                       title="Incluir herramientas y categorías ejecutables de Revit en el Prompt"
@@ -139,14 +139,14 @@ const NodeJsonOperationsModal = ({ node, mapData, onImport, onCancel }) => {
                     <button
                       type="button"
                       onClick={() => setShowPromptPreview(!showPromptPreview)}
-                      className="px-2 py-1 text-[9px] font-mono uppercase bg-white/10 hover:bg-white/20 text-white flex items-center gap-1 border border-white/20"
+                      className="px-2 py-1 text-[11px] font-mono uppercase bg-white/10 hover:bg-white/20 text-white flex items-center gap-1 border border-white/20"
                     >
                       <Eye size={11} />
                       {showPromptPreview ? 'Ocultar Prompt' : 'Ver Prompt'}
                     </button>
                   </div>
                 </div>
-                <p className="text-[10px] opacity-90 leading-relaxed mb-3">
+                <p className="text-[11px] opacity-90 leading-relaxed mb-3">
                   Este prompt incluye el árbol completo de{' '}
                   <strong>"{mapData?.name || 'Esquema'}"</strong>, el catálogo de{' '}
                   <strong>Categorías y Herramientas de Revit</strong> y le indica a la IA cómo desarrollar{' '}
@@ -154,14 +154,14 @@ const NodeJsonOperationsModal = ({ node, mapData, onImport, onCancel }) => {
                 </p>
 
                 {showPromptPreview && (
-                  <pre className="w-full max-h-40 overflow-y-auto p-2.5 mb-3 bg-black/50 text-green-300 font-mono text-[9px] whitespace-pre-wrap border border-white/20">
+                  <pre className="w-full max-h-40 overflow-y-auto p-2.5 mb-3 bg-[#1c1c19]/45 text-green-300 font-mono text-[11px] whitespace-pre-wrap border border-white/20">
                     {contextualPrompt}
                   </pre>
                 )}
 
                 <button
                   onClick={handleCopyContextualPrompt}
-                  className={`w-full py-2.5 font-black text-[10px] uppercase tracking-widest border-2 border-[#1c1c19] shadow-[4px_4px_0_0_rgba(0,0,0,0.3)] hover:translate-y-0.5 hover:shadow-none transition-all flex items-center justify-center gap-2 ${
+                  className={`w-full py-2.5 font-semibold text-[11px] uppercase tracking-widest border border-[#1c1c19]/12 shadow-md hover:translate-y-0.5 hover:shadow-none transition-all flex items-center justify-center gap-2 ${
                     promptCopied
                       ? 'bg-green-400 text-[#1c1c19]'
                       : 'bg-white text-[#0f4369]'
@@ -181,7 +181,7 @@ const NodeJsonOperationsModal = ({ node, mapData, onImport, onCancel }) => {
                 </button>
               </div>
 
-              <label className="block font-mono text-[9px] font-black mb-2 uppercase opacity-70">
+              <label className="block font-mono text-[11px] font-semibold mb-2 uppercase opacity-70">
                 Pegar respuesta JSON de la IA o Cola de Acciones Revit (acepta árbol o lista de acciones)
               </label>
               <textarea
@@ -189,20 +189,20 @@ const NodeJsonOperationsModal = ({ node, mapData, onImport, onCancel }) => {
                 value={importJsonText}
                 onChange={(e) => setImportJsonText(e.target.value)}
                 placeholder={`{\n  "name": "${node.name}",\n  "description": "...",\n  "children": [\n    {\n      "name": "Acción Revit",\n      "blockType": "revit_action",\n      "revitAction": { "category": "Walls", "tool": "modify_parameters", "parameters": { "Comments": "OK" } }\n    }\n  ]\n}`}
-                className="w-full h-44 p-3.5 font-mono text-[11px] bg-white border-2 border-[#1c1c19] focus:outline-none focus:border-[#0f4369] resize-none mb-5 shadow-inner"
+                className="w-full h-44 p-3.5 font-mono text-[11px] bg-white border border-[#1c1c19]/12 focus:outline-none focus:border-[#0f4369] resize-none mb-5 shadow-inner"
               />
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <button
                   onClick={onCancel}
-                  className="py-3 border-2 border-[#1c1c19] font-black uppercase tracking-widest text-[10px] hover:bg-[#1c1c19] hover:text-white transition-all"
+                  className="py-3 border border-[#1c1c19]/12 font-semibold uppercase tracking-widest text-[11px] hover:bg-[#1c1c19] hover:text-white transition-all"
                 >
                   CANCELAR
                 </button>
                 <button
                   onClick={() => handleProcessImport(false)}
                   disabled={isImporting || !importJsonText.trim()}
-                  className="py-3 bg-white text-[#1c1c19] border-2 border-[#1c1c19] font-black uppercase tracking-widest text-[10px] hover:bg-gray-100 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="py-3 bg-white text-[#1c1c19] border border-[#1c1c19]/12 font-semibold uppercase tracking-widest text-[11px] hover:bg-gray-100 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   {isImporting ? (
                     <Zap size={14} className="animate-spin" />
@@ -214,7 +214,7 @@ const NodeJsonOperationsModal = ({ node, mapData, onImport, onCancel }) => {
                 <button
                   onClick={() => handleProcessImport(true)}
                   disabled={isImporting || !importJsonText.trim()}
-                  className="py-3 bg-[#e62020] text-white border-2 border-[#1c1c19] font-black uppercase tracking-widest text-[10px] hover:bg-red-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-[4px_4px_0_0_rgba(15,67,105,0.3)]"
+                  className="py-3 bg-[#e62020] text-white border border-[#1c1c19]/12 font-semibold uppercase tracking-widest text-[11px] hover:bg-red-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-md"
                 >
                   {isImporting ? (
                     <Zap size={14} className="animate-spin" />
@@ -227,10 +227,10 @@ const NodeJsonOperationsModal = ({ node, mapData, onImport, onCancel }) => {
             </>
           ) : (
             <div className="flex flex-col items-center text-center py-4">
-              <div className="w-16 h-16 bg-[#e5e2dd] border-2 border-[#1c1c19] flex items-center justify-center mb-6 shadow-[4px_4px_0_0_rgba(28,28,25,1)]">
+              <div className="w-16 h-16 bg-[#e5e2dd] border border-[#1c1c19]/12 flex items-center justify-center mb-6 shadow-md">
                 <Copy size={32} className="text-[#1c1c19]" />
               </div>
-              <h3 className="text-lg font-black uppercase tracking-tighter mb-2">
+              <h3 className="text-lg font-semibold uppercase tracking-tighter mb-2">
                 Exportar Rama Seleccionada
               </h3>
               <p className="font-mono text-[11px] text-[#72777f] uppercase tracking-widest mb-8 max-w-sm">
@@ -239,7 +239,7 @@ const NodeJsonOperationsModal = ({ node, mapData, onImport, onCancel }) => {
 
               <button
                 onClick={handleCopyNodeJson}
-                className="w-full py-4 bg-[#1c1c19] text-white font-black uppercase tracking-[0.3em] text-[11px] border-2 border-[#1c1c19] shadow-[8px_8px_0_0_rgba(15,67,105,1)] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center justify-center gap-3"
+                className="w-full py-4 bg-[#1c1c19] text-white font-semibold uppercase tracking-wide text-[11px] border border-[#1c1c19]/12 shadow-xl hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all flex items-center justify-center gap-3"
               >
                 <Zap size={18} className="text-yellow-400" />
                 COPIAR ESTRUCTURA JSON

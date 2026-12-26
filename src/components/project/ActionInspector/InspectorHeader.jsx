@@ -19,86 +19,84 @@ export default function InspectorHeader({
     const currentProject = projects?.find(p => p.id === editItem?.project_id);
 
     return (
-        <div className="h-12 bg-white border-b-4 border-[#1c1c19] flex items-center justify-between px-4 select-none">
+        <div className="h-14 bg-white border-b border-[#1c1c19]/12 flex items-center justify-between px-4 select-none gap-3">
             {/* LEFT: Context */}
-            <div className="flex items-center gap-3">
-                <span className="bg-[#0f4369] text-white px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.1em] italic shadow-[2px_2px_0_0_rgba(0,0,0,1)] shrink-0">
-                    {editItem?.id && editItem.id !== 'new' ? 'DETALLE TAREA' : 'NUEVA TAREA'}
+            <div className="flex items-center gap-2.5 min-w-0">
+                <span className="bg-[#0f4369]/10 text-[#0f4369] border border-[#0f4369]/20 px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0">
+                    {editItem?.id && editItem.id !== 'new' ? 'Detalle tarea' : 'Nueva tarea'}
                 </span>
-                <div className="flex items-center gap-2">
-                    <input
-                        type="text"
-                        value={editItem?.name || ''}
-                        onChange={(e) => onFieldChange('name', e.target.value)}
-                        placeholder="ESCRIBIR_TÍTULO_DE_TAREAS..."
-                        className="w-[280px] bg-white border-2 border-[#1c1c19] px-3 py-1 text-[15px] font-black italic outline-none focus:bg-[#f6f3ee] shadow-[4px_4px_0_0_rgba(0,0,0,0.1)] placeholder:opacity-30"
-                    />
-                    
-                    {currentProject && (
-                        <div className="px-3 py-1 bg-white border-2 border-[#1c1c19] text-[9px] font-black text-[#0f4369] font-black uppercase tracking-widest italic truncate max-w-[200px]">
-                            {currentProject.name}
-                        </div>
-                    )}
-                </div>
+                <input
+                    type="text"
+                    value={editItem?.name || ''}
+                    onChange={(e) => onFieldChange('name', e.target.value)}
+                    placeholder="Escribir título de tarea..."
+                    className="w-[260px] bg-[#fcf9f4] border border-[#1c1c19]/15 rounded-lg px-3 py-1.5 text-sm font-semibold text-[#1c1c19] outline-none focus:bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/20 placeholder:text-[#72777f]/60 transition-colors"
+                />
+
+                {currentProject && (
+                    <div className="hidden xl:block px-2.5 py-1 bg-[#f6f3ee] border border-[#1c1c19]/10 rounded-lg text-[11px] font-medium text-[#72777f] truncate max-w-[180px]">
+                        {currentProject.name}
+                    </div>
+                )}
             </div>
 
             {/* CENTER: Manager Buttons */}
             <div className="flex items-center gap-2">
-                <BitacoraManager 
-                    notesStr={editItem?.notes} 
-                    onChange={(val) => onFieldChange('notes', val)} 
+                <BitacoraManager
+                    notesStr={editItem?.notes}
+                    onChange={(val) => onFieldChange('notes', val)}
                     staffers={staffers}
                 />
-                <LinksManager 
-                    linksStr={editItem?.links_de_interes} 
-                    onChange={(val) => onFieldChange('links_de_interes', val)} 
+                <LinksManager
+                    linksStr={editItem?.links_de_interes}
+                    onChange={(val) => onFieldChange('links_de_interes', val)}
                 />
-                <button className="h-8 px-3 border-2 border-[#1c1c19] bg-white text-[#1c1c19] flex items-center gap-1.5 hover:bg-[#f6f3ee] transition-all shadow-[2px_2px_0_0_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 font-black uppercase text-[9px] tracking-widest">
-                    <Phone size={12} />
+                <button className="h-8 px-3 rounded-lg border border-[#1c1c19]/15 bg-white text-[#1c1c19] flex items-center gap-1.5 hover:bg-[#f6f3ee] transition-colors text-xs font-medium">
+                    <Phone size={13} />
                     <span>Llamada</span>
                 </button>
             </div>
 
             {/* RIGHT: Actions */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
                 {saving && (
-                  <div className="flex items-center gap-1.5 text-[8px] font-black text-green-600 animate-pulse uppercase tracking-widest">
-                    <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                    Sincronizando
-                  </div>
+                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 animate-pulse">
+                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        Sincronizando
+                    </div>
                 )}
 
-                <button 
+                <button
                     onClick={() => setIsMinimized(!isMinimized)}
-                    className="p-1 hover:bg-gray-100 rounded text-gray-500 transition-colors"
+                    className="p-1.5 hover:bg-[#f6f3ee] rounded-lg text-[#72777f] hover:text-[#1c1c19] transition-colors"
                 >
                     {isMinimized ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
                 </button>
-                
+
                 {editItem?.id && (
-                    <button 
+                    <button
                         onClick={onDelete}
-                        className="p-1 hover:bg-red-50 text-red-400 hover:text-red-600 rounded transition-colors"
+                        className="p-1.5 hover:bg-red-50 text-red-500 hover:text-red-700 rounded-lg transition-colors"
                         title="Eliminar tarea"
                     >
-                        <Trash2 size={18} />
+                        <Trash2 size={16} />
                     </button>
                 )}
-                
-                <button 
+
+                <button
                     onClick={onSave}
                     disabled={saving}
-                    className="h-8 px-5 bg-[#d4f3e5] text-[#0f4369] border-2 border-[#1c1c19] shadow-[3px_3px_0_0_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group"
+                    className="h-8 px-4 bg-[#0f4369] text-white rounded-lg shadow-sm hover:bg-[#0b3350] transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-medium"
                 >
-                    <Save size={14} className={saving ? 'animate-spin' : 'group-hover:scale-110 transition-transform'} />
-                    <span className="text-[10px] font-black uppercase tracking-[0.2em]">{saving ? 'Guardando...' : 'Guardar'}</span>
+                    <Save size={13} className={saving ? 'animate-spin' : ''} />
+                    <span>{saving ? 'Guardando...' : 'Guardar'}</span>
                 </button>
 
-                <button 
+                <button
                     onClick={onClose}
-                    className="p-1 hover:bg-gray-100 rounded text-gray-800 transition-colors"
+                    className="p-1.5 hover:bg-[#f6f3ee] rounded-lg text-[#72777f] hover:text-[#1c1c19] transition-colors"
                 >
-                    <X size={24} />
+                    <X size={20} />
                 </button>
             </div>
         </div>

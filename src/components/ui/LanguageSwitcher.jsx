@@ -15,7 +15,7 @@ export default function LanguageSwitcher({ className = "", showText = true }) {
   return (
     <button
       onClick={toggleLanguage}
-      className={`flex items-center space-x-2 px-3 py-1.5 border-2 border-[#1c1c19] bg-[#f6f3ee] hover:bg-[#e5e2dd] transition-all shadow-[4px_4px_0_0_rgba(28,28,25,0.1)] active:translate-y-[2px] active:shadow-none font-mono text-[10px] md:text-xs font-bold tracking-widest text-[#1c1c19] ${className} ${!showText ? 'justify-center space-x-0' : ''}`}
+      className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-[#1c1c19]/12 bg-[#f6f3ee] hover:bg-[#ebe7df] transition-colors text-xs font-medium text-[#1c1c19] ${className} ${!showText ? 'justify-center space-x-0' : ''}`}
       title={currentLang === 'EN' ? 'Cambiar a Español' : 'Switch to English'}
     >
       <Languages size={14} className="text-[#0f4369]" />

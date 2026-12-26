@@ -9,32 +9,32 @@ export default function Header({ title, onMenuClick, className = "" }) {
   const { t } = useTranslation();
 
   return (
-    <header className={`h-16 border-b-2 border-[#1c1c19] flex items-center justify-between px-4 md:px-6 shrink-0 relative z-20 shadow-[4px_4px_0_0_rgba(28,28,25,0.05)] bg-[#fcf9f4] ${className}`}>
-      <div className="flex items-center space-x-2 md:space-x-4">
-        <button 
+    <header className={`h-16 border-b border-[#1c1c19]/12 flex items-center justify-between px-4 md:px-6 shrink-0 relative z-20 shadow-sm bg-white ${className}`}>
+      <div className="flex items-center space-x-2.5 md:space-x-3.5">
+        <button
           onClick={onMenuClick}
-          className="p-2 -ml-2 text-[#1c1c19] hover:bg-[#e5e2dd] md:hidden transition-colors"
+          className="p-2 -ml-2 rounded-lg text-[#1c1c19] hover:bg-[#f6f3ee] md:hidden transition-colors"
           title={t('header.toggle_menu')}
         >
           <Menu size={20} />
         </button>
         <SiteLogo className="w-5 h-5 md:w-6 md:h-6" color="#0f4369" />
-        <h1 id="header-title" className="text-[10px] md:text-sm font-bold tracking-widest text-[#1c1c19] uppercase font-mono line-clamp-1">{title}</h1>
+        <h1 id="header-title" className="text-xs md:text-sm font-semibold tracking-wide text-[#1c1c19] line-clamp-1">{title}</h1>
       </div>
 
-      <div className="flex items-center space-x-3 md:space-x-6">
+      <div className="flex items-center space-x-2.5 md:space-x-3.5">
         <LanguageSwitcher />
 
-        <div className="flex items-center space-x-2 md:space-x-3 text-[10px] md:text-xs font-mono tracking-wider text-[#1c1c19] bg-[#f6f3ee] px-2 md:px-4 py-1.5 md:py-2 border-2 border-[#1c1c19] shadow-[4px_4px_0_0_rgba(28,28,25,0.1)]">
-          <User size={12} className="text-[#0f4369] shrink-0" />
-          <span className="font-bold truncate max-w-[80px] md:max-w-none">
+        <div className="flex items-center space-x-2 text-xs text-[#1c1c19] bg-[#f6f3ee] px-3 py-1.5 rounded-lg border border-[#1c1c19]/10">
+          <User size={13} className="text-[#0f4369] shrink-0" />
+          <span className="font-medium truncate max-w-[90px] md:max-w-none">
             {user?.userName || user?.email?.split('@')[0] || t('header.guest')}
           </span>
         </div>
-        
-        <button 
+
+        <button
           onClick={() => signOut()}
-          className="text-[#1c1c19] hover:bg-[#ba1a1a] hover:text-white transition-colors p-1.5 md:p-2 border-2 border-transparent hover:border-[#1c1c19] hover:shadow-[4px_4px_0_0_rgba(28,28,25,0.1)] active:translate-y-[2px]"
+          className="text-[#72777f] hover:bg-red-50 hover:text-red-600 transition-colors p-2 rounded-lg border border-transparent hover:border-red-200"
           title={t('header.logout')}
         >
           <LogOut size={16} />
@@ -43,4 +43,3 @@ export default function Header({ title, onMenuClick, className = "" }) {
     </header>
   );
 }
-

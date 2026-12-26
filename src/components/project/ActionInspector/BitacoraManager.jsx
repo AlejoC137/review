@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Book, X, Lock, Unlock, Edit3, Trash2, Image as ImageIcon, Plus, Save, Loader2, CheckCircle } from 'lucide-react';
+import { Book, X, Lock, Unlock, Trash2, Plus } from 'lucide-react';
 import SearchableStaffSelector from '../../common/SearchableStaffSelector';
 
 const BitacoraManager = ({ notesStr, onChange, staffers = [] }) => {
@@ -8,7 +8,6 @@ const BitacoraManager = ({ notesStr, onChange, staffers = [] }) => {
     const [newEntry, setNewEntry] = useState('');
     const [selectedAuthorId, setSelectedAuthorId] = useState('');
     const [entries, setEntries] = useState([]);
-    const [uploading, setUploading] = useState(false);
     const [isAdminMode, setIsAdminMode] = useState(false);
     const [showAdminInput, setShowAdminInput] = useState(false);
     const [adminCodeInput, setAdminCodeInput] = useState('');
@@ -46,48 +45,56 @@ const BitacoraManager = ({ notesStr, onChange, staffers = [] }) => {
         <div className="relative">
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className={`h-8 px-4 border-2 border-[#1c1c19] flex items-center gap-2 transition-all shadow-[3px_3px_0_0_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 font-black uppercase text-[10px] tracking-widest ${isOpen ? 'bg-[#0f4369] text-white' : 'bg-white text-[#1c1c19]'}`}
+                className={`h-8 px-3 rounded-lg border flex items-center gap-1.5 transition-colors text-xs font-medium ${
+                    isOpen
+                        ? 'bg-[#0f4369] text-white border-[#0f4369]'
+                        : 'bg-white text-[#1c1c19] border-[#1c1c19]/15 hover:bg-[#f6f3ee]'
+                }`}
             >
-                <Book size={14} />
+                <Book size={13} />
                 <span>Bitácora</span>
             </button>
 
             {isOpen && createPortal(
-                <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setIsOpen(false)}>
+                <div className="fixed inset-0 z-[300] flex items-center justify-center bg-[#1c1c19]/45 backdrop-blur-sm p-4" onClick={() => setIsOpen(false)}>
                     <div
-                        className="bg-white border-4 border-[#1c1c19] shadow-[12px_12px_0_0_rgba(0,0,0,1)] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
+                        className="bg-white border border-[#1c1c19]/12 rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
                         onClick={(e) => e.stopPropagation()}
                     >
                         {/* Header */}
-                        <div className="flex justify-between items-center px-6 py-4 border-b-4 border-[#1c1c19] bg-[#fcf9f4]">
+                        <div className="flex justify-between items-center px-6 py-4 border-b border-[#1c1c19]/10 bg-[#f6f3ee]">
                             <div className="flex items-center gap-3">
-                                <div className="p-2 bg-[#1c1c19] text-white">
-                                    <Book size={20} />
+                                <div className="w-9 h-9 rounded-lg bg-[#0f4369]/10 text-[#0f4369] flex items-center justify-center">
+                                    <Book size={18} />
                                 </div>
-                                <h4 className="text-lg font-black text-[#1c1c19] uppercase italic tracking-tighter">
-                                    Historial Operativo de Bitácora
+                                <h4 className="text-base font-semibold text-[#1c1c19]">
+                                    Historial operativo de bitácora
                                 </h4>
                             </div>
 
-                            <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-2.5">
                                 <button
                                     onClick={() => isAdminMode ? setIsAdminMode(false) : setShowAdminInput(true)}
-                                    className={`text-[9px] flex items-center gap-1.5 px-3 py-1.5 border-2 border-[#1c1c19] font-black uppercase tracking-widest transition-all ${isAdminMode ? 'bg-red-600 text-white shadow-[2px_2px_0_0_rgba(0,0,0,1)]' : 'bg-white text-gray-500 hover:bg-[#f6f3ee]'}`}
+                                    className={`text-xs flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-medium transition-colors ${
+                                        isAdminMode
+                                            ? 'bg-red-600 text-white border-red-600'
+                                            : 'bg-white text-[#72777f] border-[#1c1c19]/15 hover:bg-[#fcf9f4] hover:text-[#1c1c19]'
+                                    }`}
                                 >
-                                    {isAdminMode ? <Unlock size={14} /> : <Lock size={14} />}
-                                    <span>{isAdminMode ? "Admin_Activo" : "Admin"}</span>
+                                    {isAdminMode ? <Unlock size={13} /> : <Lock size={13} />}
+                                    <span>{isAdminMode ? 'Admin activo' : 'Admin'}</span>
                                 </button>
-                                
-                                <button onClick={() => setIsOpen(false)} className="hover:text-red-600 transition-all">
-                                    <X size={32} strokeWidth={3} />
+
+                                <button onClick={() => setIsOpen(false)} className="p-1.5 rounded-lg text-[#72777f] hover:text-[#1c1c19] hover:bg-white transition-colors">
+                                    <X size={20} />
                                 </button>
                             </div>
                         </div>
 
                         {showAdminInput && (
-                            <div className="p-4 bg-[#1c1c19] text-white flex gap-4 items-center animate-in slide-in-from-top duration-300">
-                                <span className="text-[10px] font-black uppercase tracking-widest">Código de Acceso:</span>
-                                <input 
+                            <div className="px-6 py-3 bg-[#1c1c19] text-white flex gap-3 items-center">
+                                <span className="text-xs font-medium">Código de acceso:</span>
+                                <input
                                     type="password"
                                     value={adminCodeInput}
                                     onChange={(e) => setAdminCodeInput(e.target.value)}
@@ -98,67 +105,67 @@ const BitacoraManager = ({ notesStr, onChange, staffers = [] }) => {
                                             setAdminCodeInput('');
                                         }
                                     }}
-                                    className="bg-white/10 border-2 border-white/30 px-3 py-1 text-sm font-bold outline-none focus:border-white"
+                                    className="bg-white/10 border border-white/25 rounded-lg px-3 py-1 text-sm font-mono outline-none focus:border-white"
                                     placeholder="****"
                                 />
-                                <button onClick={() => setShowAdminInput(false)} className="text-[9px] font-bold underline">Cerrar</button>
+                                <button onClick={() => setShowAdminInput(false)} className="text-xs underline text-white/80 hover:text-white">Cerrar</button>
                             </div>
                         )}
 
                         {/* Body */}
-                        <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-[#f6f3ee]">
+                        <div className="flex-1 overflow-y-auto p-6 space-y-3 bg-[#fcf9f4]">
                             {entries.length === 0 && (
-                                <div className="text-center py-16 text-[#72777f] font-black uppercase italic tracking-[0.2em] opacity-40">
-                                    <Book size={64} className="mx-auto mb-4" />
-                                    Sin registros técnicos
+                                <div className="text-center py-14 text-[#72777f]">
+                                    <Book size={40} className="mx-auto mb-3 opacity-30" />
+                                    <p className="text-sm font-medium">Sin registros técnicos</p>
                                 </div>
                             )}
 
                             {entries.map((e, idx) => (
-                                <div key={idx} className="bg-white border-2 border-[#1c1c19] p-5 shadow-[4px_4px_0_0_rgba(28,28,25,1)] relative group">
-                                    <div className="flex justify-between items-start mb-3 border-b-2 border-gray-100 pb-2">
+                                <div key={idx} className="bg-white border border-[#1c1c19]/12 rounded-xl p-4 shadow-sm relative group">
+                                    <div className="flex justify-between items-start mb-2 pb-2 border-b border-[#1c1c19]/8">
                                         <div className="flex flex-col">
-                                            <span className="text-[8px] font-black text-[#72777f] uppercase tracking-tighter">{e.date}</span>
-                                            <span className="text-xs font-black text-[#0f4369] uppercase italic">{e.user}</span>
+                                            <span className="text-[11px] font-mono text-[#72777f]">{e.date}</span>
+                                            <span className="text-xs font-semibold text-[#0f4369]">{e.user}</span>
                                         </div>
                                         {isAdminMode && (
                                             <button
                                                 onClick={() => handleDeleteEntry(e.id)}
-                                                className="p-1 text-red-500 hover:bg-red-50 rounded transition-all"
+                                                className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                                             >
-                                                <Trash2 size={16} />
+                                                <Trash2 size={14} />
                                             </button>
                                         )}
                                     </div>
-                                    <p className="text-sm text-[#1c1c19] font-medium leading-relaxed">{e.text}</p>
+                                    <p className="text-sm text-[#1c1c19] leading-relaxed">{e.text}</p>
                                 </div>
                             ))}
                         </div>
 
                         {/* Footer */}
-                        <div className="p-6 bg-white border-t-4 border-[#1c1c19]">
-                            <div className="space-y-4">
+                        <div className="p-5 bg-white border-t border-[#1c1c19]/10">
+                            <div className="space-y-3">
                                 <SearchableStaffSelector
                                     staffers={staffers}
                                     value={selectedAuthorId}
                                     onChange={setSelectedAuthorId}
-                                    placeholder="Responsable del Reporte"
-                                    label="Validación de Usuario"
+                                    placeholder="Responsable del reporte"
+                                    label="Validación de usuario"
                                 />
-                                <div className="flex gap-4">
+                                <div className="flex gap-3">
                                     <textarea
                                         value={newEntry}
                                         onChange={(e) => setNewEntry(e.target.value)}
                                         placeholder="Escriba el avance técnico o incidencia..."
-                                        className="flex-1 text-sm border-2 border-[#1c1c19] p-4 font-bold focus:bg-[#fcf9f4] outline-none min-h-[100px] resize-none"
+                                        className="flex-1 text-sm border border-[#1c1c19]/15 rounded-xl p-3 bg-[#fcf9f4] focus:bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/20 outline-none min-h-[88px] resize-none transition-colors"
                                     />
                                     <button
                                         onClick={handleAdd}
                                         disabled={!newEntry.trim() || !selectedAuthorId}
-                                        className="bg-[#1c1c19] text-white w-20 flex flex-col items-center justify-center gap-2 hover:bg-[#0f4369] transition-all disabled:opacity-30 disabled:grayscale"
+                                        className="bg-[#0f4369] text-white w-20 rounded-xl flex flex-col items-center justify-center gap-1 hover:bg-[#0b3350] transition-colors disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                                     >
-                                        <Plus size={32} strokeWidth={3} />
-                                        <span className="text-[8px] font-black uppercase">Añadir</span>
+                                        <Plus size={20} />
+                                        <span className="text-[11px] font-medium">Añadir</span>
                                     </button>
                                 </div>
                             </div>

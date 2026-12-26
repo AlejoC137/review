@@ -31,73 +31,101 @@ export default function CallsModule({ project }) {
   }, [project?.id]);
 
   const getPriorityColor = (p) => {
-    if (p === 'CRÍTICA' || p === 'ALTA') return 'text-red-500 border-red-500 bg-red-50';
-    if (p === 'MEDIA') return 'text-yellow-600 border-yellow-600 bg-yellow-50';
-    return 'text-[#72777f] border-[#72777f] bg-gray-50';
+    if (p === 'CRÍTICA' || p === 'ALTA') return 'text-red-700 border-red-200 bg-red-50';
+    if (p === 'MEDIA') return 'text-amber-700 border-amber-200 bg-amber-50';
+    return 'text-[#72777f] border-[#1c1c19]/12 bg-[#f6f3ee]';
   };
 
   return (
-    <div className="p-8 max-w-5xl mx-auto h-full overflow-y-auto">
-      <div className="flex justify-between items-end mb-12 border-b-2 border-[#1c1c19] pb-6">
-        <div>
-          <h2 className="text-4xl font-black italic uppercase tracking-tighter flex items-center gap-4">
-            <Bell size={32} className="text-red-500" /> Centro de Llamados
-          </h2>
-          <p className="text-xs font-mono uppercase text-[#72777f] mt-2 tracking-widest">Monitoreo de incidencias y coordinación en tiempo real</p>
+    <div className="p-6 md:p-8 max-w-5xl mx-auto h-full overflow-y-auto space-y-8">
+      <div className="flex flex-wrap justify-between items-center gap-4 border-b border-[#1c1c19]/10 pb-5">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center shrink-0">
+            <Bell size={20} />
+          </div>
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-[#1c1c19]">Centro de Llamados</h2>
+            <p className="text-xs text-[#72777f] mt-0.5">Monitoreo de incidencias y coordinación en tiempo real.</p>
+          </div>
         </div>
-        <button className="flex items-center gap-2 px-6 py-3 bg-[#0f4369] text-white font-black text-[10px] uppercase shadow-[8px_8px_0_0_rgba(28,28,25,1)] hover:shadow-none translate-x-[-4px] translate-y-[-4px] hover:translate-x-0 hover:translate-y-0 transition-all">
-          <Plus size={16} /> Nuevo Reporte
+        <button className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0f4369] text-white text-xs font-medium hover:bg-[#0b3350] shadow-sm transition-colors">
+          <Plus size={15} /> Nuevo reporte
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
-        <div className="p-6 bg-[#f6f3ee] border-2 border-[#1c1c19]">
-          <span className="text-[10px] font-black uppercase text-[#72777f] block mb-1">Total Hoy</span>
-          <div className="text-4xl font-black italic">12</div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="p-5 bg-[#f6f3ee] border border-[#1c1c19]/12 rounded-xl">
+          <span className="text-xs font-medium text-[#72777f] block mb-1">Total hoy</span>
+          <div className="text-3xl font-bold text-[#1c1c19] tabular-nums">12</div>
         </div>
-        <div className="p-6 bg-red-50 border-2 border-red-500 text-red-600">
-          <span className="text-[10px] font-black uppercase block mb-1">Críticos</span>
-          <div className="text-4xl font-black italic">02</div>
+        <div className="p-5 bg-red-50 border border-red-200 rounded-xl text-red-700">
+          <span className="text-xs font-medium block mb-1">Críticos</span>
+          <div className="text-3xl font-bold tabular-nums">02</div>
         </div>
-        <div className="p-6 bg-white border-2 border-[#1c1c19]">
-          <span className="text-[10px] font-black uppercase text-[#72777f] block mb-1">Pendientes</span>
-          <div className="text-4xl font-black italic text-[#0f4369]">05</div>
+        <div className="p-5 bg-white border border-[#1c1c19]/12 rounded-xl shadow-sm">
+          <span className="text-xs font-medium text-[#72777f] block mb-1">Pendientes</span>
+          <div className="text-3xl font-bold text-[#0f4369] tabular-nums">05</div>
         </div>
-        <div className="p-6 bg-[#f6f3ee] border-2 border-[#1c1c19]">
-          <span className="text-[10px] font-black uppercase text-[#72777f] block mb-1">Resueltos</span>
-          <div className="text-4xl font-black italic opacity-30">248</div>
+        <div className="p-5 bg-[#f6f3ee] border border-[#1c1c19]/12 rounded-xl">
+          <span className="text-xs font-medium text-[#72777f] block mb-1">Resueltos</span>
+          <div className="text-3xl font-bold text-[#72777f] tabular-nums">248</div>
         </div>
       </div>
 
-      <div className="space-y-4">
-        {calls.map(call => (
-          <div key={call.id} className="group relative bg-white border-2 border-[#1c1c19] p-6 hover:-translate-y-1 transition-all cursor-pointer shadow-[8px_8px_0_0_rgba(28,28,25,0.05)] flex items-center justify-between overflow-hidden">
+      <div className="space-y-3">
+        {loading ? (
+          <div className="p-10 text-center bg-white border border-[#1c1c19]/12 rounded-xl text-xs text-[#72777f]">
+            Cargando llamados...
+          </div>
+        ) : calls.length === 0 ? (
+          <div className="p-10 text-center bg-white border border-dashed border-[#1c1c19]/15 rounded-xl text-xs text-[#72777f]">
+            No hay llamados o incidencias registradas.
+          </div>
+        ) : calls.map(call => (
+          <div
+            key={call.id}
+            className="group relative bg-white border border-[#1c1c19]/12 rounded-xl p-5 hover:shadow-md transition-all cursor-pointer shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 overflow-hidden"
+          >
             {call.priority === 'CRÍTICA' && (
               <div className="absolute top-0 left-0 w-1 h-full bg-red-500"></div>
             )}
 
-            <div className="flex gap-6 items-center">
-              <div className={`w-12 h-12 flex items-center justify-center border-2 border-[#1c1c19] ${call.finished === 'RESUELTO' ? 'bg-green-500 text-white' : 'bg-white'}`}>
-                {call.finished === 'RESUELTO' ? <CheckCircle size={20} /> : <AlertTriangle size={20} className={call.priority === 'CRÍTICA' ? 'text-red-500 animate-pulse' : ''} />}
+            <div className="flex gap-4 items-center">
+              <div
+                className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border ${
+                  call.finished === 'RESUELTO'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                    : 'bg-[#fcf9f4] border-[#1c1c19]/12 text-[#72777f]'
+                }`}
+              >
+                {call.finished === 'RESUELTO' ? (
+                  <CheckCircle size={20} />
+                ) : (
+                  <AlertTriangle size={20} className={call.priority === 'CRÍTICA' ? 'text-red-500 animate-pulse' : ''} />
+                )}
               </div>
 
               <div>
-                <div className="flex items-center gap-3 mb-1">
-                  <span className={`text-[8px] font-black px-1.5 py-0.5 border-2 uppercase ${getPriorityColor(call.priority)}`}>{call.priority}</span>
-                  <span className="text-[9px] font-mono font-black uppercase text-[#72777f]">{call.finished}</span>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${getPriorityColor(call.priority)}`}>
+                    {call.priority}
+                  </span>
+                  <span className="text-[11px] font-mono text-[#72777f]">{call.finished}</span>
                 </div>
-                <h3 className="text-xl font-black uppercase italic tracking-tighter">{call.title}</h3>
-                <div className="flex items-center gap-4 text-[10px] font-bold text-[#72777f] uppercase tracking-widest mt-1">
-                  <span className="flex items-center gap-1"><MapPin size={10} /> {call.loc}</span>
-                  <span className="flex items-center gap-1"><Clock size={10} /> {call.time}</span>
-                  <span className="flex items-center gap-1"><User size={10} /> {call.user}</span>
+                <h3 className="text-base font-semibold text-[#1c1c19]">{call.title}</h3>
+                <div className="flex flex-wrap items-center gap-4 text-xs text-[#72777f] mt-1">
+                  <span className="flex items-center gap-1"><MapPin size={12} /> {call.loc}</span>
+                  <span className="flex items-center gap-1"><Clock size={12} /> {call.time}</span>
+                  <span className="flex items-center gap-1"><User size={12} /> {call.user}</span>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
-              <button className="px-4 py-2 bg-[#f6f3ee] border-2 border-[#1c1c19] font-black text-[10px] uppercase hover:bg-[#1c1c19] hover:text-white transition-all">Ver Detalle</button>
-              <ChevronRight size={20} className="text-[#1c1c19]/20 group-hover:text-[#1c1c19] transition-all" />
+            <div className="flex items-center gap-2.5 shrink-0">
+              <button className="px-3.5 py-2 rounded-lg bg-[#f6f3ee] border border-[#1c1c19]/12 text-xs font-medium text-[#1c1c19] hover:bg-[#0f4369] hover:text-white hover:border-[#0f4369] transition-colors">
+                Ver detalle
+              </button>
+              <ChevronRight size={18} className="text-[#72777f]/50 group-hover:text-[#0f4369] transition-colors" />
             </div>
           </div>
         ))}

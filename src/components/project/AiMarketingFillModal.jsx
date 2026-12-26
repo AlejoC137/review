@@ -81,14 +81,13 @@ Debes devolver estrictamente un objeto JSON con esta estructura exacta, no añad
       let cleanJson = jsonInput.trim();
       if (cleanJson.startsWith('```json')) cleanJson = cleanJson.replace(/```json/g, '').trim();
       if (cleanJson.endsWith('```')) cleanJson = cleanJson.replace(/```/g, '').trim();
-      
+
       const parsed = JSON.parse(cleanJson);
-      
+
       if (!parsed.sides || !parsed.sides.A || !parsed.width_cm) {
         throw new Error("El JSON debe contener la estructura correcta con 'width_cm', 'height_cm' y 'sides'.");
       }
-      
-      // Asegurar que los IDs son únicos para evitar conflictos
+
       const generateId = () => Math.random().toString(36).substr(2, 9);
       if (parsed.sides.A.elements) parsed.sides.A.elements.forEach(el => el.id = generateId());
       if (parsed.sides.B && parsed.sides.B.elements) parsed.sides.B.elements.forEach(el => el.id = generateId());
@@ -109,68 +108,66 @@ Debes devolver estrictamente un objeto JSON con esta estructura exacta, no añad
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#fcf9f4]/95 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white border-4 border-[#1c1c19] shadow-[16px_16px_0_0_rgba(28,28,25,0.2)] w-full max-w-4xl my-8 flex flex-col max-h-[90vh]">
-        
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#1c1c19]/45 backdrop-blur-sm p-4 overflow-y-auto">
+      <div className="bg-white border border-[#1c1c19]/12 rounded-2xl shadow-xl w-full max-w-4xl my-8 flex flex-col max-h-[90vh] overflow-hidden">
         {/* Header */}
-        <div className="p-6 border-b-2 border-[#1c1c19] bg-[#0f4369] text-white flex justify-between items-center flex-none">
+        <div className="px-6 py-4 border-b border-[#1c1c19]/10 bg-[#0f4369] text-white flex justify-between items-center flex-none">
           <div className="flex items-center gap-3">
-            <Sparkles size={24} className="text-yellow-400 animate-pulse" />
+            <Sparkles size={20} className="text-amber-300" />
             <div>
-              <h3 className="text-xl font-black italic uppercase tracking-tighter">CO-PILOTO IA: GENERAR DISEÑO</h3>
-              <p className="text-[9px] text-white/70 uppercase tracking-widest font-mono">
+              <h3 className="text-base font-semibold">Co-piloto IA: Generar diseño</h3>
+              <p className="text-xs text-white/75 font-mono">
                 {materialTitle} ({materialType})
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="text-white hover:rotate-90 transition-transform">
-            <X size={24} />
+          <button onClick={onClose} className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors">
+            <X size={20} />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-8 flex-1 overflow-y-auto custom-scrollbar space-y-8">
-          
+        <div className="p-6 flex-1 overflow-y-auto custom-scrollbar space-y-6 bg-[#fcf9f4]">
           {/* Step 1 */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 border-b-2 border-[#1c1c19] pb-2">
-              <span className="bg-[#1c1c19] text-white font-black text-xs px-2 py-1">PASO 1</span>
-              <h4 className="text-sm font-black uppercase tracking-widest text-[#1c1c19]">Copiar Prompt de Generación</h4>
+          <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-5 shadow-sm space-y-3">
+            <div className="flex items-center gap-2.5 border-b border-[#1c1c19]/10 pb-2.5">
+              <span className="bg-[#0f4369] text-white font-semibold text-[11px] px-2.5 py-0.5 rounded-full">Paso 1</span>
+              <h4 className="text-sm font-semibold text-[#1c1c19]">Copiar prompt de generación</h4>
             </div>
             <div className="relative">
               <textarea
                 readOnly
                 value={generatedPrompt}
-                className="w-full bg-[#f6f3ee] border-2 border-[#1c1c19] p-4 text-[9px] font-mono focus:outline-none min-h-[150px] max-h-[250px] custom-scrollbar"
+                className="w-full bg-[#fcf9f4] border border-[#1c1c19]/15 rounded-lg p-4 text-[11px] font-mono text-[#1c1c19] focus:outline-none min-h-[160px] max-h-[250px] custom-scrollbar"
               />
               <button
                 onClick={handleCopyPrompt}
-                className={`absolute right-3 bottom-3 px-4 py-2 border-2 font-display font-black text-[9px] uppercase tracking-widest flex items-center gap-2 transition-all ${copied ? 'bg-green-600 text-white border-green-800' : 'bg-[#1c1c19] text-white border-[#1c1c19] hover:bg-[#0f4369]'}`}
+                className={`absolute right-3 bottom-3 px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors shadow-sm ${
+                  copied ? 'bg-emerald-600 text-white' : 'bg-[#1c1c19] text-white hover:bg-[#0f4369]'
+                }`}
               >
-                {copied ? <Check size={12} /> : <Copy size={12} />}
-                {copied ? 'COPIADO' : 'COPIAR PROMPT'}
+                {copied ? <Check size={13} /> : <Copy size={13} />}
+                {copied ? 'Copiado' : 'Copiar prompt'}
               </button>
             </div>
           </div>
 
           {/* Step 2 */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 border-b-2 border-[#1c1c19] pb-2">
-              <span className="bg-[#1c1c19] text-white font-black text-xs px-2 py-1">PASO 2</span>
-              <h4 className="text-sm font-black uppercase tracking-widest text-[#1c1c19]">Pegar y Validar Formato JSON</h4>
+          <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-5 shadow-sm space-y-4">
+            <div className="flex items-center gap-2.5 border-b border-[#1c1c19]/10 pb-2.5">
+              <span className="bg-[#0f4369] text-white font-semibold text-[11px] px-2.5 py-0.5 rounded-full">Paso 2</span>
+              <h4 className="text-sm font-semibold text-[#1c1c19]">Pegar y validar formato JSON</h4>
             </div>
 
-            <div className="space-y-2">
-              <textarea
-                value={jsonInput}
-                onChange={e => { setJsonInput(e.target.value); setPreviewData(null); setError(null); }}
-                placeholder="{ ... }"
-                className="w-full bg-[#1c1c19] text-green-400 font-mono border-2 border-[#1c1c19] p-4 text-[10px] focus:outline-none min-h-[150px] custom-scrollbar"
-              />
-            </div>
+            <textarea
+              value={jsonInput}
+              onChange={e => { setJsonInput(e.target.value); setPreviewData(null); setError(null); }}
+              placeholder="{ ... }"
+              className="w-full bg-[#1c1c19] text-emerald-300 font-mono border border-[#1c1c19]/20 rounded-lg p-4 text-xs focus:outline-none min-h-[150px] custom-scrollbar"
+            />
 
             {error && (
-              <div className="p-3 bg-red-100 text-red-700 text-xs font-bold uppercase border-l-4 border-red-500 font-sans">
+              <div className="p-3 bg-red-50 text-red-700 text-xs font-medium rounded-lg border border-red-200">
                 {error}
               </div>
             )}
@@ -179,30 +176,29 @@ Debes devolver estrictamente un objeto JSON con esta estructura exacta, no añad
               <button
                 onClick={handleValidate}
                 disabled={!jsonInput.trim()}
-                className="w-full py-3 bg-[#f6f3ee] text-[#1c1c19] border-2 border-[#1c1c19] font-display font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-[#e5e2dd] disabled:opacity-50 transition-colors"
+                className="w-full py-2.5 bg-[#f6f3ee] text-[#1c1c19] border border-[#1c1c19]/15 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 hover:bg-[#e5e2dd] disabled:opacity-50 transition-colors"
               >
-                <Check size={16} /> VALIDAR JSON
+                <Check size={15} /> Validar JSON
               </button>
             ) : (
-              <div className="bg-[#f6f3ee] border-2 border-[#1c1c19] p-6 space-y-4">
-                <h5 className="text-[10px] font-black uppercase bg-[#1c1c19] text-white px-2 py-1 inline-block">VISTA_PREVIA_DEL_DISEÑO</h5>
-                
-                <div className="border border-[#1c1c19]/10 bg-white p-3 space-y-1">
-                  <div className="text-[8px] font-mono text-[#72777f] uppercase font-black">TAMAÑO</div>
-                  <div className="text-xs font-bold">{previewData.width_cm}cm x {previewData.height_cm}cm</div>
-                  <div className="text-[9px] font-mono text-blue-600 bg-blue-50 border border-blue-100 p-2 mt-2 uppercase font-black">
-                    ✓ Contiene {(previewData.sides.A?.elements?.length || 0) + (previewData.sides.B?.elements?.length || 0)} elementos detectados.
-                  </div>
+              <div className="bg-[#f6f3ee] border border-[#1c1c19]/12 rounded-xl p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h5 className="text-xs font-semibold text-[#0f4369]">Vista previa del diseño</h5>
+                  <span className="text-[11px] font-mono bg-white px-2.5 py-0.5 rounded-full border border-[#1c1c19]/10 text-[#1c1c19]">
+                    {previewData.width_cm}cm × {previewData.height_cm}cm
+                  </span>
                 </div>
 
-                <div className="pt-2 border-t border-[#1c1c19]/10">
-                  <button
-                    onClick={handleApply}
-                    className="w-full py-4 bg-[#0f4369] text-white border-2 border-[#1c1c19] font-display font-black text-[11px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 hover:bg-[#1c1c19] transition-colors shadow-[6px_6px_0_0_rgba(28,28,25,0.15)]"
-                  >
-                    <Save size={16} /> APLICAR DISEÑO AL CANVAS
-                  </button>
+                <div className="text-xs text-[#0f4369] bg-sky-50 border border-sky-200 rounded-lg p-3 font-medium">
+                  Se detectaron {(previewData.sides.A?.elements?.length || 0) + (previewData.sides.B?.elements?.length || 0)} elementos en el diseño.
                 </div>
+
+                <button
+                  onClick={handleApply}
+                  className="w-full py-3 bg-[#0f4369] text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-2 hover:bg-[#0b3350] transition-colors shadow-sm"
+                >
+                  <Save size={15} /> Aplicar diseño al canvas
+                </button>
               </div>
             )}
           </div>

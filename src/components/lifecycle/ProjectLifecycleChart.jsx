@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Plus, ArrowRight, ArrowUp, ChevronLeft, User, Calendar, Save, Edit2, ChevronRight, Trash2 } from 'lucide-react';
+import { Plus, ArrowRight, ArrowUp, ChevronLeft, User, Calendar, Save, Edit2, ChevronRight, Trash2, Loader2 } from 'lucide-react';
 import LifecycleItem from './LifecycleItem';
 import { lifecycleService } from '../../services/lifecycleService';
 
@@ -28,7 +28,6 @@ function ProjectLifecycleChart() {
           return;
         }
         setProject(currentProject);
-        // El total_rows viene del objeto lifecycles unido
         const initialRows = currentProject.lifecycles?.total_rows || 8;
         setTotalRows(initialRows);
 
@@ -60,7 +59,7 @@ function ProjectLifecycleChart() {
       const updated = await lifecycleService.updateProject(projectId, editedProject);
       setProject(updated);
       setEditMode(false);
-    } catch (err) {
+    } catch {
       alert("Error al guardar cambios");
     } finally {
       setIsSaving(false);
@@ -73,7 +72,7 @@ function ProjectLifecycleChart() {
     try {
       const newStage = await lifecycleService.createStage({
         lifecycle_id: project.lifecycle_id,
-        name: name,
+        name,
         order_index: stages.length,
         estimated_days: 14
       });
@@ -97,14 +96,11 @@ function ProjectLifecycleChart() {
     try {
       await lifecycleService.deleteStage(stageToDelete.id);
 
-      // Ajustar actividades: remover de esta etapa y desplazar indices posteriores
       const updatedActivities = activities.map(a => {
         let newStart = a.start_stage_index;
         let newEnd = a.end_stage_index;
 
         if (a.start_stage_index === idx && a.end_stage_index === idx) {
-          // Estaba solo en esta etapa -> Borrar o mover a previa? 
-          // Borraremos por ahora para simplificar logic o mover a la anterior si existe
           return { ...a, _toDelete: true };
         }
 
@@ -115,14 +111,12 @@ function ProjectLifecycleChart() {
         return { ...a, start_stage_index: newStart, end_stage_index: newEnd };
       });
 
-      // Borrar huérfanas
       const toDeleteIds = updatedActivities.filter(a => a._toDelete).map(a => a.id);
       await Promise.all(toDeleteIds.map(id => lifecycleService.deleteActivity(id)));
 
       const finalActivities = updatedActivities.filter(a => !a._toDelete);
       await lifecycleService.updateActivitiesBatch(finalActivities);
 
-      // Reorderar etapas locales
       const remainingStages = stages.filter(s => s.id !== stageToDelete.id)
         .map((s, i) => ({ ...s, order_index: i }));
 
@@ -144,25 +138,18 @@ function ProjectLifecycleChart() {
 
       const finalStages = newStages.map((s, i) => ({ ...s, order_index: i }));
 
-      // Actualizar actividades sincronizadamente
       const updatedActivities = activities.map(a => {
-        let ns = a.start_stage_index;
-        let ne = a.end_stage_index;
-
-        // Si la actividad estaba en la etapa i paseada a i+1:
         const swapStage = (val) => {
           if (val === idx) return newIdx;
           if (val === newIdx) return idx;
           return val;
-        }
-
-        return { ...a, start_stage_index: swapStage(ns), end_stage_index: swapStage(ne) };
+        };
+        return { ...a, start_stage_index: swapStage(a.start_stage_index), end_stage_index: swapStage(a.end_stage_index) };
       });
 
       setStages(finalStages);
       setActivities(updatedActivities);
 
-      // Persistir
       await Promise.all([
         lifecycleService.updateActivitiesBatch(updatedActivities),
         ...finalStages.map(s => lifecycleService.updateStage(s.id, { order_index: s.order_index }))
@@ -192,7 +179,7 @@ function ProjectLifecycleChart() {
   };
 
   const handleTotalRowsChange = async (newVal) => {
-    const val = parseInt(newVal);
+    const val = parseInt(newVal, 10);
     setTotalRows(val);
     try {
       await lifecycleService.updateLifecycle(project.lifecycle_id, { total_rows: val });
@@ -208,7 +195,7 @@ function ProjectLifecycleChart() {
     const startY = e.clientY;
     const initialRows = totalRows;
     const rowHeight = 55;
-    let finalRows = initialRows; // Rastrear el valor más reciente
+    let finalRows = initialRows;
 
     const onMouseMove = (moveEvent) => {
       const deltaY = moveEvent.clientY - startY;
@@ -222,7 +209,6 @@ function ProjectLifecycleChart() {
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
       setIsResizingHeight(false);
-      // Persistir el valor final rastreado
       handleTotalRowsChange(finalRows);
     };
 
@@ -237,7 +223,7 @@ function ProjectLifecycleChart() {
       const newActivity = await lifecycleService.createActivity({
         project_id: projectId,
         lifecycle_id: project.lifecycle_id,
-        name: name,
+        name,
         start_stage_index: stageIndex,
         end_stage_index: stageIndex,
         specificity_level: 1
@@ -248,142 +234,230 @@ function ProjectLifecycleChart() {
     }
   };
 
-  if (loading) return (
-    <div className="min-h-screen bg-[#fcf9f4] flex flex-col items-center justify-center font-mono text-[#1c1c19] italic font-black animate-pulse">
-      CALIBRATING_INSTRUMENTS...
-    </div>
-  );
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#fcf9f4] flex flex-col items-center justify-center gap-2 text-[#72777f]">
+        <Loader2 size={24} className="animate-spin text-[#0f4369]" />
+        <span className="text-xs font-medium">Cargando ciclo de vida...</span>
+      </div>
+    );
+  }
 
   return (
-    <div className="relative bg-[#fcf9f4] flex flex-col font-sans text-[#1c1c19]">
-      <div className="fixed inset-0 pointer-events-none opacity-40" style={{
-        backgroundImage: 'radial-gradient(circle at center, rgba(28, 28, 25, 0.1) 1px, transparent 1px)',
-        backgroundSize: '24px 24px'
-      }} />
-
-      <header className="relative z-40 bg-[#fcf9f4] border-b-2 border-[#1c1c19] p-6 shadow-[0_4px_0_0_rgba(28,28,25,0.05)]">
-        <div className="max-w-[1800px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-          <div className="flex items-start gap-6">
-            <button onClick={() => navigate(-1)} className="bg-white border-2 border-[#1c1c19] p-2 hover:bg-[#e5e2dd] shadow-[4px_4px_0_0_rgba(28,28,25,1)] transition-all">
-              <ChevronLeft size={24} strokeWidth={3} />
+    <div className="relative bg-[#fcf9f4] flex flex-col text-[#1c1c19] min-h-screen">
+      {/* Header */}
+      <header className="relative z-40 bg-white border-b border-[#1c1c19]/12 px-6 py-4 shadow-sm">
+        <div className="max-w-[1800px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => navigate(-1)}
+              className="p-2 rounded-lg bg-[#f6f3ee] border border-[#1c1c19]/12 text-[#1c1c19] hover:bg-[#eae5dc] transition-colors"
+              title="Volver"
+            >
+              <ChevronLeft size={20} />
             </button>
             <div className="flex flex-col gap-1">
               {editMode ? (
-                <input className="text-4xl font-black italic tracking-tighter uppercase bg-transparent border-b-2 border-black focus:outline-none" value={editedProject.name} onChange={e => setEditedProject({ ...editedProject, name: e.target.value })} />
+                <input
+                  className="text-2xl font-bold tracking-tight bg-[#fcf9f4] border border-[#1c1c19]/15 rounded-lg px-3 py-1 focus:outline-none focus:ring-2 focus:ring-[#0f4369]/20"
+                  value={editedProject.name}
+                  onChange={e => setEditedProject({ ...editedProject, name: e.target.value })}
+                />
               ) : (
-                <h1 className="text-4xl font-black italic tracking-tighter uppercase italic">{project?.name}</h1>
+                <h1 className="text-2xl font-bold tracking-tight text-[#1c1c19]">{project?.name}</h1>
               )}
-              <span className="font-mono text-[9px] font-black tracking-widest bg-[#1c1c19] text-white px-2 py-0.5 w-fit uppercase">INFRA_ID: {project?.id}</span>
+              <span className="font-mono text-[11px] font-medium text-[#72777f] bg-[#f6f3ee] px-2 py-0.5 rounded-md w-fit">
+                ID: {project?.id}
+              </span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 bg-[#f6f3ee] border-2 border-[#1c1c19] p-4 shadow-[4px_4px_0_0_rgba(28,28,25,1)]">
-            <div className="flex flex-col gap-1 pr-6 border-r-2 border-[#1c1c19]/10">
-              <div className="flex items-center gap-2 text-[10px] font-black text-[#0f4369] uppercase font-mono"><User size={12} strokeWidth={3} /> RESPONSABLES</div>
-              {editMode ? <input className="text-xs font-bold bg-white border border-black/20 p-1" value={editedProject.responsible_party} onChange={e => setEditedProject({ ...editedProject, responsible_party: e.target.value })} /> : <div className="text-xs font-bold uppercase truncate max-w-[200px]">{project?.responsible_party || 'S_ASSIGN'}</div>}
+          <div className="flex flex-wrap items-center gap-5 bg-[#f6f3ee] rounded-xl border border-[#1c1c19]/12 px-5 py-3">
+            <div className="flex flex-col gap-0.5 pr-5 border-r border-[#1c1c19]/10">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#0f4369]">
+                <User size={12} /> Responsables
+              </div>
+              {editMode ? (
+                <input
+                  className="text-xs bg-white border border-[#1c1c19]/15 rounded-md px-2 py-1"
+                  value={editedProject.responsible_party}
+                  onChange={e => setEditedProject({ ...editedProject, responsible_party: e.target.value })}
+                />
+              ) : (
+                <div className="text-xs font-medium text-[#1c1c19] truncate max-w-[200px]">
+                  {project?.responsible_party || 'Sin asignar'}
+                </div>
+              )}
             </div>
-            <div className="flex flex-col gap-1 pr-6 border-r-2 border-[#1c1c19]/10">
-              <div className="flex items-center gap-2 text-[10px] font-black text-[#0f4369] uppercase font-mono"><Calendar size={12} strokeWidth={3} /> INICIO</div>
-              {editMode ? <input type="date" className="text-xs font-bold bg-white border border-black/20 p-1" value={editedProject.start_date} onChange={e => setEditedProject({ ...editedProject, start_date: e.target.value })} /> : <div className="text-xs font-bold uppercase">{project?.start_date || 'YYYY-MM-DD'}</div>}
+            <div className="flex flex-col gap-0.5 pr-5 border-r border-[#1c1c19]/10">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#0f4369]">
+                <Calendar size={12} /> Inicio
+              </div>
+              {editMode ? (
+                <input
+                  type="date"
+                  className="text-xs bg-white border border-[#1c1c19]/15 rounded-md px-2 py-1"
+                  value={editedProject.start_date}
+                  onChange={e => setEditedProject({ ...editedProject, start_date: e.target.value })}
+                />
+              ) : (
+                <div className="text-xs font-medium text-[#1c1c19]">{project?.start_date || '—'}</div>
+              )}
             </div>
-            <div className="flex flex-col gap-1 pr-4">
-              <div className="flex items-center gap-2 text-[10px] font-black text-[#0f4369] uppercase font-mono"><Calendar size={12} strokeWidth={3} /> FINAL</div>
-              {editMode ? <input type="date" className="text-xs font-bold bg-white border border-black/20 p-1" value={editedProject.end_date} onChange={e => setEditedProject({ ...editedProject, end_date: e.target.value })} /> : <div className="text-xs font-bold uppercase">{project?.end_date || 'YYYY-MM-DD'}</div>}
+            <div className="flex flex-col gap-0.5 pr-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#0f4369]">
+                <Calendar size={12} /> Final
+              </div>
+              {editMode ? (
+                <input
+                  type="date"
+                  className="text-xs bg-white border border-[#1c1c19]/15 rounded-md px-2 py-1"
+                  value={editedProject.end_date}
+                  onChange={e => setEditedProject({ ...editedProject, end_date: e.target.value })}
+                />
+              ) : (
+                <div className="text-xs font-medium text-[#1c1c19]">{project?.end_date || '—'}</div>
+              )}
             </div>
-            <button onClick={editMode ? handleSaveProjectMetadata : () => setEditMode(true)} className="ml-auto bg-[#0f4369] text-white p-2.5 hover:bg-[#1c1c19] transition-all">
-              {isSaving ? <div className="animate-spin text-white">...</div> : editMode ? <Save size={20} /> : <Edit2 size={20} />}
+            <button
+              onClick={editMode ? handleSaveProjectMetadata : () => setEditMode(true)}
+              className="ml-auto p-2.5 rounded-lg bg-[#0f4369] text-white hover:bg-[#0c3554] shadow-sm transition-all"
+              title={editMode ? 'Guardar' : 'Editar'}
+            >
+              {isSaving ? <Loader2 size={16} className="animate-spin" /> : editMode ? <Save size={16} /> : <Edit2 size={16} />}
             </button>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 relative p-12 overflow-x-auto overflow-y-visible" style={{ minWidth: '1200px' }}>
-        <div className="absolute left-6 top-0 bottom-0 flex flex-col justify-between py-24 z-10 pointer-events-none opacity-20">
-          <ArrowUp className="text-[#1c1c19]" strokeWidth={3} />
-          <div className="[writing-mode:vertical-lr] rotate-180 text-[10px] font-black font-mono uppercase tracking-[6px]">SPECIFICITY_LOD</div>
+      {/* Main Chart Grid */}
+      <main className="flex-1 relative p-8 lg:p-10 overflow-x-auto overflow-y-visible" style={{ minWidth: '1200px' }}>
+        <div className="absolute left-3 top-0 bottom-0 flex flex-col justify-between py-24 z-10 pointer-events-none opacity-40">
+          <ArrowUp size={16} className="text-[#72777f]" />
+          <div className="[writing-mode:vertical-lr] rotate-180 text-[11px] font-medium text-[#72777f] tracking-widest">
+            Especificidad LOD
+          </div>
         </div>
 
         <div
-          className="relative border-[3px] border-[#1c1c19] bg-white shadow-[12px_12px_0_0_rgba(28,28,25,0.05)] transition-all duration-300"
+          className="relative rounded-2xl border border-[#1c1c19]/12 bg-white shadow-sm transition-all"
           style={{ width: 'max-content', minWidth: '100%', height: `${totalRows * 55 + 100}px` }}
         >
-          <div className="absolute inset-0 pointer-events-none" style={{ display: 'grid', gridTemplateColumns: `repeat(${stages.length}, 250px)`, gridTemplateRows: `repeat(${totalRows * 2}, 1fr)`, padding: '24px', columnGap: '16px', rowGap: '0' }}>
-            {stages.map((_, i) => <div key={`v-${i}`} className="border-r border-[#1c1c19]/60 h-full" style={{ gridRow: `1 / span ${totalRows * 2}` }} />)}
-            {Array.from({ length: totalRows }).map((_, i) => <div key={`h-${i}`} className="border-b border-[#1c1c19]/60 w-full" style={{ gridRow: (i + 1) * 2 }} />)}
-
-            {/* Patrón de puntos ultra-visibles sincronizados con sub-niveles (27.5px de alto) */}
-            <div className="absolute inset-0" style={{
-              backgroundImage: 'radial-gradient(circle, rgba(15,67,105,0.8) 1.5px, transparent 1.5px)',
-              backgroundSize: '24px 27.5px',
-              backgroundPosition: '0 13.75px' 
-            }} />
+          {/* Background grid */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: `repeat(${stages.length}, 250px)`,
+              gridTemplateRows: `repeat(${totalRows * 2}, 1fr)`,
+              padding: '24px',
+              columnGap: '16px',
+              rowGap: '0'
+            }}
+          >
+            {stages.map((_, i) => (
+              <div key={`v-${i}`} className="border-r border-[#1c1c19]/10 h-full" style={{ gridRow: `1 / span ${totalRows * 2}` }} />
+            ))}
+            {Array.from({ length: totalRows }).map((_, i) => (
+              <div key={`h-${i}`} className="border-b border-[#1c1c19]/8 w-full" style={{ gridRow: (i + 1) * 2 }} />
+            ))}
+            <div
+              className="absolute inset-0 opacity-20"
+              style={{
+                backgroundImage: 'radial-gradient(circle, rgba(15,67,105,0.45) 1px, transparent 1px)',
+                backgroundSize: '24px 27.5px',
+                backgroundPosition: '0 13.75px'
+              }}
+            />
           </div>
 
-          <div className="relative h-full w-full" style={{ display: 'grid', gridTemplateColumns: `repeat(${stages.length}, 250px)`, gridTemplateRows: `repeat(${totalRows * 2}, 1fr)`, padding: '24px', columnGap: '16px', rowGap: '0' }}>
-            {/* BOTÓN "+" DESLIGADO Y PEQUEÑO (Fuera del flujo de etapas principales) */}
-            <div
+          <div
+            className="relative h-full w-full"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: `repeat(${stages.length}, 250px)`,
+              gridTemplateRows: `repeat(${totalRows * 2}, 1fr)`,
+              padding: '24px',
+              columnGap: '16px',
+              rowGap: '0'
+            }}
+          >
+            {/* Add stage floating button */}
+            <button
               onClick={handleCreateStage}
-              className="absolute -right-4 top-8 flex items-center justify-center w-8 h-8 rounded-full border-2 border-dashed border-[#1c1c19]/30 hover:border-[#1c1c19] hover:bg-white cursor-pointer transition-all text-[#1c1c19]/40 hover:text-[#1c1c19] shadow-sm hover:shadow-md z-50 bg-[#fcf9f4]"
+              className="absolute -right-4 top-8 flex items-center justify-center w-8 h-8 rounded-full border border-dashed border-[#0f4369]/40 hover:border-[#0f4369] hover:bg-[#0f4369] hover:text-white cursor-pointer transition-all text-[#0f4369] shadow-sm z-50 bg-white"
               title="Añadir nueva etapa"
             >
-              <Plus size={14} strokeWidth={4} />
-            </div>
+              <Plus size={15} />
+            </button>
 
             {stages.map((stage, idx) => (
               <div key={stage.id} style={{ gridColumn: idx + 1, gridRow: 1 }} className="group relative flex flex-col items-stretch justify-start">
-                {/* TÍTULO COMPACTO (REDUCCIÓN DE ESCALA) */}
-                <div className="relative z-10 bg-white border-[2px] border-[#1c1c19] p-4 shadow-[4px_4px_0_0_rgba(28,28,25,1)] mb-2 transition-transform hover:-translate-x-1 hover:-translate-y-1">
-                  {/* CONTROLES DE ETAPA */}
-                  <div className="absolute -top-3 -right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-white border-2 border-black p-1 shadow-[2px_2px_0_0_rgba(0,0,0,1)]">
-                    <button onClick={(e) => { e.stopPropagation(); handleMoveStage(idx, -1); }} disabled={idx === 0} className="p-1 hover:bg-[#1c1c19] hover:text-white rounded disabled:opacity-20"><ChevronLeft size={10} strokeWidth={3} /></button>
-                    <button onClick={(e) => { e.stopPropagation(); handleMoveStage(idx, 1); }} disabled={idx === stages.length - 1} className="p-1 hover:bg-[#1c1c19] hover:text-white rounded disabled:opacity-20"><ChevronRight size={10} strokeWidth={3} /></button>
-                    <button onClick={(e) => { e.stopPropagation(); handleDeleteStage(stage, idx); }} className="p-1 text-red-600 hover:bg-red-600 hover:text-white rounded"><Trash2 size={10} /></button>
+                <div className="relative z-10 bg-white rounded-xl border border-[#1c1c19]/15 px-4 py-3 shadow-sm mb-2">
+                  <div className="absolute -top-3 -right-2 flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity bg-white rounded-lg border border-[#1c1c19]/12 p-0.5 shadow-sm">
+                    <button onClick={(e) => { e.stopPropagation(); handleMoveStage(idx, -1); }} disabled={idx === 0} className="p-1 hover:bg-[#f6f3ee] rounded disabled:opacity-25">
+                      <ChevronLeft size={12} />
+                    </button>
+                    <button onClick={(e) => { e.stopPropagation(); handleMoveStage(idx, 1); }} disabled={idx === stages.length - 1} className="p-1 hover:bg-[#f6f3ee] rounded disabled:opacity-25">
+                      <ChevronRight size={12} />
+                    </button>
+                    <button onClick={(e) => { e.stopPropagation(); handleDeleteStage(stage, idx); }} className="p-1 text-[#dc2626] hover:bg-[#fee2e2] rounded">
+                      <Trash2 size={12} />
+                    </button>
                   </div>
 
                   <h2
-                    onClick={() => { const newName = window.prompt("Nombre de etapa:", stage.name); if (newName) handleUpdateStage(stage.id, { name: newName }); }}
-                    className="text-lg font-black italic uppercase tracking-tighter cursor-pointer hover:text-[#0f4369] leading-none"
+                    onClick={() => {
+                      const newName = window.prompt("Nombre de etapa:", stage.name);
+                      if (newName) handleUpdateStage(stage.id, { name: newName });
+                    }}
+                    className="text-sm font-semibold text-[#1c1c19] cursor-pointer hover:text-[#0f4369] truncate"
                   >
                     {stage.name}
                   </h2>
                 </div>
 
-                {/* BARRA NEGRA AÑADIR COMPACTA */}
                 <button
                   onClick={() => handleAddActivity(idx)}
-                  className="flex items-center justify-center gap-2 bg-[#1c1c19] text-white py-2 border-[2px] border-[#1c1c19] hover:bg-[#0f4369] transition-all shadow-[2px_2px_0_0_rgba(28,28,25,0.2)]"
+                  className="flex items-center justify-center gap-1.5 bg-[#0f4369] text-white py-1.5 rounded-lg hover:bg-[#0c3554] transition-all text-[11px] font-medium shadow-sm"
                 >
-                  <span className="text-[14px] font-black">+</span>
-                  <span className="text-[9px] font-black uppercase tracking-[0.2em]">AÑADIR</span>
+                  <Plus size={12} />
+                  <span>Añadir</span>
                 </button>
               </div>
             ))}
 
             {activities.map(activity => (
-              <LifecycleItem key={activity.id} activity={activity} stagesCount={stages.length} totalRows={totalRows} onUpdate={handleUpdateActivity} onDelete={handleDeleteActivity} />
+              <LifecycleItem
+                key={activity.id}
+                activity={activity}
+                stagesCount={stages.length}
+                totalRows={totalRows}
+                onUpdate={handleUpdateActivity}
+                onDelete={handleDeleteActivity}
+              />
             ))}
 
-            {/* TIRADOR PARA AJUSTAR ALTO (RESIZER) - INFERIOR */}
+            {/* Bottom Resizer */}
             <div
               onMouseDown={handleResizeHeightDown}
-              className="absolute bottom-0 left-0 right-0 h-6 cursor-ns-resize group/resizer flex items-center justify-center -mb-3 z-[60]"
+              className="absolute bottom-0 left-0 right-0 h-5 cursor-ns-resize group/resizer flex items-center justify-center -mb-2.5 z-[60]"
             >
-              <div className="w-24 h-1 bg-[#1c1c19]/20 group-hover/resizer:bg-[#0f4369] transition-all rounded-full" />
+              <div className="w-24 h-1 bg-[#1c1c19]/15 group-hover/resizer:bg-[#0f4369] transition-all rounded-full" />
               {isResizingHeight && (
-                <div className="absolute top-8 bg-[#1c1c19] text-white px-3 py-1 text-[10px] font-black font-mono uppercase tracking-widest shadow-[6px_6px_0_0_rgba(209,164,87,1)]">
-                  EXPANDING_GRID_LOD_{totalRows}
+                <div className="absolute top-7 bg-[#0f4369] text-white px-3 py-1 rounded-lg text-[11px] font-medium shadow-md">
+                  Filas: {totalRows}
                 </div>
               )}
             </div>
           </div>
         </div>
 
-        <div className="mt-8 flex justify-between items-center px-4 font-mono text-[10px] font-black opacity-30 text-[#1c1c19] tracking-[6px] uppercase">
-          <span>SYSTEM_TIMELINE_STAGES</span>
-          <ArrowRight strokeWidth={3} />
+        <div className="mt-5 flex justify-between items-center px-2 text-[11px] font-medium text-[#72777f]">
+          <span>Etapas de la línea de tiempo</span>
+          <ArrowRight size={15} />
         </div>
       </main>
-
     </div>
   );
 }

@@ -23,7 +23,7 @@ export const cleanObjectFromUuids = (obj) => {
 
 // Helper para renderizar objetos, arrays o valores simples de forma legible y elegante en el documento impreso
 export const renderObjectOrValue = (val) => {
-  if (val === null || val === undefined || val === '') return <span className="text-gray-400 italic font-mono">-</span>;
+  if (val === null || val === undefined || val === '') return <span className="text-[#72777f]/60 italic font-mono">-</span>;
 
   if (typeof val === 'string') {
     const trimmed = val.trim();
@@ -39,31 +39,33 @@ export const renderObjectOrValue = (val) => {
 
   if (typeof val === 'boolean') {
     return val ? (
-      <span className="bg-green-100 text-green-800 text-[9px] font-bold px-2 py-0.5 rounded border border-green-300 uppercase">TRUE</span>
+      <span className="bg-emerald-50 text-emerald-700 text-[11px] font-semibold px-2 py-0.5 rounded-md border border-emerald-200">
+        Sí
+      </span>
     ) : (
-      <span className="bg-red-100 text-red-800 text-[9px] font-bold px-2 py-0.5 rounded border border-red-300 uppercase">FALSE</span>
+      <span className="bg-red-50 text-red-700 text-[11px] font-semibold px-2 py-0.5 rounded-md border border-red-200">
+        No
+      </span>
     );
   }
 
   if (Array.isArray(val)) {
-    if (val.length === 0) return <span className="text-gray-400 italic uppercase text-[9px]">-</span>;
-    // Si es un arreglo de objetos complejos
+    if (val.length === 0) return <span className="text-[#72777f]/60 italic text-[11px]">-</span>;
     if (typeof val[0] === 'object') {
       return (
-        <div className="space-y-2 pl-3 border-l-2 border-gray-200 mt-1.5 w-full">
+        <div className="space-y-2 pl-3 border-l border-[#1c1c19]/15 mt-1.5 w-full">
           {val.map((item, idx) => (
-            <div key={idx} className="p-2 bg-[#fcf9f4] border border-gray-300 text-[9px] rounded shadow-[2px_2px_0_0_rgba(28,28,25,0.05)] w-full overflow-hidden">
+            <div key={idx} className="p-2.5 bg-[#fcf9f4] border border-[#1c1c19]/12 text-[11px] rounded-lg shadow-sm w-full overflow-hidden">
               {renderObjectOrValue(item)}
             </div>
           ))}
         </div>
       );
     }
-    // Si es un arreglo simple
     return (
       <ul className="list-disc list-inside mt-1 pl-2 space-y-0.5">
         {val.map((item, idx) => (
-          <li key={idx} className="text-[9px] text-gray-700 uppercase font-mono">{String(item)}</li>
+          <li key={idx} className="text-[11px] text-[#1c1c19]">{String(item)}</li>
         ))}
       </ul>
     );
@@ -72,20 +74,20 @@ export const renderObjectOrValue = (val) => {
   if (typeof val === 'object') {
     const cleaned = cleanObjectFromUuids(val);
     const entries = Object.entries(cleaned);
-    if (entries.length === 0) return <span className="text-gray-400 italic uppercase text-[9px]">-</span>;
+    if (entries.length === 0) return <span className="text-[#72777f]/60 italic text-[11px]">-</span>;
     return (
-      <div className="grid grid-cols-1 gap-1 text-[9px] mt-1.5 pl-3 border-l-2 border-gray-200 w-full overflow-hidden">
+      <div className="grid grid-cols-1 gap-1 text-[11px] mt-1.5 pl-3 border-l border-[#1c1c19]/15 w-full overflow-hidden">
         {entries.map(([k, v]) => (
           <div key={k} className="flex flex-col md:flex-row md:items-start gap-1 w-full overflow-hidden">
-            <span className="font-bold text-[#0f4369] uppercase min-w-[100px] break-all select-none">{k}:</span>
-            <span className="text-slate-700 flex-1 break-words">{renderObjectOrValue(v)}</span>
+            <span className="font-semibold text-[#0f4369] min-w-[100px] break-all select-none">{k}:</span>
+            <span className="text-[#1c1c19]/85 flex-1 break-words">{renderObjectOrValue(v)}</span>
           </div>
         ))}
       </div>
     );
   }
 
-  return <span className="font-medium text-slate-800 break-words">{String(val)}</span>;
+  return <span className="font-medium text-[#1c1c19] break-words">{String(val)}</span>;
 };
 
 export const formatDate = (dateString) => {

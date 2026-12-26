@@ -46,29 +46,29 @@ const SearchableSpaceSelector = ({
         <div className={`relative ${className}`} ref={wrapperRef}>
             <div
                 onClick={() => setIsOpen(!isOpen)}
-                style={{ height: '28px' }}
-                className="w-full px-2 text-[10px] font-bold border-2 border-[#1c1c19] flex items-center justify-between cursor-pointer bg-white hover:bg-[#f6f3ee] transition-all box-border"
+                style={{ height: '30px' }}
+                className="w-full px-2.5 text-[11px] font-semibold border border-[#1c1c19]/15 rounded-lg flex items-center justify-between cursor-pointer bg-white hover:bg-[#f6f3ee] transition-all box-border"
             >
-                <span className={`truncate ${!selectedSpace ? 'text-gray-400 italic' : 'text-[#1c1c19] uppercase'}`}>
+                <span className={`truncate ${!selectedSpace ? 'text-[#72777f] italic' : 'text-[#1c1c19] uppercase'}`}>
                     {displayValue}
                 </span>
-                <ChevronDown size={12} className="text-[#1c1c19] shrink-0 ml-1" />
+                <ChevronDown size={12} className="text-[#72777f] shrink-0 ml-1" />
             </div>
 
             {isOpen && (
-                <div className="absolute top-full left-0 right-0 mt-1 bg-white border-4 border-[#1c1c19] shadow-[6px_6px_0_0_rgba(0,0,0,1)] z-[100] max-h-64 flex flex-col overflow-hidden">
-                    <div className="p-2 border-b-2 border-[#1c1c19] bg-[#fcf9f4] flex items-center gap-2">
-                        <Search size={14} className="text-[#1c1c19]" />
+                <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-[#1c1c19]/12 rounded-xl shadow-lg z-[100] max-h-64 flex flex-col overflow-hidden">
+                    <div className="p-2 border-b border-[#1c1c19]/12 bg-[#fcf9f4] flex items-center gap-2">
+                        <Search size={14} className="text-[#72777f]" />
                         <input
                             autoFocus
                             type="text"
                             placeholder="Buscar espacio..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full bg-transparent border-none p-0 text-[11px] font-bold focus:ring-0 placeholder:text-gray-400 uppercase"
+                            className="w-full bg-transparent border-none p-0 text-[11px] font-medium text-[#1c1c19] focus:ring-0 focus:outline-none placeholder:text-[#72777f] uppercase"
                         />
                         {searchTerm && (
-                            <button onClick={() => setSearchTerm('')} className="text-gray-400 hover:text-[#1c1c19]">
+                            <button onClick={() => setSearchTerm('')} className="text-[#72777f] hover:text-[#1c1c19]">
                                 <X size={12} />
                             </button>
                         )}
@@ -83,13 +83,13 @@ const SearchableSpaceSelector = ({
                                         onChange(s.id || s._id);
                                         setIsOpen(false);
                                     }}
-                                    className={`px-3 py-2 text-[10px] hover:bg-[#0f4369] hover:text-white cursor-pointer flex items-center justify-between group transition-colors border-b border-gray-100 last:border-0 ${value === (s.id || s._id) ? 'bg-[#0f4369]/10' : ''}`}
+                                    className={`px-3 py-2 text-[11px] hover:bg-[#0f4369] hover:text-white cursor-pointer flex items-center justify-between group transition-colors border-b border-[#1c1c19]/8 last:border-0 ${value === (s.id || s._id) ? 'bg-[#0f4369]/8' : ''}`}
                                 >
                                     <div className="flex items-center gap-2 overflow-hidden">
-                                        <span className="font-black uppercase truncate">{s.name || s.nombre}</span>
+                                        <span className="font-semibold uppercase truncate">{s.name || s.nombre}</span>
                                         {s.apellido && <span className="opacity-70 truncate">{s.apellido}</span>}
                                         {s.piso && (
-                                            <span className="text-white text-[8px] font-black bg-[#0f4369] px-1.5 py-0.5 rounded shrink-0">
+                                            <span className="text-white text-[10.5px] font-semibold bg-[#0f4369] px-1.5 py-0.5 rounded-md shrink-0">
                                                 PISO {s.piso}
                                             </span>
                                         )}
@@ -98,7 +98,7 @@ const SearchableSpaceSelector = ({
                                 </div>
                             ))
                         ) : (
-                            <div className="p-4 text-center text-[10px] text-gray-400 italic font-bold uppercase">
+                            <div className="p-4 text-center text-[11px] text-[#72777f] italic font-medium uppercase">
                                 No se encontraron espacios
                             </div>
                         )}

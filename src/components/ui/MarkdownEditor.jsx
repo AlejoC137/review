@@ -36,7 +36,7 @@ const createMarkdownComponents = (fontSizePx = 12, customFont = '', textAlign = 
   },
   h2: ({ node, children, ...props }) => {
     const id = getHeadingId(children);
-    return <h2 id={id} style={{ fontSize: `${fontSizePx * 1.4}px`, fontFamily: customFont || undefined, textAlign }} className="font-display font-bold text-[#1c1c19] mt-10 mb-4 uppercase tracking-wide leading-tight border-b-2 border-[#1c1c19]/10 pb-2 scroll-mt-24 first:mt-0 last:mb-0" {...props}>{children}</h2>;
+    return <h2 id={id} style={{ fontSize: `${fontSizePx * 1.4}px`, fontFamily: customFont || undefined, textAlign }} className="font-display font-bold text-[#1c1c19] mt-10 mb-4 uppercase tracking-wide leading-tight border-b border-[#1c1c19]/12 pb-2 scroll-mt-24 first:mt-0 last:mb-0" {...props}>{children}</h2>;
   },
   h3: ({ node, children, ...props }) => {
     const id = getHeadingId(children);
@@ -54,7 +54,7 @@ const createMarkdownComponents = (fontSizePx = 12, customFont = '', textAlign = 
   em: ({ node, ...props }) => <em className="italic text-[#1c1c19]/80" {...props} />,
   code: ({ node, inline, ...props }) => inline
     ? <code style={{ fontSize: `${fontSizePx * 0.9}px` }} className="bg-[#f6f3ee] px-1.5 py-0.5 border border-[#1c1c19]/10 text-[#0f4369] font-mono rounded-sm break-all" {...props} />
-    : <pre className="bg-white border-2 border-[#1c1c19] p-6 mb-6 overflow-x-auto print:overflow-visible print:whitespace-pre-wrap print:break-words last:mb-0"><code style={{ fontSize: `${fontSizePx * 0.9}px` }} className="text-[#1c1c19] font-mono leading-relaxed" {...props} /></pre>,
+    : <pre className="bg-[#fcf9f4] border border-[#1c1c19]/12 rounded-xl p-5 mb-6 overflow-x-auto print:overflow-visible print:whitespace-pre-wrap print:break-words last:mb-0"><code style={{ fontSize: `${fontSizePx * 0.9}px` }} className="text-[#1c1c19] font-mono leading-relaxed" {...props} /></pre>,
   blockquote: ({ node, ...props }) => <blockquote style={{ fontSize: `${fontSizePx}px`, fontFamily: customFont || undefined }} className="border-l-4 border-[#0f4369] pl-6 py-3 mb-6 italic text-[#1c1c19]/80 bg-[#f6f3ee]/30 break-words last:mb-0" {...props} />,
   a: ({ node, ...props }) => <a className="text-[#0f4369] font-semibold underline decoration-1 underline-offset-4 hover:text-[#ba1a1a] hover:decoration-2 transition-all break-all" {...props} />,
   hr: () => <hr className="border-t border-[#1c1c19]/10 my-8" />,
@@ -77,7 +77,7 @@ const formatContent = (content) => {
 const editorTailwindStyles = `
   [&_.ProseMirror]:min-h-full [&_.ProseMirror]:outline-none
   [&_.ProseMirror_h1]:font-display [&_.ProseMirror_h1]:font-bold [&_.ProseMirror_h1]:text-[#1c1c19] [&_.ProseMirror_h1]:mt-6 [&_.ProseMirror_h1]:mb-8 [&_.ProseMirror_h1]:uppercase [&_.ProseMirror_h1]:tracking-widest [&_.ProseMirror_h1]:leading-tight [&_.ProseMirror_h1]:first:mt-0 [&_.ProseMirror_h1]:last:mb-0
-  [&_.ProseMirror_h2]:font-display [&_.ProseMirror_h2]:font-bold [&_.ProseMirror_h2]:text-[#1c1c19] [&_.ProseMirror_h2]:mt-10 [&_.ProseMirror_h2]:mb-4 [&_.ProseMirror_h2]:uppercase [&_.ProseMirror_h2]:tracking-wide [&_.ProseMirror_h2]:leading-tight [&_.ProseMirror_h2]:border-b-2 [&_.ProseMirror_h2]:border-[#1c1c19]/10 [&_.ProseMirror_h2]:pb-2 [&_.ProseMirror_h2]:first:mt-0 [&_.ProseMirror_h2]:last:mb-0
+  [&_.ProseMirror_h2]:font-display [&_.ProseMirror_h2]:font-bold [&_.ProseMirror_h2]:text-[#1c1c19] [&_.ProseMirror_h2]:mt-10 [&_.ProseMirror_h2]:mb-4 [&_.ProseMirror_h2]:uppercase [&_.ProseMirror_h2]:tracking-wide [&_.ProseMirror_h2]:leading-tight [&_.ProseMirror_h2]:border-b [&_.ProseMirror_h2]:border-[#1c1c19]/12 [&_.ProseMirror_h2]:pb-2 [&_.ProseMirror_h2]:first:mt-0 [&_.ProseMirror_h2]:last:mb-0
   [&_.ProseMirror_h3]:font-display [&_.ProseMirror_h3]:font-bold [&_.ProseMirror_h3]:text-[#1c1c19] [&_.ProseMirror_h3]:mt-8 [&_.ProseMirror_h3]:mb-3 [&_.ProseMirror_h3]:uppercase [&_.ProseMirror_h3]:tracking-wide [&_.ProseMirror_h3]:first:mt-0 [&_.ProseMirror_h3]:last:mb-0
   [&_.ProseMirror_h4]:font-display [&_.ProseMirror_h4]:font-bold [&_.ProseMirror_h4]:text-[#1c1c19] [&_.ProseMirror_h4]:mt-6 [&_.ProseMirror_h4]:mb-2 [&_.ProseMirror_h4]:uppercase [&_.ProseMirror_h4]:first:mt-0 [&_.ProseMirror_h4]:last:mb-0
   [&_.ProseMirror_p]:font-sans [&_.ProseMirror_p]:text-[#1c1c19]/90 [&_.ProseMirror_p]:leading-relaxed [&_.ProseMirror_p]:mb-6 [&_.ProseMirror_p]:break-words [&_.ProseMirror_p]:hyphens-auto [&_.ProseMirror_p]:last:mb-0
@@ -87,7 +87,7 @@ const editorTailwindStyles = `
   [&_.ProseMirror_strong]:font-black [&_.ProseMirror_strong]:text-black
   [&_.ProseMirror_em]:italic [&_.ProseMirror_em]:text-[#1c1c19]/80
   [&_.ProseMirror_code]:bg-[#f6f3ee] [&_.ProseMirror_code]:px-1.5 [&_.ProseMirror_code]:py-0.5 [&_.ProseMirror_code]:border [&_.ProseMirror_code]:border-[#1c1c19]/10 [&_.ProseMirror_code]:text-[#0f4369] [&_.ProseMirror_code]:font-mono [&_.ProseMirror_code]:rounded-sm [&_.ProseMirror_code]:break-all
-  [&_.ProseMirror_pre]:bg-white [&_.ProseMirror_pre]:border-2 [&_.ProseMirror_pre]:border-[#1c1c19] [&_.ProseMirror_pre]:p-6 [&_.ProseMirror_pre]:mb-6 [&_.ProseMirror_pre]:overflow-x-auto [&_.ProseMirror_pre]:last:mb-0
+  [&_.ProseMirror_pre]:bg-[#fcf9f4] [&_.ProseMirror_pre]:border [&_.ProseMirror_pre]:border-[#1c1c19]/12 [&_.ProseMirror_pre]:rounded-xl [&_.ProseMirror_pre]:p-5 [&_.ProseMirror_pre]:mb-6 [&_.ProseMirror_pre]:overflow-x-auto [&_.ProseMirror_pre]:last:mb-0
   [&_.ProseMirror_pre_code]:bg-transparent [&_.ProseMirror_pre_code]:p-0 [&_.ProseMirror_pre_code]:border-0 [&_.ProseMirror_pre_code]:text-[#1c1c19]
   [&_.ProseMirror_blockquote]:border-l-4 [&_.ProseMirror_blockquote]:border-[#0f4369] [&_.ProseMirror_blockquote]:pl-6 [&_.ProseMirror_blockquote]:py-3 [&_.ProseMirror_blockquote]:mb-6 [&_.ProseMirror_blockquote]:italic [&_.ProseMirror_blockquote]:text-[#1c1c19]/80 [&_.ProseMirror_blockquote]:bg-[#f6f3ee]/30 [&_.ProseMirror_blockquote]:break-words [&_.ProseMirror_blockquote]:last:mb-0
   [&_.ProseMirror_a]:text-[#0f4369] [&_.ProseMirror_a]:font-semibold [&_.ProseMirror_a]:underline [&_.ProseMirror_a]:decoration-1 [&_.ProseMirror_a]:underline-offset-4 hover:[&_.ProseMirror_a]:text-[#ba1a1a] hover:[&_.ProseMirror_a]:decoration-2 [&_.ProseMirror_a]:transition-all [&_.ProseMirror_a]:break-all
@@ -197,7 +197,7 @@ const MarkdownEditor = ({ value, onChange, isEditing = false, className = "", he
   }
 
   return (
-    <div className={`flex flex-col border-2 border-[#1c1c19] shadow-[8px_8px_0_0_rgba(28,28,25,0.1)] bg-white print:border-none print:shadow-none ${className}`} style={{ minHeight: height }}>
+    <div className={`flex flex-col border border-[#1c1c19]/12 rounded-xl overflow-hidden shadow-sm bg-white print:border-none print:shadow-none ${className}`} style={{ minHeight: height }}>
       {/* Dynamic styles for Tiptap */}
       <style>{`
         .ProseMirror {
@@ -214,7 +214,7 @@ const MarkdownEditor = ({ value, onChange, isEditing = false, className = "", he
       `}</style>
 
       {/* Editor Toolbar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between p-3 bg-[#e5e2dd] border-b-2 border-[#1c1c19] gap-3 print:hidden overflow-x-auto">
+      <div className="flex flex-col md:flex-row md:items-center justify-between p-2.5 bg-[#f6f3ee] border-b border-[#1c1c19]/12 gap-3 print:hidden overflow-x-auto">
         <div className="flex flex-nowrap items-center gap-1 min-w-max">
           <button type="button" onClick={() => handleAction(e => e.chain().focus().toggleBold().run(), '**', '**')} title="Negrita" className="p-2 hover:bg-[#fcf9f4] hover:shadow-sm text-[#1c1c19] transition-all border border-transparent hover:border-[#1c1c19]">
             <Bold size={16} />
@@ -284,11 +284,11 @@ const MarkdownEditor = ({ value, onChange, isEditing = false, className = "", he
           </button>
         </div>
 
-        <div className="flex bg-[#1c1c19] p-0.5 border-2 border-[#1c1c19] self-start md:self-auto shrink-0 mt-2 md:mt-0">
-          <button type="button" onClick={() => setViewMode('code')} className={`flex items-center gap-2 px-3 md:px-4 py-1.5 text-[10px] md:text-[11px] font-display font-bold tracking-widest uppercase transition-all ${viewMode === 'code' ? 'bg-[#fcf9f4] text-[#1c1c19]' : 'text-[#f6f3ee] hover:text-[#e5e2dd]'}`}>
+        <div className="flex bg-white p-0.5 border border-[#1c1c19]/12 rounded-lg self-start md:self-auto shrink-0 mt-2 md:mt-0">
+          <button type="button" onClick={() => setViewMode('code')} className={`flex items-center gap-2 px-3 md:px-3.5 py-1.5 rounded-md text-[11px] font-display font-semibold tracking-wider uppercase transition-all ${viewMode === 'code' ? 'bg-[#0f4369] text-white shadow-sm' : 'text-[#72777f] hover:text-[#1c1c19]'}`}>
             <Code size={14} /> <span className="hidden xs:inline">CÓDIGO CRUDO</span>
           </button>
-          <button type="button" onClick={() => setViewMode('visual')} className={`flex items-center gap-2 px-3 md:px-4 py-1.5 text-[10px] md:text-[11px] font-display font-bold tracking-widest uppercase transition-all ${viewMode === 'visual' ? 'bg-[#fcf9f4] text-[#1c1c19]' : 'text-[#f6f3ee] hover:text-[#e5e2dd]'}`}>
+          <button type="button" onClick={() => setViewMode('visual')} className={`flex items-center gap-2 px-3 md:px-3.5 py-1.5 rounded-md text-[11px] font-display font-semibold tracking-wider uppercase transition-all ${viewMode === 'visual' ? 'bg-[#0f4369] text-white shadow-sm' : 'text-[#72777f] hover:text-[#1c1c19]'}`}>
             <Eye size={14} /> <span className="hidden xs:inline">WYSIWYG</span>
           </button>
         </div>

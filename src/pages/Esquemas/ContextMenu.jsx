@@ -39,9 +39,9 @@ export default function ContextMenu({
     <div
       style={{ top: y, left: x }}
       onClick={(e) => e.stopPropagation()}
-      className="fixed z-[450] min-w-[200px] bg-[#fcf9f4] border-2 border-[#1c1c19] shadow-[6px_6px_0_0_rgba(28,28,25,1)] py-1"
+      className="fixed z-[450] min-w-[200px] bg-[#fcf9f4] border border-[#1c1c19]/12 shadow-md py-1"
     >
-      <div className="px-3 py-1.5 border-b border-[#1c1c19]/20 text-[10px] font-black uppercase truncate text-[#0f4369]">
+      <div className="px-3 py-1.5 border-b border-[#1c1c19]/20 text-[11px] font-semibold uppercase truncate text-[#0f4369]">
         {node.name}
       </div>
       {items.map(({ label, icon: Icon, onClick, danger }) => (

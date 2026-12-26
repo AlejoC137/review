@@ -27,7 +27,7 @@ const createMarkdownComponents = (fontSizePx = 12) => ({
   },
   h2: ({ node, children, ...props }) => {
     const id = getHeadingId(children);
-    return <h2 id={id} style={{ fontSize: `${fontSizePx * 1.4}px` }} className="font-display font-bold text-[#1c1c19] mt-10 mb-4 uppercase tracking-wide leading-tight border-b-2 border-[#1c1c19]/10 pb-2 scroll-mt-24" {...props}>{children}</h2>;
+    return <h2 id={id} style={{ fontSize: `${fontSizePx * 1.4}px` }} className="font-display font-bold text-[#1c1c19] mt-10 mb-4 uppercase tracking-wide leading-tight border-b border-[#1c1c19]/12 pb-2 scroll-mt-24" {...props}>{children}</h2>;
   },
   h3: ({ node, children, ...props }) => {
     const id = getHeadingId(children);
@@ -45,7 +45,7 @@ const createMarkdownComponents = (fontSizePx = 12) => ({
   em: ({ node, ...props }) => <em className="italic text-[#1c1c19]/80" {...props} />,
   code: ({ node, inline, ...props }) => inline
     ? <code style={{ fontSize: `${fontSizePx * 0.9}px` }} className="bg-[#f6f3ee] px-1.5 py-0.5 border border-[#1c1c19]/10 text-[#0f4369] font-mono rounded-sm break-all" {...props} />
-    : <pre className="bg-white border-2 border-[#1c1c19] p-6 mb-6 overflow-x-auto print:overflow-visible print:whitespace-pre-wrap print:break-words"><code style={{ fontSize: `${fontSizePx * 0.9}px` }} className="text-[#1c1c19] font-mono leading-relaxed" {...props} /></pre>,
+    : <pre className="bg-[#fcf9f4] border border-[#1c1c19]/12 rounded-xl p-5 mb-6 overflow-x-auto print:overflow-visible print:whitespace-pre-wrap print:break-words"><code style={{ fontSize: `${fontSizePx * 0.9}px` }} className="text-[#1c1c19] font-mono leading-relaxed" {...props} /></pre>,
   blockquote: ({ node, ...props }) => <blockquote style={{ fontSize: `${fontSizePx}px` }} className="border-l-4 border-[#0f4369] pl-6 py-3 mb-6 italic text-[#1c1c19]/80 bg-[#f6f3ee]/30 break-words" {...props} />,
   a: ({ node, ...props }) => <a className="text-[#0f4369] font-semibold underline decoration-1 underline-offset-4 hover:text-[#ba1a1a] hover:decoration-2 transition-all break-all" {...props} />,
   hr: () => <hr className="border-t border-[#1c1c19]/10 my-8" />,
@@ -110,37 +110,37 @@ const MarkdownEditorClassic = ({ value, onChange, isEditing = false, className =
   }
 
   return (
-    <div className={`flex flex-col border-2 border-[#1c1c19] shadow-[8px_8px_0_0_rgba(28,28,25,0.1)] bg-white print:border-none print:shadow-none ${className}`} style={{ minHeight: height }}>
+    <div className={`flex flex-col border border-[#1c1c19]/12 rounded-xl overflow-hidden shadow-sm bg-white print:border-none print:shadow-none ${className}`} style={{ minHeight: height }}>
       {/* Editor Toolbar - Hidden on Print */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between p-3 bg-[#e5e2dd] border-b-2 border-[#1c1c19] gap-3 print:hidden">
+      <div className="flex flex-col md:flex-row md:items-center justify-between p-2.5 bg-[#f6f3ee] border-b border-[#1c1c19]/12 gap-3 print:hidden">
         <div className="flex flex-wrap items-center gap-1">
-          <button type="button" onClick={() => insertMarkdown('**', '**')} disabled={viewMode === 'visual'} className="p-2 hover:bg-[#fcf9f4] hover:shadow-sm text-[#1c1c19] transition-all disabled:opacity-30 border border-transparent hover:border-[#1c1c19]">
+          <button type="button" onClick={() => insertMarkdown('**', '**')} disabled={viewMode === 'visual'} className="p-2 rounded-lg hover:bg-white hover:shadow-sm text-[#1c1c19] transition-all disabled:opacity-30 border border-transparent hover:border-[#1c1c19]/15">
             <Bold size={16} />
           </button>
-          <button type="button" onClick={() => insertMarkdown('_', '_')} disabled={viewMode === 'visual'} className="p-2 hover:bg-[#fcf9f4] hover:shadow-sm text-[#1c1c19] transition-all disabled:opacity-30 border border-transparent hover:border-[#1c1c19]">
+          <button type="button" onClick={() => insertMarkdown('_', '_')} disabled={viewMode === 'visual'} className="p-2 rounded-lg hover:bg-white hover:shadow-sm text-[#1c1c19] transition-all disabled:opacity-30 border border-transparent hover:border-[#1c1c19]/15">
             <Italic size={16} />
           </button>
-          <div className="w-px h-6 bg-[#1c1c19]/20 mx-1 md:mx-2" />
-          <button type="button" onClick={() => insertMarkdown('### ')} disabled={viewMode === 'visual'} className="p-2 hover:bg-[#fcf9f4] hover:shadow-sm text-[#1c1c19] transition-all disabled:opacity-30 border border-transparent hover:border-[#1c1c19] flex items-center gap-0.5">
-            <Type size={16} /><span className="text-[10px] font-bold">1</span>
+          <div className="w-px h-6 bg-[#1c1c19]/15 mx-1 md:mx-2" />
+          <button type="button" onClick={() => insertMarkdown('### ')} disabled={viewMode === 'visual'} className="p-2 rounded-lg hover:bg-white hover:shadow-sm text-[#1c1c19] transition-all disabled:opacity-30 border border-transparent hover:border-[#1c1c19]/15 flex items-center gap-0.5">
+            <Type size={16} /><span className="text-[11px] font-semibold">1</span>
           </button>
-          <button type="button" onClick={() => insertMarkdown('#### ')} disabled={viewMode === 'visual'} className="p-2 hover:bg-[#fcf9f4] hover:shadow-sm text-[#1c1c19] transition-all disabled:opacity-30 border border-transparent hover:border-[#1c1c19] flex items-center gap-0.5">
-            <Type size={16} /><span className="text-[10px] font-bold">2</span>
+          <button type="button" onClick={() => insertMarkdown('#### ')} disabled={viewMode === 'visual'} className="p-2 rounded-lg hover:bg-white hover:shadow-sm text-[#1c1c19] transition-all disabled:opacity-30 border border-transparent hover:border-[#1c1c19]/15 flex items-center gap-0.5">
+            <Type size={16} /><span className="text-[11px] font-semibold">2</span>
           </button>
-          <div className="w-px h-6 bg-[#1c1c19]/20 mx-1 md:mx-2" />
-          <button type="button" onClick={() => insertMarkdown('- ')} disabled={viewMode === 'visual'} className="p-2 hover:bg-[#fcf9f4] hover:shadow-sm text-[#1c1c19] transition-all disabled:opacity-30 border border-transparent hover:border-[#1c1c19]">
+          <div className="w-px h-6 bg-[#1c1c19]/15 mx-1 md:mx-2" />
+          <button type="button" onClick={() => insertMarkdown('- ')} disabled={viewMode === 'visual'} className="p-2 rounded-lg hover:bg-white hover:shadow-sm text-[#1c1c19] transition-all disabled:opacity-30 border border-transparent hover:border-[#1c1c19]/15">
             <List size={16} />
           </button>
-          <button type="button" onClick={() => insertMarkdown('[', '](url)')} disabled={viewMode === 'visual'} className="p-2 hover:bg-[#fcf9f4] hover:shadow-sm text-[#1c1c19] transition-all disabled:opacity-30 border border-transparent hover:border-[#1c1c19]">
+          <button type="button" onClick={() => insertMarkdown('[', '](url)')} disabled={viewMode === 'visual'} className="p-2 rounded-lg hover:bg-white hover:shadow-sm text-[#1c1c19] transition-all disabled:opacity-30 border border-transparent hover:border-[#1c1c19]/15">
             <LinkIcon size={16} />
           </button>
         </div>
 
-        <div className="flex bg-[#1c1c19] p-0.5 border-2 border-[#1c1c19] self-start md:self-auto">
-          <button type="button" onClick={() => setViewMode('code')} className={`flex items-center gap-2 px-3 md:px-4 py-1.5 text-[10px] md:text-[11px] font-display font-bold tracking-widest uppercase transition-all ${viewMode === 'code' ? 'bg-[#fcf9f4] text-[#1c1c19]' : 'text-[#f6f3ee] hover:text-[#e5e2dd]'}`}>
+        <div className="flex bg-white p-0.5 border border-[#1c1c19]/12 rounded-lg self-start md:self-auto">
+          <button type="button" onClick={() => setViewMode('code')} className={`flex items-center gap-2 px-3 md:px-3.5 py-1.5 rounded-md text-[11px] font-display font-semibold tracking-wider uppercase transition-all ${viewMode === 'code' ? 'bg-[#0f4369] text-white shadow-sm' : 'text-[#72777f] hover:text-[#1c1c19]'}`}>
             <Code size={14} /> <span className="hidden xs:inline">CÓDIGO</span>
           </button>
-          <button type="button" onClick={() => setViewMode('visual')} className={`flex items-center gap-2 px-3 md:px-4 py-1.5 text-[10px] md:text-[11px] font-display font-bold tracking-widest uppercase transition-all ${viewMode === 'visual' ? 'bg-[#fcf9f4] text-[#1c1c19]' : 'text-[#f6f3ee] hover:text-[#e5e2dd]'}`}>
+          <button type="button" onClick={() => setViewMode('visual')} className={`flex items-center gap-2 px-3 md:px-3.5 py-1.5 rounded-md text-[11px] font-display font-semibold tracking-wider uppercase transition-all ${viewMode === 'visual' ? 'bg-[#0f4369] text-white shadow-sm' : 'text-[#72777f] hover:text-[#1c1c19]'}`}>
             <Eye size={14} /> <span className="hidden xs:inline">VISUAL</span>
           </button>
         </div>

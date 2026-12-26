@@ -9,50 +9,50 @@ const ParallelActionCard = ({ action, staffers, onChange, onDelete, onDragStart,
             onDragEnd={(e) => { e.stopPropagation(); if (onDragEnd) onDragEnd(e); }}
             onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); if (onDragOver) onDragOver(e, index); }}
             onDrop={(e) => { e.preventDefault(); e.stopPropagation(); onDrop(e, index); }}
-            className={`w-full bg-white border-2 border-[#1c1c19] p-2 shadow-[3px_3px_0_0_rgba(0,0,0,1)] relative group flex items-center justify-between cursor-grab active:cursor-grabbing hover:bg-[#fcf9f4] transition-all ${action.completed ? 'opacity-50 grayscale' : ''}`}
+            className={`w-full bg-white border border-[#1c1c19]/12 rounded-xl px-3 py-2 shadow-sm relative group flex items-center justify-between cursor-grab active:cursor-grabbing hover:bg-[#fcf9f4] hover:shadow-md transition-all overflow-hidden ${action.completed ? 'opacity-55 grayscale' : ''}`}
         >
             <div
-                className="absolute top-0 left-0 w-full h-1 bg-[#d1a457] transition-colors"
+                className="absolute top-0 left-0 w-1 h-full transition-colors"
                 style={{ backgroundColor: action.completed ? '#9ca3af' : '#d1a457' }}
             ></div>
 
-            <div className="flex flex-1 items-center gap-3 pl-1">
+            <div className="flex flex-1 items-center gap-3 pl-2">
                 <input
                     type="text"
                     value={action.description || ''}
                     onMouseDown={(e) => e.stopPropagation()}
                     onChange={(e) => onChange('description', e.target.value)}
                     placeholder="Acción paralela..."
-                    className="flex-1 text-[13px] font-black text-[#1c1c19] bg-transparent border-none p-0 focus:ring-0 placeholder:text-gray-300 italic"
+                    className="flex-1 text-xs font-medium text-[#1c1c19] bg-transparent border-none p-0 focus:ring-0 placeholder:text-[#72777f]/60"
                 />
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5 shrink-0">
                     <select
                         value={action.executor_id || ''}
                         onMouseDown={(e) => e.stopPropagation()}
                         onChange={(e) => onChange('executor_id', e.target.value)}
-                        className="text-[8px] font-black uppercase text-[#0f4369] bg-[#0f4369]/5 border-none px-1.5 py-0.5 focus:ring-0 w-24 truncate"
+                        className="text-[11px] font-medium text-[#0f4369] bg-[#0f4369]/8 border border-[#0f4369]/15 rounded-md px-2 py-0.5 focus:ring-0 w-28 truncate"
                     >
-                        <option value="">- RESP -</option>
+                        <option value="">Sin resp.</option>
                         {staffers.map((s, idx) => (
                             <option key={s.id || idx} value={s.id}>{s.name}</option>
                         ))}
                     </select>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                         <input
                             type="checkbox"
                             checked={!!action.completed}
                             onMouseDown={(e) => e.stopPropagation()}
                             onChange={(e) => onChange('completed', e.target.checked)}
-                            className="h-3.5 w-3.5 border-2 border-[#1c1c19] accent-[#0f4369]"
+                            className="h-3.5 w-3.5 rounded accent-[#0f4369]"
                         />
                         <button
                             onMouseDown={(e) => e.stopPropagation()}
                             onClick={onDelete}
-                            className="text-red-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="text-red-500 hover:text-red-700 opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded"
                         >
-                            <Trash2 size={12} />
+                            <Trash2 size={13} />
                         </button>
                     </div>
                 </div>

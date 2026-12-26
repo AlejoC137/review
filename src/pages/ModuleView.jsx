@@ -1,10 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import ModuleDetailCard from '../components/modules/ModuleDetailCard';
 import { useRoadmapProgress } from '../hooks/useRoadmapProgress';
-import { ArrowLeft } from 'lucide-react';
-
-
+import { ArrowLeft, Loader2 } from 'lucide-react';
 
 export default function ModuleView() {
   const { moduleId } = useParams();
@@ -19,20 +17,21 @@ export default function ModuleView() {
   }, [loading, moduleData, navigate]);
 
   return (
-    <div className="container mx-auto relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-500 pt-8 px-4 md:p-8">
+    <div className="container mx-auto relative z-10 pt-6 px-4 md:p-8">
       <button
         onClick={() => navigate(-1)}
-        className="flex items-center text-xs font-display font-bold tracking-widest uppercase text-[#1c1c19] hover:bg-[#e5e2dd] transition-colors mb-8 group border-2 border-[#1c1c19] px-4 py-3 bg-[#fcf9f4] shadow-[4px_4px_0_0_rgba(28,28,25,0.1)] active:translate-y-[2px]"
+        className="inline-flex items-center gap-2 text-xs font-medium text-[#1c1c19] hover:bg-[#f6f3ee] transition-colors mb-6 group border border-[#1c1c19]/12 rounded-lg px-3.5 py-2 bg-white shadow-sm"
       >
-        <ArrowLeft className="mr-3 group-hover:-translate-x-1 transition-transform" size={16} strokeWidth={2.5} />
-        Return_To_Drafting_Board
+        <ArrowLeft className="group-hover:-translate-x-0.5 transition-transform" size={15} />
+        Volver al tablero
       </button>
 
       {moduleData ? (
         <ModuleDetailCard moduleData={moduleData} />
       ) : (
-        <div className="font-display font-bold text-[#1c1c19] uppercase tracking-widest text-sm bg-[#f6f3ee] border-2 border-[#1c1c19] shadow-[4px_4px_0_0_rgba(28,28,25,0.1)] px-6 py-3 inline-block mt-10">
-          INITIALIZING_DATA...
+        <div className="inline-flex items-center gap-2 text-xs font-medium text-[#72777f] bg-white border border-[#1c1c19]/12 rounded-xl shadow-sm px-5 py-3 mt-4">
+          <Loader2 size={15} className="animate-spin text-[#0f4369]" />
+          <span>Cargando módulo...</span>
         </div>
       )}
     </div>
