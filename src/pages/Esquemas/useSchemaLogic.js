@@ -1,5 +1,5 @@
 import { useState, useRef, useMemo, useEffect, useCallback } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { supabase } from '../../services/supabaseClient';
 import { INITIAL_MIND_MAP_DATA, MARKER_COLORS } from './constants';
 import { layoutTree } from './layoutTree';
 import { buildTreeFromFlatNodes, flattenTreeToNodes } from '../../utils/schemaUtils';
