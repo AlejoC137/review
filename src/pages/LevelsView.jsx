@@ -1,16 +1,48 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Layers, Search, Plus, Trash2, X, Loader2, Save, ArrowLeft, ChevronRight, ChevronDown, Sparkles, Eye, EyeOff, CheckCircle2, AlertCircle, Download } from 'lucide-react';
+import {
+    Layers,
+    Search,
+    Plus,
+    Trash2,
+    X,
+    Loader2,
+    Save,
+    ArrowLeft,
+    Sparkles,
+    Eye,
+    EyeOff,
+    CheckCircle2,
+    AlertCircle,
+    Download,
+    GripVertical,
+    RotateCcw,
+    MapPin,
+    Building2
+} from 'lucide-react';
 import { levelsService } from '../services/levelsService';
 import { projectService } from '../services/projectService';
 import { spacesService } from '../services/spacesService';
 import { useAuth } from '../context/AuthContext';
 import { parseLevelsWithAI } from '../services/aiImporterService';
 
+const getLevelsOrderKey = (projectId) => `review_levels_order_${projectId || 'GENERAL'}`;
+
+const readSavedOrder = (key) => {
+    try {
+        const raw = localStorage.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+};
+
 const LevelsView = () => {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const projectId = searchParams.get('projectId') || '';
+    const orderStorageKey = getLevelsOrderKey(projectId);
 
     const { isBimManager } = useAuth();
     const [levels, setLevels] = useState([]);
@@ -19,7 +51,15 @@ const LevelsView = () => {
     const [selectedLevel, setSelectedLevel] = useState(null);
     const [loading, setLoading] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
+    const [subUnitFilter, setSubUnitFilter] = useState('');
     const [isAddMode, setIsAddMode] = useState(false);
+
+    // Drag & Drop state (localStorage persisted, zero DB changes)
+    const [customOrder, setCustomOrder] = useState(() => readSavedOrder(orderStorageKey));
+    const [draggedId, setDraggedId] = useState(null);
+    const [dragOverId, setDragOverId] = useState(null);
+    const [toast, setToast] = useState(null);
+    const toastTimerRef = useRef(null);
 
     // AI Importer state
     const [showAIImporter, setShowAIImporter] = useState(false);
@@ -43,6 +83,22 @@ const LevelsView = () => {
 
     const [levelFormData, setLevelFormData] = useState(defaultFormData);
     const [savingLevel, setSavingLevel] = useState(false);
+
+    useEffect(() => {
+        setCustomOrder(readSavedOrder(getLevelsOrderKey(projectId)));
+    }, [projectId]);
+
+    useEffect(() => {
+        return () => {
+            if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+        };
+    }, []);
+
+    const showToast = (message) => {
+        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+        setToast(message);
+        toastTimerRef.current = setTimeout(() => setToast(null), 2600);
+    };
 
     useEffect(() => {
         loadData();
@@ -141,12 +197,13 @@ const LevelsView = () => {
 
     const handleDeleteLevel = async (levelId, e) => {
         e.stopPropagation();
-        if (!window.confirm("¿ELIMINAR ESTE NIVEL? ESTA ACCIÓN NO SE PUEDE DESHACER.")) return;
-        
+        if (!window.confirm("¿Eliminar este nivel? Esta acción no se puede deshacer.")) return;
+
         try {
             await levelsService.deleteLevel(levelId);
             if (selectedLevel?.id === levelId) setSelectedLevel(null);
             await loadData();
+            showToast('Nivel eliminado');
         } catch (error) {
             console.error('Error deleting level:', error);
             alert("Error al eliminar el nivel");
@@ -161,10 +218,12 @@ const LevelsView = () => {
 
         setSavingLevel(true);
         try {
-            const payload = { 
-                ...levelFormData, 
+            const payload = {
+                ...levelFormData,
                 project_id: projectId,
-                indice: levelFormData.indice ? parseInt(levelFormData.indice, 10) : null
+                indice: levelFormData.indice !== '' && levelFormData.indice !== null
+                    ? parseInt(levelFormData.indice, 10)
+                    : null
             };
             if (payload.sub_unidad_id === '') payload.sub_unidad_id = null;
 
@@ -176,9 +235,11 @@ const LevelsView = () => {
                 await loadData();
                 setSelectedLevel(newLevel);
                 setIsAddMode(false);
+                showToast('Nivel creado correctamente');
             } else if (selectedLevel) {
                 await levelsService.updateLevel(selectedLevel.id, payload);
                 await loadData();
+                showToast('Cambios guardados');
             }
         } catch (error) {
             console.error('Error saving level:', error);
@@ -188,437 +249,696 @@ const LevelsView = () => {
         }
     };
 
-    const isSearching = searchTerm.trim().length > 0;
-    
-    // Only show root levels, filter by search if any
-    const filteredLevels = levels
-        .filter(l => !l.parent_id)
-        .filter(l => 
-            (l.nombre || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-            (l.descripcion || '').toLowerCase().includes(searchTerm.toLowerCase())
-        )
-        .sort((a, b) => (a.indice || 0) - (b.indice || 0));
+    const isFiltered = searchTerm.trim().length > 0 || subUnitFilter !== '';
 
-    const renderFlatList = (nodes) => {
-        return nodes.map(node => (
-            <div
-                key={node.id}
-                onClick={() => setSelectedLevel(node)}
-                className={`p-3 border-b-2 border-[#1c1c19]/10 cursor-pointer transition-all hover:bg-white flex items-center justify-between group pl-4 ${selectedLevel?.id === node.id ? 'bg-white border-r-8 border-r-[#ba1a1a]' : ''}`}
-            >
-                <div className="flex items-center min-w-0">
-                    <div className="min-w-0 text-left">
-                        <div className="text-[10px] font-black uppercase truncate flex items-center gap-2">
-                            {node.indice !== null && node.indice !== undefined && (
-                                <span className="text-[9px] bg-[#1c1c19] text-white px-1.5 py-0.5 rounded-sm">{node.indice}</span>
-                            )}
-                            {node.nombre}
-                        </div>
-                        <div className="text-[8px] font-bold text-[#ba1a1a] uppercase mt-0.5">ELEV: {node.elevacion || 'N/A'}</div>
-                    </div>
-                </div>
-                <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all">
-                    <button onClick={(e) => {
-                        e.stopPropagation();
-                        // This uses projectService but wait... deleting levels is handled by levelsService. Let's just keep the old delete logic.
-                    }} className="p-1 text-red-500 hover:bg-red-50 transition-all border-2 border-transparent hover:border-red-500" title="Eliminar Nivel">
-                        <Trash2 size={12} onClick={(e) => handleDeleteLevel(node.id, e)} />
-                    </button>
-                </div>
-            </div>
-        ));
+    // Root levels sorted by custom local order (if set) or default indice
+    const rootLevelsSorted = useMemo(() => {
+        const base = levels
+            .filter(l => !l.parent_id)
+            .sort((a, b) => (a.indice || 0) - (b.indice || 0));
+
+        if (customOrder.length === 0) return base;
+
+        const orderMap = new Map(customOrder.map((id, idx) => [id, idx]));
+        return [...base].sort((a, b) => {
+            const idxA = orderMap.has(a.id) ? orderMap.get(a.id) : Number.MAX_SAFE_INTEGER;
+            const idxB = orderMap.has(b.id) ? orderMap.get(b.id) : Number.MAX_SAFE_INTEGER;
+            if (idxA !== idxB) return idxA - idxB;
+            return (a.indice || 0) - (b.indice || 0);
+        });
+    }, [levels, customOrder]);
+
+    const filteredLevels = useMemo(() => {
+        const term = searchTerm.trim().toLowerCase();
+        return rootLevelsSorted.filter(l => {
+            const matchesSearch = !term ||
+                (l.nombre || '').toLowerCase().includes(term) ||
+                (l.descripcion || '').toLowerCase().includes(term) ||
+                String(l.elevacion || '').toLowerCase().includes(term);
+            const matchesSubUnit = !subUnitFilter ||
+                (subUnitFilter === '__global__' ? !l.sub_unidad_id : l.sub_unidad_id === subUnitFilter);
+            return matchesSearch && matchesSubUnit;
+        });
+    }, [rootLevelsSorted, searchTerm, subUnitFilter]);
+
+    // Drag & Drop handlers
+    const handleDragStart = (e, id) => {
+        if (isFiltered) return;
+        setDraggedId(id);
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', id);
     };
 
+    const handleDragOver = (e, id) => {
+        if (isFiltered || !draggedId || draggedId === id) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (dragOverId !== id) setDragOverId(id);
+    };
+
+    const handleDrop = (e, targetId) => {
+        e.preventDefault();
+        if (isFiltered) return;
+        const sourceId = draggedId || e.dataTransfer.getData('text/plain');
+        if (!sourceId || sourceId === targetId) {
+            setDraggedId(null);
+            setDragOverId(null);
+            return;
+        }
+
+        const ids = rootLevelsSorted.map(l => l.id);
+        const fromIdx = ids.indexOf(sourceId);
+        const toIdx = ids.indexOf(targetId);
+        if (fromIdx === -1 || toIdx === -1) {
+            setDraggedId(null);
+            setDragOverId(null);
+            return;
+        }
+
+        const updated = [...ids];
+        const [moved] = updated.splice(fromIdx, 1);
+        updated.splice(toIdx, 0, moved);
+
+        setCustomOrder(updated);
+        try {
+            localStorage.setItem(orderStorageKey, JSON.stringify(updated));
+        } catch (err) {
+            console.warn('No se pudo guardar el orden de niveles:', err);
+        }
+        setDraggedId(null);
+        setDragOverId(null);
+        showToast('Orden de niveles actualizado');
+    };
+
+    const handleDragEnd = () => {
+        setDraggedId(null);
+        setDragOverId(null);
+    };
+
+    const handleResetOrder = () => {
+        setCustomOrder([]);
+        try {
+            localStorage.removeItem(orderStorageKey);
+        } catch (err) {
+            console.warn('No se pudo restablecer el orden:', err);
+        }
+        showToast('Orden restablecido por índice');
+    };
+
+    const getSubProjectName = (id) => {
+        if (!id) return null;
+        return subProjects.find(sp => sp.id === id)?.name || null;
+    };
+
+    const selectedSpaces = selectedLevel
+        ? spaces.filter(s => s.level_id === selectedLevel.id)
+        : [];
+    const selectedTotalArea = selectedSpaces.reduce((acc, s) => acc + (parseFloat(s.area) || 0), 0);
 
     return (
         <>
-            <div className="h-screen flex flex-col bg-[#fcf9f4] font-mono">
-            {/* Header */}
-            <div className="p-4 border-b-4 border-[#1c1c19] bg-[#1c1c19] text-white flex justify-between items-center shrink-0">
-                <div className="flex items-center gap-4">
-                    <button 
-                        onClick={() => navigate(`/pre-bep?projectId=${projectId}`)}
-                        className="p-1 hover:bg-white/20 transition-all rounded"
-                    >
-                        <ArrowLeft size={20} />
-                    </button>
-                    <div>
-                        <h1 className="text-xl font-black italic uppercase tracking-tighter">NIVELES</h1>
-                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em]">PROYECTO: {projectId}</span>
-                    </div>
-                </div>
-            </div>
-
-            <div className="flex-1 flex overflow-hidden">
-                {/* Sidebar */}
-                <div className="w-80 border-r-4 border-[#1c1c19] flex flex-col bg-[#fcf9f4]">
-                    <div className="p-4 border-b-4 border-[#1c1c19] bg-white">
-                        <div className="flex justify-between items-center mb-4">
-                            <h2 className="text-sm font-black italic uppercase tracking-tighter flex items-center gap-2">
-                                <Layers size={16} /> NIVELES_REGISTRADOS
-                            </h2>
-                            <div className="flex items-center gap-1">
-                                <button
-                                    onClick={handleOpenAIImporter}
-                                    className="p-1 border-2 border-[#7c3aed] bg-[#7c3aed]/10 hover:bg-[#7c3aed] hover:text-white text-[#7c3aed] transition-all"
-                                    title="Importar niveles con IA"
-                                >
-                                    <Sparkles size={16} />
-                                </button>
-                                <button 
-                                    onClick={() => {
-                                        setLevelFormData(defaultFormData);
-                                        setIsAddMode(true);
-                                        setSelectedLevel(null);
-                                    }} 
-                                    className="p-1 border-2 border-[#1c1c19] hover:bg-[#1c1c19] hover:text-white transition-all bg-[#f6f3ee]"
-                                    title="Añadir Nivel Principal"
-                                >
-                                    <Plus size={16} />
-                                </button>
-                            </div>
+            <div className="h-screen flex flex-col bg-[#fcf9f4] text-[#1c1c19]">
+                {/* Clean White Page Header */}
+                <header className="px-6 py-4 bg-white border-b border-[#1c1c19]/12 flex items-center justify-between gap-4 shrink-0 shadow-sm">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <button
+                            onClick={() => navigate(`/pre-bep?projectId=${projectId}`)}
+                            className="p-2 rounded-lg text-[#72777f] hover:text-[#1c1c19] hover:bg-[#f6f3ee] border border-transparent hover:border-[#1c1c19]/12 transition-all"
+                            title="Volver al Pre-BEP"
+                        >
+                            <ArrowLeft size={18} />
+                        </button>
+                        <div className="w-10 h-10 rounded-xl bg-[#0f4369]/10 text-[#0f4369] flex items-center justify-center shrink-0">
+                            <Layers size={20} />
                         </div>
-                        <div className="relative">
-                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#72777f]" />
-                            <input
-                                type="text"
-                                placeholder="BUSCAR NIVEL..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                className="w-full pl-9 pr-3 py-2 text-[10px] font-black uppercase border-2 border-[#1c1c19] focus:outline-none bg-[#f6f3ee]/50"
-                            />
+                        <div className="min-w-0">
+                            <div className="flex items-center gap-2.5">
+                                <h1 className="text-lg font-semibold tracking-tight text-[#1c1c19] truncate">
+                                    Niveles y Elevaciones
+                                </h1>
+                                <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#f6f3ee] text-[#72777f] border border-[#1c1c19]/12">
+                                    {levels.filter(l => !l.parent_id).length} niveles
+                                </span>
+                            </div>
+                            <p className="text-xs text-[#72777f] truncate">
+                                Estructura vertical del proyecto {projectId ? `· ${projectId}` : ''}
+                            </p>
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto custom-scrollbar pb-20">
-                        {loading ? (
-                            <div className="p-8 flex justify-center"><Loader2 className="animate-spin text-[#0f4369]" size={20} /></div>
-                        ) : filteredLevels.length === 0 ? (
-                            <div className="p-8 text-center text-[9px] font-bold text-[#72777f] uppercase italic leading-relaxed">
-                                NO HAY NIVELES REGISTRADOS EN ESTE PROYECTO.
+                    <div className="flex items-center gap-2.5 shrink-0">
+                        {toast && (
+                            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0f4369] text-white text-xs font-medium shadow-md">
+                                <CheckCircle2 size={14} />
+                                <span>{toast}</span>
                             </div>
-                        ) : (
-                            renderFlatList(filteredLevels)
                         )}
+                        <button
+                            onClick={handleOpenAIImporter}
+                            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium text-[#6d28d9] bg-[#f5f3ff] hover:bg-[#ede9fe] border border-[#6d28d9]/20 transition-all"
+                        >
+                            <Sparkles size={15} />
+                            <span className="hidden sm:inline">Importar con IA</span>
+                        </button>
+                        <button
+                            onClick={() => {
+                                setLevelFormData(defaultFormData);
+                                setIsAddMode(true);
+                                setSelectedLevel(null);
+                            }}
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium bg-[#0f4369] text-white hover:bg-[#0c3554] shadow-sm transition-all"
+                        >
+                            <Plus size={15} />
+                            <span>Nuevo nivel</span>
+                        </button>
                     </div>
-                </div>
+                </header>
 
-                {/* Main Content */}
-                <div className="flex-1 flex flex-col bg-white overflow-hidden relative">
-                    {selectedLevel || isAddMode ? (
-                        <div className="h-full flex flex-col overflow-hidden">
-                            <div className="p-4 border-b-4 border-[#1c1c19] bg-[#f6f3ee] flex justify-between items-center shrink-0">
-                                <div className="flex flex-col">
-                                    <span className="text-[8px] font-black text-[#72777f] uppercase tracking-[0.3em]">
-                                        {isAddMode ? 'CREACIÓN_DE_NUEVO_REGISTRO' : 'EDICIÓN_DE_REGISTRO'}
-                                    </span>
-                                    <h3 className="text-base font-black italic uppercase tracking-tighter flex items-center gap-2">
-                                        {isAddMode ? 'NUEVO_NIVEL' : `NIVEL: ${selectedLevel.nombre}`}
-                                    </h3>
-                                </div>
-                                <div className="flex gap-3">
-                                    {isAddMode && (
-                                        <button onClick={() => { setIsAddMode(false); setSelectedLevel(null); }} className="px-4 py-1.5 border-2 border-[#1c1c19] text-[9px] font-black uppercase hover:bg-[#1c1c19] hover:text-white transition-all">
-                                            CANCELAR
-                                        </button>
-                                    )}
-                                    <button
-                                        onClick={handleSaveLevel}
-                                        disabled={savingLevel}
-                                        className="px-6 py-1.5 bg-[#ba1a1a] text-white text-[9px] font-black uppercase italic flex items-center gap-2 shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
-                                    >
-                                        {savingLevel ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
-                                        GUARDAR_NIVEL
-                                    </button>
-                                </div>
+                {/* Mobile Toast */}
+                {toast && (
+                    <div className="md:hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[150] flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0f4369] text-white text-xs font-medium shadow-lg">
+                        <CheckCircle2 size={14} />
+                        <span>{toast}</span>
+                    </div>
+                )}
+
+                <div className="flex-1 flex overflow-hidden">
+                    {/* Sidebar */}
+                    <aside className="w-80 lg:w-[340px] border-r border-[#1c1c19]/12 flex flex-col bg-[#f6f3ee]/60 shrink-0">
+                        <div className="p-4 border-b border-[#1c1c19]/12 bg-white space-y-3">
+                            <div className="relative">
+                                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#72777f]" />
+                                <input
+                                    type="text"
+                                    placeholder="Buscar por nombre, cota o nota..."
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-[#1c1c19]/12 bg-[#fcf9f4] text-[#1c1c19] placeholder:text-[#72777f] focus:outline-none focus:ring-2 focus:ring-[#0f4369]/20 focus:border-[#0f4369]/40 transition-all"
+                                />
                             </div>
 
-                            <div className="flex-1 overflow-y-auto p-8 custom-scrollbar bg-[#fcf9f4]">
-                                <div className="max-w-4xl space-y-8">
-                                    <div className="bg-white border-4 border-[#1c1c19] p-6 shadow-[8px_8px_0_0_rgba(0,0,0,1)]">
-                                        <div className="flex items-center gap-3 border-b-2 border-[#1c1c19] pb-2 mb-6">
-                                            <Layers size={18} className="text-[#ba1a1a]" />
-                                            <h4 className="text-[10px] font-black uppercase italic tracking-widest text-[#1c1c19]">
-                                                DATOS_DEL_NIVEL
-                                            </h4>
-                                        </div>
-                                        
-                                        <div className="grid grid-cols-12 gap-6">
-                                            <div className="col-span-12 md:col-span-3">
-                                                <label className="block text-[8px] font-black text-[#72777f] uppercase mb-1">ÍNDICE_(NÚMERO)</label>
-                                                <input 
-                                                    type="number" 
-                                                    value={levelFormData.indice} 
-                                                    onChange={(e) => setLevelFormData({ ...levelFormData, indice: e.target.value })} 
-                                                    className="w-full p-3 border-2 border-[#1c1c19] font-black text-sm outline-none bg-[#fcf9f4]/50 focus:bg-white focus:shadow-[4px_4px_0_0_rgba(0,0,0,0.05)] transition-all disabled:opacity-50" 
-                                                    placeholder="Ej: 1, 2, 3..." 
-                                                />
+                            {subProjects.length > 0 && (
+                                <select
+                                    value={subUnitFilter}
+                                    onChange={(e) => setSubUnitFilter(e.target.value)}
+                                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#1c1c19]/12 bg-[#fcf9f4] text-[#1c1c19] focus:outline-none focus:ring-2 focus:ring-[#0f4369]/20 focus:border-[#0f4369]/40 transition-all"
+                                >
+                                    <option value="">Todas las sub-unidades</option>
+                                    <option value="__global__">Solo niveles globales</option>
+                                    {subProjects.map(sp => (
+                                        <option key={sp.id} value={sp.id}>{sp.name}</option>
+                                    ))}
+                                </select>
+                            )}
+
+                            <div className="flex items-center justify-between text-[11px] text-[#72777f]">
+                                <span>
+                                    {isFiltered
+                                        ? `${filteredLevels.length} resultado${filteredLevels.length === 1 ? '' : 's'}`
+                                        : 'Arrastra para reordenar'}
+                                </span>
+                                {customOrder.length > 0 && (
+                                    <button
+                                        onClick={handleResetOrder}
+                                        className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0f4369] hover:underline"
+                                        title="Volver al orden por índice"
+                                    >
+                                        <RotateCcw size={12} />
+                                        Restablecer
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2">
+                            {loading ? (
+                                <div className="py-12 flex flex-col items-center justify-center gap-2 text-[#72777f]">
+                                    <Loader2 className="animate-spin text-[#0f4369]" size={22} />
+                                    <span className="text-xs">Cargando niveles...</span>
+                                </div>
+                            ) : filteredLevels.length === 0 ? (
+                                <div className="p-6 text-center rounded-xl border border-dashed border-[#1c1c19]/15 bg-white/70">
+                                    <Layers size={24} className="mx-auto text-[#72777f]/50 mb-2" />
+                                    <p className="text-xs font-medium text-[#1c1c19]">Sin niveles para mostrar</p>
+                                    <p className="text-[11px] text-[#72777f] mt-1">
+                                        {isFiltered ? 'Prueba con otro filtro de búsqueda.' : 'Crea tu primer nivel o importa con IA.'}
+                                    </p>
+                                </div>
+                            ) : (
+                                filteredLevels.map((node) => {
+                                    const isSelected = selectedLevel?.id === node.id;
+                                    const isDragging = draggedId === node.id;
+                                    const isDropTarget = dragOverId === node.id && draggedId !== node.id;
+                                    const spaceCount = spaces.filter(s => s.level_id === node.id).length;
+                                    const subUnitName = getSubProjectName(node.sub_unidad_id);
+
+                                    return (
+                                        <div
+                                            key={node.id}
+                                            draggable={!isFiltered}
+                                            onDragStart={(e) => handleDragStart(e, node.id)}
+                                            onDragOver={(e) => handleDragOver(e, node.id)}
+                                            onDragLeave={() => { if (dragOverId === node.id) setDragOverId(null); }}
+                                            onDrop={(e) => handleDrop(e, node.id)}
+                                            onDragEnd={handleDragEnd}
+                                            onClick={() => setSelectedLevel(node)}
+                                            className={`group relative rounded-xl p-3 border transition-all cursor-pointer flex items-center gap-2.5
+                                                ${isSelected
+                                                    ? 'bg-white border-[#0f4369] shadow-md ring-1 ring-[#0f4369]/15'
+                                                    : 'bg-white/90 border-[#1c1c19]/12 hover:bg-white hover:border-[#0f4369]/40 hover:shadow-sm'}
+                                                ${isDragging ? 'opacity-40 scale-[0.98]' : ''}
+                                                ${isDropTarget ? 'border-t-2 border-t-[#0f4369] bg-[#0f4369]/5' : ''}`}
+                                        >
+                                            <div
+                                                className={`shrink-0 text-[#72777f]/50 group-hover:text-[#0f4369] transition-colors ${isFiltered ? 'opacity-25 cursor-default' : 'cursor-grab active:cursor-grabbing'}`}
+                                                title={isFiltered ? 'Limpia los filtros para reordenar' : 'Arrastrar para reordenar'}
+                                            >
+                                                <GripVertical size={15} />
                                             </div>
 
-                                            <div className="col-span-12 md:col-span-9">
-                                                <label className="block text-[8px] font-black text-[#72777f] uppercase mb-1">NOMBRE_DEL_NIVEL</label>
-                                                <input 
-                                                    type="text" 
-                                                    value={levelFormData.nombre} 
-                                                    onChange={(e) => setLevelFormData({ ...levelFormData, nombre: e.target.value })} 
-                                                    className="w-full p-3 border-2 border-[#1c1c19] font-black text-sm outline-none bg-[#fcf9f4]/50 focus:bg-white focus:shadow-[4px_4px_0_0_rgba(0,0,0,0.05)] transition-all disabled:opacity-50" 
-                                                    placeholder="Ej: Planta Baja, Nivel 1..." 
-                                                />
-                                            </div>
-                                            
-                                            <div className="col-span-12 md:col-span-6">
-                                                <label className="block text-[8px] font-black text-[#72777f] uppercase mb-1">ELEVACIÓN_(COTA)</label>
-                                                <input 
-                                                    type="text" 
-                                                    value={levelFormData.elevacion} 
-                                                    onChange={(e) => setLevelFormData({ ...levelFormData, elevacion: e.target.value })} 
-                                                    className="w-full p-3 border-2 border-[#1c1c19] font-black text-sm outline-none bg-[#fcf9f4]/50 focus:bg-white focus:shadow-[4px_4px_0_0_rgba(0,0,0,0.05)] transition-all disabled:opacity-50" 
-                                                    placeholder="Ej: +3.00m, -1.50m..." 
-                                                />
-                                            </div>
-
-                                            <div className="col-span-12 md:col-span-6">
-                                                <label className="block text-[8px] font-black text-[#72777f] uppercase mb-1">VINCULAR_A_SUB_UNIDAD</label>
-                                                <select
-                                                    value={levelFormData.sub_unidad_id}
-                                                    onChange={(e) => setLevelFormData({ ...levelFormData, sub_unidad_id: e.target.value })}
-                                                    className="w-full p-3 border-2 border-[#1c1c19] font-bold text-xs outline-none bg-[#fcf9f4]/50 focus:bg-white focus:shadow-[4px_4px_0_0_rgba(0,0,0,0.05)] transition-all uppercase"
-                                                >
-                                                    <option value="">-- NINGUNA (NIVEL GLOBAL) --</option>
-                                                    {subProjects.map(sp => (
-                                                        <option key={sp.id} value={sp.id}>{sp.name}</option>
-                                                    ))}
-                                                </select>
-                                            </div>
-
-
-
-                                            <div className="col-span-12 mt-4">
-                                                <div className="flex items-center justify-between mb-4 border-b-2 border-[#1c1c19]/10 pb-2">
-                                                    <label className="block text-[10px] font-black uppercase text-[#1c1c19]">ESPACIOS_ASOCIADOS_AL_NIVEL</label>
-                                                    <span className="text-[10px] font-bold text-[#ea580c] bg-[#ea580c]/10 px-2 py-0.5 rounded">
-                                                        {spaces.filter(s => s.level_id === selectedLevel?.id).length} ESPACIOS
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-center gap-2 min-w-0">
+                                                    {node.indice !== null && node.indice !== undefined && (
+                                                        <span className={`shrink-0 px-1.5 py-0.5 rounded-md text-[11px] font-semibold leading-none ${isSelected ? 'bg-[#0f4369] text-white' : 'bg-[#f6f3ee] text-[#1c1c19]'}`}>
+                                                            {node.indice}
+                                                        </span>
+                                                    )}
+                                                    <span className="text-xs font-semibold text-[#1c1c19] truncate">
+                                                        {node.nombre}
                                                     </span>
                                                 </div>
-                                                <div className="space-y-2">
-                                                    {spaces.filter(s => s.level_id === selectedLevel?.id).length === 0 ? (
-                                                        <div className="p-4 bg-[#fcf9f4] border-2 border-dashed border-[#1c1c19]/20 text-center text-[10px] font-bold text-[#72777f] uppercase">
-                                                            NO HAY ESPACIOS ASIGNADOS A ESTE NIVEL
-                                                        </div>
-                                                    ) : (
-                                                        spaces.filter(s => s.level_id === selectedLevel?.id).map(space => (
-                                                            <div key={space.id} className="p-3 bg-white border-2 border-[#1c1c19] shadow-[2px_2px_0_0_rgba(28,28,25,1)] flex justify-between items-center">
-                                                                <div className="flex flex-col">
-                                                                    <span className="text-[10px] font-black uppercase">{space.nombre} {space.apellido}</span>
-                                                                    <span className="text-[8px] font-bold text-[#72777f] uppercase">{space.tipo} - {space.categoria_uso}</span>
-                                                                </div>
-                                                                <div className="flex flex-col items-end">
-                                                                    <span className="text-[10px] font-mono font-bold text-[#16a34a]">{parseFloat(space.area) || 0} m²</span>
-                                                                    <span className="text-[8px] font-bold text-[#ea580c] uppercase">{space.area_category}</span>
-                                                                </div>
-                                                            </div>
-                                                        ))
+
+                                                <div className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 mt-1 text-[11px] text-[#72777f]">
+                                                    <span className="font-medium text-[#0f4369]">
+                                                        Cota: {node.elevacion || 'N/A'}
+                                                    </span>
+                                                    {spaceCount > 0 && (
+                                                        <span>· {spaceCount} esp.</span>
+                                                    )}
+                                                    {subUnitName && (
+                                                        <span className="truncate max-w-[120px]">· {subUnitName}</span>
                                                     )}
                                                 </div>
                                             </div>
-                                            
-                                            <div className="col-span-12">
-                                                <label className="block text-[8px] font-black text-[#72777f] uppercase mb-1">DESCRIPCIÓN_/_NOTAS</label>
-                                                <textarea 
-                                                    value={levelFormData.descripcion} 
-                                                    onChange={(e) => setLevelFormData({ ...levelFormData, descripcion: e.target.value })} 
-                                                    rows={4}
-                                                    className="w-full p-3 border-2 border-[#1c1c19] font-bold text-xs outline-none bg-[#fcf9f4]/50 focus:bg-white focus:shadow-[4px_4px_0_0_rgba(0,0,0,0.05)] transition-all disabled:opacity-50 resize-none" 
-                                                    placeholder="Información adicional sobre el uso o características del nivel..." 
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                </div>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="h-full flex flex-col items-center justify-center p-8 text-center bg-[#fcf9f4]">
-                            <Layers size={48} className="text-[#1c1c19]/10 mb-4" />
-                            <h2 className="text-xl font-black italic uppercase tracking-tighter text-[#1c1c19]">NIVELES</h2>
-                            <p className="text-[10px] font-bold text-[#72777f] uppercase mt-2 max-w-md leading-relaxed">
-                                SELECCIONE UN NIVEL DEL PANEL LATERAL O CREE UNO NUEVO PARA GESTIONAR LOS PISOS Y ELEVACIONES DEL PROYECTO.
-                            </p>
-                        </div>
-                    )}
-                </div>
-            </div>
-        </div>
 
-        {/* ======================== AI IMPORTER MODAL ======================== */}
-        {showAIImporter && (
-            <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(28,28,25,0.7)', backdropFilter: 'blur(4px)' }}>
-                <div className="bg-[#fcf9f4] border-4 border-[#1c1c19] shadow-[16px_16px_0_0_rgba(28,28,25,0.3)] w-full max-w-2xl flex flex-col max-h-[90vh] overflow-hidden">
-                    
-                    {/* Modal Header */}
-                    <div className="p-4 bg-[#7c3aed] text-white flex items-center justify-between border-b-4 border-[#1c1c19] shrink-0">
-                        <div className="flex items-center gap-3">
-                            <Sparkles size={20} className="animate-pulse" />
-                            <div>
-                                <h2 className="text-sm font-black italic uppercase tracking-tighter">IMPORTADOR_IA</h2>
-                                <span className="text-[9px] font-bold text-white/70 uppercase tracking-widest">Gemini 2.0 Flash · Generación automática de niveles</span>
-                            </div>
-                        </div>
-                        <button onClick={handleCloseAIImporter} className="p-1 hover:bg-white/20 transition-all rounded">
-                            <X size={20} />
-                        </button>
-                    </div>
-
-                    <div className="flex-1 overflow-y-auto p-6 space-y-5">
-
-                        {/* Success state */}
-                        {aiImportDone ? (
-                            <div className="flex flex-col items-center justify-center py-12 text-center gap-4">
-                                <div className="w-16 h-16 bg-[#16a34a]/10 border-4 border-[#16a34a] flex items-center justify-center">
-                                    <CheckCircle2 size={32} className="text-[#16a34a]" />
-                                </div>
-                                <h3 className="text-lg font-black italic uppercase tracking-tighter text-[#16a34a]">¡IMPORTACIÓN EXITOSA!</h3>
-                                <p className="text-[11px] font-bold text-[#72777f] uppercase">{aiPreview?.length} niveles creados correctamente en el proyecto.</p>
-                                <button
-                                    onClick={handleCloseAIImporter}
-                                    className="px-8 py-2 bg-[#1c1c19] text-white text-[10px] font-black uppercase italic hover:bg-[#7c3aed] transition-all"
-                                >
-                                    CERRAR
-                                </button>
-                            </div>
-                        ) : (
-                            <>
-                                {/* API Key */}
-                                <div>
-                                    <label className="block text-[8px] font-black text-[#72777f] uppercase mb-1 tracking-widest">
-                                        GEMINI API KEY <span className="text-[#7c3aed]">(guardada localmente)</span>
-                                    </label>
-                                    <div className="relative">
-                                        <input
-                                            type={showApiKey ? 'text' : 'password'}
-                                            value={aiApiKey}
-                                            onChange={e => setAiApiKey(e.target.value)}
-                                            placeholder="AIza..."
-                                            className="w-full p-3 pr-12 border-2 border-[#1c1c19] font-mono text-xs outline-none bg-white focus:border-[#7c3aed] transition-all"
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowApiKey(v => !v)}
-                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#72777f] hover:text-[#1c1c19] transition-colors"
-                                        >
-                                            {showApiKey ? <EyeOff size={14} /> : <Eye size={14} />}
-                                        </button>
-                                    </div>
-                                    <p className="mt-1 text-[8px] text-[#72777f] font-bold uppercase">
-                                        Obtén tu key gratuita en <span className="text-[#7c3aed]">aistudio.google.com</span>
-                                    </p>
-                                </div>
-
-                                {/* Description text area */}
-                                <div>
-                                    <label className="block text-[8px] font-black text-[#72777f] uppercase mb-1 tracking-widest">
-                                        DESCRIPCIÓN DE NIVELES
-                                    </label>
-                                    <textarea
-                                        value={aiText}
-                                        onChange={e => setAiText(e.target.value)}
-                                        rows={5}
-                                        placeholder={'Describe los niveles en texto libre. Ejemplos:\n• Sótano en -3.50m, Planta Baja en 0m, Piso 1 en +3.50m, Piso 2 en +7m, Azotea en +10.50m\n• Tengo 5 pisos: subterráneo, planta baja y 3 niveles habitacionales de 3m cada uno\n• Nivel 1: cota 0, Nivel 2: cota 3.2, Nivel 3: cota 6.4'}
-                                        className="w-full p-3 border-2 border-[#1c1c19] font-mono text-xs outline-none bg-white focus:border-[#7c3aed] transition-all resize-none leading-relaxed"
-                                    />
-                                </div>
-
-                                {/* Error message */}
-                                {aiError && (
-                                    <div className="flex items-start gap-3 p-3 bg-[#ba1a1a]/10 border-2 border-[#ba1a1a]">
-                                        <AlertCircle size={16} className="text-[#ba1a1a] shrink-0 mt-0.5" />
-                                        <p className="text-[10px] font-bold text-[#ba1a1a] uppercase leading-relaxed">{aiError}</p>
-                                    </div>
-                                )}
-
-                                {/* Parse button */}
-                                {!aiPreview && (
-                                    <button
-                                        onClick={handleAIParse}
-                                        disabled={aiParsing}
-                                        className="w-full py-3 bg-[#7c3aed] text-white text-[10px] font-black italic uppercase flex items-center justify-center gap-2 shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:translate-x-0 disabled:translate-y-0 disabled:shadow-[4px_4px_0_0_rgba(28,28,25,1)]"
-                                    >
-                                        {aiParsing ? (
-                                            <><Loader2 size={16} className="animate-spin" /> ANALIZANDO CON IA...</>
-                                        ) : (
-                                            <><Sparkles size={16} /> GENERAR NIVELES CON IA</>
-                                        )}
-                                    </button>
-                                )}
-
-                                {/* Preview table */}
-                                {aiPreview && aiPreview.length > 0 && (
-                                    <div className="border-4 border-[#7c3aed] bg-white">
-                                        <div className="p-3 bg-[#7c3aed]/10 border-b-2 border-[#7c3aed] flex items-center justify-between">
-                                            <div className="flex items-center gap-2">
-                                                <CheckCircle2 size={14} className="text-[#7c3aed]" />
-                                                <span className="text-[10px] font-black uppercase tracking-widest text-[#7c3aed]">VISTA_PREVIA — {aiPreview.length} NIVELES ENCONTRADOS</span>
-                                            </div>
                                             <button
-                                                onClick={() => { setAiPreview(null); setAiError(''); }}
-                                                className="text-[9px] font-black uppercase text-[#72777f] hover:text-[#ba1a1a] transition-colors underline"
+                                                type="button"
+                                                onClick={(e) => handleDeleteLevel(node.id, e)}
+                                                className="shrink-0 p-1.5 rounded-lg text-[#72777f] hover:text-[#dc2626] hover:bg-[#fee2e2]/70 opacity-0 group-hover:opacity-100 transition-all"
+                                                title="Eliminar nivel"
                                             >
-                                                RE-GENERAR
+                                                <Trash2 size={14} />
                                             </button>
                                         </div>
-                                        <div className="overflow-x-auto">
-                                            <table className="w-full text-[10px] font-mono">
-                                                <thead>
-                                                    <tr className="bg-[#f6f3ee] border-b-2 border-[#1c1c19]/20">
-                                                        <th className="p-2 text-left font-black uppercase text-[#72777f] text-[8px] tracking-wider w-12">IDX</th>
-                                                        <th className="p-2 text-left font-black uppercase text-[#72777f] text-[8px] tracking-wider">NOMBRE</th>
-                                                        <th className="p-2 text-left font-black uppercase text-[#72777f] text-[8px] tracking-wider w-28">ELEVACIÓN</th>
-                                                        <th className="p-2 text-left font-black uppercase text-[#72777f] text-[8px] tracking-wider">DESCRIPCIÓN</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {aiPreview.map((level, idx) => (
-                                                        <tr key={idx} className="border-b border-[#1c1c19]/10 hover:bg-[#7c3aed]/5 transition-colors">
-                                                            <td className="p-2">
-                                                                <span className="bg-[#1c1c19] text-white px-1.5 py-0.5 text-[9px] font-black">{level.indice}</span>
-                                                            </td>
-                                                            <td className="p-2 font-black text-[#1c1c19] uppercase">{level.nombre}</td>
-                                                            <td className="p-2 text-[#7c3aed] font-bold">{level.elevacion || '—'}</td>
-                                                            <td className="p-2 text-[#72777f] normal-case text-[9px]">{level.descripcion || '—'}</td>
-                                                        </tr>
-                                                    ))}
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    </div>
-                                )}
-                            </>
-                        )}
-                    </div>
-
-                    {/* Modal Footer */}
-                    {!aiImportDone && aiPreview && aiPreview.length > 0 && (
-                        <div className="p-4 border-t-4 border-[#1c1c19] bg-[#f6f3ee] flex justify-between items-center shrink-0">
-                            <span className="text-[9px] font-bold text-[#72777f] uppercase">
-                                {aiPreview.length} niveles listos para importar
-                            </span>
-                            <button
-                                onClick={handleAIImport}
-                                disabled={aiImporting}
-                                className="px-6 py-2 bg-[#7c3aed] text-white text-[10px] font-black italic uppercase flex items-center gap-2 shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                {aiImporting ? (
-                                    <><Loader2 size={14} className="animate-spin" /> IMPORTANDO...</>
-                                ) : (
-                                    <><Download size={14} /> IMPORTAR {aiPreview.length} NIVELES</>
-                                )}
-                            </button>
+                                    );
+                                })
+                            )}
                         </div>
-                    )}
+                    </aside>
+
+                    {/* Main Content */}
+                    <main className="flex-1 flex flex-col bg-[#fcf9f4] overflow-hidden">
+                        {selectedLevel || isAddMode ? (
+                            <div className="h-full flex flex-col overflow-hidden">
+                                {/* Editor Sub-header */}
+                                <div className="px-6 py-4 bg-white border-b border-[#1c1c19]/12 flex items-center justify-between gap-4 shrink-0">
+                                    <div className="min-w-0">
+                                        <span className="text-[11px] font-medium text-[#0f4369] uppercase tracking-wider">
+                                            {isAddMode ? 'Nuevo registro' : 'Editar nivel'}
+                                        </span>
+                                        <h2 className="text-base font-semibold text-[#1c1c19] truncate">
+                                            {isAddMode ? 'Crear nuevo nivel' : selectedLevel.nombre}
+                                        </h2>
+                                    </div>
+                                    <div className="flex items-center gap-2.5 shrink-0">
+                                        {isAddMode && (
+                                            <button
+                                                onClick={() => { setIsAddMode(false); setSelectedLevel(null); }}
+                                                className="px-3.5 py-2 rounded-lg text-xs font-medium text-[#1c1c19] bg-[#f6f3ee] hover:bg-[#eae5dc] border border-[#1c1c19]/12 transition-all"
+                                            >
+                                                Cancelar
+                                            </button>
+                                        )}
+                                        <button
+                                            onClick={handleSaveLevel}
+                                            disabled={savingLevel}
+                                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium bg-[#0f4369] text-white hover:bg-[#0c3554] shadow-sm transition-all disabled:opacity-60"
+                                        >
+                                            {savingLevel ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                                            <span>{savingLevel ? 'Guardando...' : 'Guardar nivel'}</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Editor Form */}
+                                <div className="flex-1 overflow-y-auto p-6 lg:p-8 custom-scrollbar">
+                                    <div className="max-w-4xl space-y-6">
+                                        {/* Level Properties Card */}
+                                        <section className="bg-white rounded-xl border border-[#1c1c19]/12 p-6 shadow-sm">
+                                            <div className="flex items-center gap-2.5 pb-4 mb-5 border-b border-[#1c1c19]/10">
+                                                <Layers size={16} className="text-[#0f4369]" />
+                                                <h3 className="text-sm font-semibold text-[#1c1c19]">
+                                                    Propiedades del nivel
+                                                </h3>
+                                            </div>
+
+                                            <div className="grid grid-cols-12 gap-5">
+                                                <div className="col-span-12 sm:col-span-3">
+                                                    <label className="block text-xs font-medium text-[#72777f] mb-1.5">
+                                                        Índice
+                                                    </label>
+                                                    <input
+                                                        type="number"
+                                                        value={levelFormData.indice}
+                                                        onChange={(e) => setLevelFormData({ ...levelFormData, indice: e.target.value })}
+                                                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#1c1c19]/15 text-sm font-medium text-[#1c1c19] bg-[#fcf9f4]/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f4369]/20 focus:border-[#0f4369]/50 transition-all"
+                                                        placeholder="Ej: 1"
+                                                    />
+                                                </div>
+
+                                                <div className="col-span-12 sm:col-span-9">
+                                                    <label className="block text-xs font-medium text-[#72777f] mb-1.5">
+                                                        Nombre del nivel <span className="text-[#dc2626]">*</span>
+                                                    </label>
+                                                    <input
+                                                        type="text"
+                                                        value={levelFormData.nombre}
+                                                        onChange={(e) => setLevelFormData({ ...levelFormData, nombre: e.target.value })}
+                                                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#1c1c19]/15 text-sm font-medium text-[#1c1c19] bg-[#fcf9f4]/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f4369]/20 focus:border-[#0f4369]/50 transition-all"
+                                                        placeholder="Ej: Planta Baja, Nivel 1, Azotea..."
+                                                    />
+                                                </div>
+
+                                                <div className="col-span-12 sm:col-span-6">
+                                                    <label className="block text-xs font-medium text-[#72777f] mb-1.5">
+                                                        Elevación (cota)
+                                                    </label>
+                                                    <input
+                                                        type="text"
+                                                        value={levelFormData.elevacion}
+                                                        onChange={(e) => setLevelFormData({ ...levelFormData, elevacion: e.target.value })}
+                                                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#1c1c19]/15 text-sm text-[#1c1c19] bg-[#fcf9f4]/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f4369]/20 focus:border-[#0f4369]/50 transition-all"
+                                                        placeholder="Ej: +3.00m, -1.50m..."
+                                                    />
+                                                </div>
+
+                                                <div className="col-span-12 sm:col-span-6">
+                                                    <label className="block text-xs font-medium text-[#72777f] mb-1.5">
+                                                        Vincular a sub-unidad
+                                                    </label>
+                                                    <select
+                                                        value={levelFormData.sub_unidad_id}
+                                                        onChange={(e) => setLevelFormData({ ...levelFormData, sub_unidad_id: e.target.value })}
+                                                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#1c1c19]/15 text-sm text-[#1c1c19] bg-[#fcf9f4]/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f4369]/20 focus:border-[#0f4369]/50 transition-all"
+                                                    >
+                                                        <option value="">Ninguna (nivel global)</option>
+                                                        {subProjects.map(sp => (
+                                                            <option key={sp.id} value={sp.id}>{sp.name}</option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+
+                                                <div className="col-span-12">
+                                                    <label className="block text-xs font-medium text-[#72777f] mb-1.5">
+                                                        Descripción / notas
+                                                    </label>
+                                                    <textarea
+                                                        value={levelFormData.descripcion}
+                                                        onChange={(e) => setLevelFormData({ ...levelFormData, descripcion: e.target.value })}
+                                                        rows={3}
+                                                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#1c1c19]/15 text-sm text-[#1c1c19] bg-[#fcf9f4]/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f4369]/20 focus:border-[#0f4369]/50 transition-all resize-none"
+                                                        placeholder="Información adicional sobre el uso o características del nivel..."
+                                                    />
+                                                </div>
+                                            </div>
+                                        </section>
+
+                                        {/* Associated Spaces Card */}
+                                        {!isAddMode && (
+                                            <section className="bg-white rounded-xl border border-[#1c1c19]/12 p-6 shadow-sm">
+                                                <div className="flex items-center justify-between pb-4 mb-4 border-b border-[#1c1c19]/10">
+                                                    <div className="flex items-center gap-2.5">
+                                                        <MapPin size={16} className="text-[#0f4369]" />
+                                                        <h3 className="text-sm font-semibold text-[#1c1c19]">
+                                                            Espacios asociados
+                                                        </h3>
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                        {selectedSpaces.length > 0 && (
+                                                            <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#16a34a]/10 text-[#15803d]">
+                                                                {selectedTotalArea.toFixed(2)} m²
+                                                            </span>
+                                                        )}
+                                                        <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#f6f3ee] text-[#72777f] border border-[#1c1c19]/10">
+                                                            {selectedSpaces.length} {selectedSpaces.length === 1 ? 'espacio' : 'espacios'}
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                {selectedSpaces.length === 0 ? (
+                                                    <div className="p-6 rounded-xl bg-[#fcf9f4] border border-dashed border-[#1c1c19]/15 text-center">
+                                                        <Building2 size={22} className="mx-auto text-[#72777f]/50 mb-2" />
+                                                        <p className="text-xs font-medium text-[#72777f]">
+                                                            No hay espacios asignados a este nivel.
+                                                        </p>
+                                                    </div>
+                                                ) : (
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                        {selectedSpaces.map(space => (
+                                                            <div
+                                                                key={space.id}
+                                                                className="p-3.5 rounded-xl bg-[#fcf9f4]/70 border border-[#1c1c19]/12 hover:bg-white hover:border-[#0f4369]/30 transition-all flex justify-between items-center gap-3"
+                                                            >
+                                                                <div className="min-w-0">
+                                                                    <div className="text-xs font-semibold text-[#1c1c19] truncate">
+                                                                        {space.nombre} {space.apellido}
+                                                                    </div>
+                                                                    <div className="text-[11px] text-[#72777f] truncate mt-0.5">
+                                                                        {space.tipo}{space.categoria_uso ? ` · ${space.categoria_uso}` : ''}
+                                                                    </div>
+                                                                </div>
+                                                                <div className="text-right shrink-0">
+                                                                    <div className="text-xs font-semibold text-[#0f4369]">
+                                                                        {(parseFloat(space.area) || 0).toFixed(2)} m²
+                                                                    </div>
+                                                                    <div className="text-[11px] text-[#72777f]">
+                                                                        {space.area_category || 'General'}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </section>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="h-full flex flex-col items-center justify-center p-8 text-center">
+                                <div className="w-16 h-16 rounded-2xl bg-white border border-[#1c1c19]/12 shadow-sm flex items-center justify-center mb-4">
+                                    <Layers size={28} className="text-[#0f4369]/70" />
+                                </div>
+                                <h2 className="text-lg font-semibold text-[#1c1c19]">
+                                    Gestiona los niveles del proyecto
+                                </h2>
+                                <p className="text-sm text-[#72777f] mt-1.5 max-w-md leading-relaxed">
+                                    Selecciona un nivel en el panel izquierdo para editar sus elevaciones, vincular sub-unidades o consultar sus espacios asociados.
+                                </p>
+                                <div className="flex items-center gap-3 mt-6">
+                                    <button
+                                        onClick={() => {
+                                            setLevelFormData(defaultFormData);
+                                            setIsAddMode(true);
+                                            setSelectedLevel(null);
+                                        }}
+                                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium bg-[#0f4369] text-white hover:bg-[#0c3554] shadow-sm transition-all"
+                                    >
+                                        <Plus size={15} />
+                                        Crear nivel
+                                    </button>
+                                    <button
+                                        onClick={handleOpenAIImporter}
+                                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium text-[#6d28d9] bg-white hover:bg-[#f5f3ff] border border-[#6d28d9]/25 transition-all"
+                                    >
+                                        <Sparkles size={15} />
+                                        Importar con IA
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </main>
                 </div>
             </div>
-        )}
+
+            {/* ======================== AI IMPORTER MODAL ======================== */}
+            {showAIImporter && (
+                <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-[#1c1c19]/50 backdrop-blur-sm">
+                    <div className="bg-white rounded-2xl border border-[#1c1c19]/12 shadow-2xl w-full max-w-2xl flex flex-col max-h-[90vh] overflow-hidden">
+                        {/* Modal Header */}
+                        <div className="px-6 py-4 bg-[#f6f3ee] border-b border-[#1c1c19]/12 flex items-center justify-between shrink-0">
+                            <div className="flex items-center gap-3">
+                                <div className="w-9 h-9 rounded-xl bg-[#6d28d9]/10 text-[#6d28d9] flex items-center justify-center">
+                                    <Sparkles size={18} />
+                                </div>
+                                <div>
+                                    <h2 className="text-sm font-semibold text-[#1c1c19]">Importador de niveles con IA</h2>
+                                    <p className="text-xs text-[#72777f]">Gemini 2.0 Flash · Generación automática desde texto libre</p>
+                                </div>
+                            </div>
+                            <button
+                                onClick={handleCloseAIImporter}
+                                className="p-1.5 rounded-lg text-[#72777f] hover:text-[#1c1c19] hover:bg-white transition-all"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+                            {aiImportDone ? (
+                                <div className="flex flex-col items-center justify-center py-10 text-center gap-3">
+                                    <div className="w-14 h-14 rounded-2xl bg-[#16a34a]/10 flex items-center justify-center">
+                                        <CheckCircle2 size={28} className="text-[#16a34a]" />
+                                    </div>
+                                    <h3 className="text-base font-semibold text-[#1c1c19]">Importación completada</h3>
+                                    <p className="text-sm text-[#72777f]">
+                                        Se crearon {aiPreview?.length} niveles correctamente en el proyecto.
+                                    </p>
+                                    <button
+                                        onClick={handleCloseAIImporter}
+                                        className="mt-2 px-6 py-2 rounded-lg bg-[#0f4369] text-white text-xs font-medium hover:bg-[#0c3554] transition-all"
+                                    >
+                                        Cerrar
+                                    </button>
+                                </div>
+                            ) : (
+                                <>
+                                    <div>
+                                        <label className="block text-xs font-medium text-[#1c1c19] mb-1.5">
+                                            Gemini API Key <span className="text-[#72777f] font-normal">(guardada localmente)</span>
+                                        </label>
+                                        <div className="relative">
+                                            <input
+                                                type={showApiKey ? 'text' : 'password'}
+                                                value={aiApiKey}
+                                                onChange={e => setAiApiKey(e.target.value)}
+                                                placeholder="AIza..."
+                                                className="w-full px-3.5 py-2.5 pr-11 rounded-lg border border-[#1c1c19]/15 text-xs bg-[#fcf9f4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6d28d9]/20 focus:border-[#6d28d9]/50 transition-all"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowApiKey(v => !v)}
+                                                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#72777f] hover:text-[#1c1c19] transition-colors"
+                                            >
+                                                {showApiKey ? <EyeOff size={15} /> : <Eye size={15} />}
+                                            </button>
+                                        </div>
+                                        <p className="mt-1.5 text-[11px] text-[#72777f]">
+                                            Obtén tu clave gratuita en <span className="text-[#6d28d9] font-medium">aistudio.google.com</span>
+                                        </p>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-medium text-[#1c1c19] mb-1.5">
+                                            Descripción de niveles
+                                        </label>
+                                        <textarea
+                                            value={aiText}
+                                            onChange={e => setAiText(e.target.value)}
+                                            rows={5}
+                                            placeholder={'Describe los niveles en texto libre. Ejemplos:\n• Sótano en -3.50m, Planta Baja en 0m, Piso 1 en +3.50m, Piso 2 en +7m, Azotea en +10.50m\n• Tengo 5 pisos: subterráneo, planta baja y 3 niveles habitacionales de 3m cada uno\n• Nivel 1: cota 0, Nivel 2: cota 3.2, Nivel 3: cota 6.4'}
+                                            className="w-full px-3.5 py-2.5 rounded-lg border border-[#1c1c19]/15 text-xs bg-[#fcf9f4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6d28d9]/20 focus:border-[#6d28d9]/50 transition-all resize-none leading-relaxed"
+                                        />
+                                    </div>
+
+                                    {aiError && (
+                                        <div className="flex items-start gap-2.5 p-3 rounded-lg bg-[#fee2e2]/70 border border-[#dc2626]/25">
+                                            <AlertCircle size={15} className="text-[#dc2626] shrink-0 mt-0.5" />
+                                            <p className="text-xs text-[#991b1b] leading-relaxed">{aiError}</p>
+                                        </div>
+                                    )}
+
+                                    {!aiPreview && (
+                                        <button
+                                            onClick={handleAIParse}
+                                            disabled={aiParsing}
+                                            className="w-full py-2.5 rounded-lg bg-[#6d28d9] hover:bg-[#5b21b6] text-white text-xs font-medium flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-50"
+                                        >
+                                            {aiParsing ? (
+                                                <><Loader2 size={15} className="animate-spin" /> Analizando con IA...</>
+                                            ) : (
+                                                <><Sparkles size={15} /> Generar vista previa</>
+                                            )}
+                                        </button>
+                                    )}
+
+                                    {aiPreview && aiPreview.length > 0 && (
+                                        <div className="rounded-xl border border-[#6d28d9]/25 overflow-hidden">
+                                            <div className="px-4 py-2.5 bg-[#f5f3ff] border-b border-[#6d28d9]/15 flex items-center justify-between">
+                                                <div className="flex items-center gap-2 text-xs font-semibold text-[#6d28d9]">
+                                                    <CheckCircle2 size={14} />
+                                                    <span>Vista previa · {aiPreview.length} niveles detectados</span>
+                                                </div>
+                                                <button
+                                                    onClick={() => { setAiPreview(null); setAiError(''); }}
+                                                    className="text-xs font-medium text-[#72777f] hover:text-[#1c1c19] transition-colors"
+                                                >
+                                                    Volver a generar
+                                                </button>
+                                            </div>
+                                            <div className="overflow-x-auto">
+                                                <table className="w-full text-xs">
+                                                    <thead>
+                                                        <tr className="bg-[#f6f3ee] border-b border-[#1c1c19]/10 text-[#72777f]">
+                                                            <th className="px-3 py-2 text-left font-medium w-14">Índice</th>
+                                                            <th className="px-3 py-2 text-left font-medium">Nombre</th>
+                                                            <th className="px-3 py-2 text-left font-medium w-28">Elevación</th>
+                                                            <th className="px-3 py-2 text-left font-medium">Descripción</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-[#1c1c19]/8">
+                                                        {aiPreview.map((level, idx) => (
+                                                            <tr key={idx} className="hover:bg-[#fcf9f4] transition-colors">
+                                                                <td className="px-3 py-2.5">
+                                                                    <span className="inline-flex px-2 py-0.5 rounded-md bg-[#f6f3ee] text-[#1c1c19] font-semibold text-[11px]">
+                                                                        {level.indice}
+                                                                    </span>
+                                                                </td>
+                                                                <td className="px-3 py-2.5 font-medium text-[#1c1c19]">{level.nombre}</td>
+                                                                <td className="px-3 py-2.5 text-[#0f4369] font-medium">{level.elevacion || '—'}</td>
+                                                                <td className="px-3 py-2.5 text-[#72777f]">{level.descripcion || '—'}</td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    )}
+                                </>
+                            )}
+                        </div>
+
+                        {!aiImportDone && aiPreview && aiPreview.length > 0 && (
+                            <div className="px-6 py-3.5 border-t border-[#1c1c19]/12 bg-[#f6f3ee] flex justify-between items-center shrink-0">
+                                <span className="text-xs text-[#72777f]">
+                                    {aiPreview.length} niveles listos para importar
+                                </span>
+                                <button
+                                    onClick={handleAIImport}
+                                    disabled={aiImporting}
+                                    className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-[#6d28d9] hover:bg-[#5b21b6] text-white text-xs font-medium shadow-sm transition-all disabled:opacity-50"
+                                >
+                                    {aiImporting ? (
+                                        <><Loader2 size={14} className="animate-spin" /> Importando...</>
+                                    ) : (
+                                        <><Download size={14} /> Importar {aiPreview.length} niveles</>
+                                    )}
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
         </>
     );
 };

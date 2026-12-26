@@ -135,14 +135,18 @@ const EsquemasView = ({ projectId: propProjectId = null }) => {
     return (
       <>
         <SchemaList
-          schemas={schemas}
-          onSelect={(s) => {
+          esquemas={schemas}
+          isLoading={loading}
+          openEsquema={(s) => {
             handleSelectSchema(s);
             if (!projectId) navigate(`/esquemas/${s.id}`);
           }}
-          onDelete={handleDeleteSchema}
-          onCreateNew={() => setShowNewSchemaModal(true)}
+          handleDeleteEsquema={(e, id) => handleDeleteSchema(id, e)}
+          handleCreateEsquema={() => setShowNewSchemaModal(true)}
+          setIsImportModalOpen={() => setShowUniversalJsonModal(true)}
           isAdmin={isAdmin}
+          isAdminView={true}
+          isUnlocked={true}
         />
         {showNewSchemaModal && (
           <NewSchemaModal
@@ -150,6 +154,13 @@ const EsquemasView = ({ projectId: propProjectId = null }) => {
             onCancel={() => setShowNewSchemaModal(false)}
           />
         )}
+        <UniversalJsonImportModal
+          isOpen={showUniversalJsonModal}
+          onClose={() => setShowUniversalJsonModal(false)}
+          onImport={handleUniversalJsonImport}
+          currentTitle={selectedSchema?.title || mapData.name}
+          mapData={mapData}
+        />
       </>
     );
   }

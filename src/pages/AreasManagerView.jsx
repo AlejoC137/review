@@ -1,9 +1,47 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Loader2, ArrowLeft, Layers, Box, ChevronDown, ChevronRight, Hash, Paperclip, BarChart2, Building2, LayoutGrid, FileText } from 'lucide-react';
+import {
+    Loader2,
+    ArrowLeft,
+    Layers,
+    Box,
+    ChevronDown,
+    ChevronRight,
+    Hash,
+    Paperclip,
+    BarChart2,
+    Building2,
+    FileText,
+    Search,
+    GripVertical,
+    RotateCcw,
+    CheckCircle2
+} from 'lucide-react';
 import { projectService } from '../services/projectService';
 import { spacesService } from '../services/spacesService';
 import { levelsService } from '../services/levelsService';
+
+const getOrderKey = (scope, projectId) => `review_areas_order_${scope}_${projectId || 'GENERAL'}`;
+
+const readSavedOrder = (key) => {
+    try {
+        const raw = localStorage.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+};
+
+const applyCustomOrder = (items, getId, savedOrder) => {
+    if (!savedOrder || savedOrder.length === 0) return items;
+    const orderMap = new Map(savedOrder.map((id, idx) => [id, idx]));
+    return [...items].sort((a, b) => {
+        const idxA = orderMap.has(getId(a)) ? orderMap.get(getId(a)) : Number.MAX_SAFE_INTEGER;
+        const idxB = orderMap.has(getId(b)) ? orderMap.get(getId(b)) : Number.MAX_SAFE_INTEGER;
+        return idxA - idxB;
+    });
+};
 
 const AreasManagerView = () => {
     const [searchParams] = useSearchParams();
@@ -16,8 +54,42 @@ const AreasManagerView = () => {
     const [loading, setLoading] = useState(false);
     const [activeTab, setActiveTab] = useState('subproject');
 
+    const [searchTerm, setSearchTerm] = useState('');
+    const [phaseFilter, setPhaseFilter] = useState('ALL');
+
     const [expandedSubProjects, setExpandedSubProjects] = useState({});
     const [expandedSpaces, setExpandedSpaces] = useState({});
+
+    // LocalStorage-persisted drag & drop display orders per tab scope
+    const [orders, setOrders] = useState({
+        subproject: [],
+        level: [],
+        usage: []
+    });
+    const [draggedId, setDraggedId] = useState(null);
+    const [dragOverId, setDragOverId] = useState(null);
+    const [toast, setToast] = useState(null);
+    const toastTimerRef = useRef(null);
+
+    useEffect(() => {
+        setOrders({
+            subproject: readSavedOrder(getOrderKey('subproject', projectId)),
+            level: readSavedOrder(getOrderKey('level', projectId)),
+            usage: readSavedOrder(getOrderKey('usage', projectId))
+        });
+    }, [projectId]);
+
+    useEffect(() => {
+        return () => {
+            if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+        };
+    }, []);
+
+    const showToast = (message) => {
+        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+        setToast(message);
+        toastTimerRef.current = setTimeout(() => setToast(null), 2600);
+    };
 
     useEffect(() => {
         loadData();
@@ -38,9 +110,8 @@ const AreasManagerView = () => {
             setLevels(lvRes || []);
 
             const spExp = {};
-            (spRes || []).forEach(sp => spExp[sp.id] = true);
+            (spRes || []).forEach(sp => { spExp[sp.id] = true; });
             setExpandedSubProjects(spExp);
-            
         } catch (error) {
             console.error('Error loading data:', error);
         } finally {
@@ -57,8 +128,8 @@ const AreasManagerView = () => {
             const level = levels.find(l => l.id === level_id);
             if (level) return level.nombre;
         }
-        if (piso) return `PISO ${piso}`;
-        return 'SIN ASIGNAR';
+        if (piso) return `Piso ${piso}`;
+        return 'Sin asignar';
     };
 
     const countComponents = (componentsJson) => {
@@ -70,9 +141,6 @@ const AreasManagerView = () => {
             return 0;
         }
     };
-
-    // Filter only spaces for aggregations (Elements don't sum area)
-    const spacesOnly = spacesElements.filter(se => se.tipo === 'Espacio');
 
     // Advanced Aggregation Structure considering Demolition
     const createEmptyAgg = () => ({
@@ -86,13 +154,12 @@ const AreasManagerView = () => {
     const addAreaToAgg = (agg, space) => {
         const area = parseFloat(space.area) || 0;
         const isConstruida = space.area_category === 'Construida';
-        const phase = space.phase || 'Nueva Construcción'; // Default to new
+        const phase = space.phase || 'Nueva Construcción';
 
         if (phase === 'Demolición') {
             agg.demolicion += area;
             agg.total_intervencion += area;
         } else {
-            // Es Nueva o Existente (Se queda en el proyecto final)
             if (isConstruida) {
                 if (phase === 'Existente') agg.construida.existente += area;
                 else agg.construida.nueva += area;
@@ -105,73 +172,199 @@ const AreasManagerView = () => {
         }
     };
 
-    const renderTotalsRow = (totals, label = "TOTAL GENERAL PROYECTO", className = "bg-[#f6f3ee] border-t-4 border-[#1c1c19] text-lg") => (
-        <tr className={`font-black ${className}`}>
-            <td className="p-4 border-r-2 border-[#1c1c19]/20 uppercase text-right">{label}</td>
-            <td className="p-4 border-r-2 border-[#1c1c19]/20 text-center text-[#16a34a]">{totals.construida.nueva.toFixed(2)}</td>
-            <td className="p-4 border-r-2 border-[#1c1c19]/20 text-center text-[#16a34a]">{totals.construida.existente.toFixed(2)}</td>
-            <td className="p-4 border-r-2 border-[#1c1c19]/20 text-center text-[#ea580c]">{totals.descubierta.nueva.toFixed(2)}</td>
-            <td className="p-4 border-r-2 border-[#1c1c19]/20 text-center text-[#ea580c]">{totals.descubierta.existente.toFixed(2)}</td>
-            <td className="p-4 border-r-2 border-[#1c1c19]/20 text-center text-[#dc2626] bg-[#fee2e2]/50">{totals.demolicion.toFixed(2)}</td>
-            <td className="p-4 border-r-2 border-[#1c1c19]/20 text-center text-white bg-[#0f4369]">{totals.total_proyecto.toFixed(2)}</td>
-            <td className="p-4 text-center text-xl bg-[#1c1c19] text-[#e5e2dd]">{totals.total_intervencion.toFixed(2)}</td>
+    // Filter only spaces for aggregations (Elements don't sum area)
+    const spacesOnly = useMemo(() => spacesElements.filter(se => se.tipo === 'Espacio'), [spacesElements]);
+
+    const filteredSpacesOnly = useMemo(() => {
+        if (phaseFilter === 'ALL') return spacesOnly;
+        return spacesOnly.filter(s => (s.phase || 'Nueva Construcción') === phaseFilter);
+    }, [spacesOnly, phaseFilter]);
+
+    // Global KPI summary (based on active phase filter)
+    const kpis = useMemo(() => {
+        const agg = createEmptyAgg();
+        filteredSpacesOnly.forEach(s => addAreaToAgg(agg, s));
+        return {
+            construida: agg.construida.nueva + agg.construida.existente,
+            libre: agg.descubierta.nueva + agg.descubierta.existente,
+            demolicion: agg.demolicion,
+            proyecto: agg.total_proyecto,
+            intervencion: agg.total_intervencion
+        };
+    }, [filteredSpacesOnly]);
+
+    // Drag & Drop handlers
+    const currentOrderScope = activeTab === 'details' ? 'subproject' : activeTab;
+    const canReorder = searchTerm.trim().length === 0;
+
+    const handleDragStart = (e, id) => {
+        if (!canReorder) return;
+        setDraggedId(id);
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', id);
+    };
+
+    const handleDragOver = (e, id) => {
+        if (!canReorder || !draggedId || draggedId === id) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (dragOverId !== id) setDragOverId(id);
+    };
+
+    const handleDrop = (e, targetId, orderedIds) => {
+        e.preventDefault();
+        if (!canReorder) return;
+        const sourceId = draggedId || e.dataTransfer.getData('text/plain');
+        if (!sourceId || sourceId === targetId) {
+            setDraggedId(null);
+            setDragOverId(null);
+            return;
+        }
+
+        const fromIdx = orderedIds.indexOf(sourceId);
+        const toIdx = orderedIds.indexOf(targetId);
+        if (fromIdx === -1 || toIdx === -1) {
+            setDraggedId(null);
+            setDragOverId(null);
+            return;
+        }
+
+        const next = [...orderedIds];
+        const [moved] = next.splice(fromIdx, 1);
+        next.splice(toIdx, 0, moved);
+
+        setOrders(prev => ({ ...prev, [currentOrderScope]: next }));
+        try {
+            localStorage.setItem(getOrderKey(currentOrderScope, projectId), JSON.stringify(next));
+        } catch (err) {
+            console.warn('No se pudo guardar el orden de áreas:', err);
+        }
+        setDraggedId(null);
+        setDragOverId(null);
+        showToast('Secuencia actualizada');
+    };
+
+    const handleDragEnd = () => {
+        setDraggedId(null);
+        setDragOverId(null);
+    };
+
+    const handleResetOrder = () => {
+        setOrders(prev => ({ ...prev, [currentOrderScope]: [] }));
+        try {
+            localStorage.removeItem(getOrderKey(currentOrderScope, projectId));
+        } catch (err) {
+            console.warn('No se pudo restablecer el orden:', err);
+        }
+        showToast('Orden restablecido');
+    };
+
+    const renderTotalsRow = (totals, label = 'Total general del proyecto') => (
+        <tr className="bg-[#f6f3ee] border-t border-[#1c1c19]/15 font-semibold text-xs">
+            <td className="px-4 py-3.5 text-right text-[#1c1c19] border-r border-[#1c1c19]/10">{label}</td>
+            <td className="px-3 py-3.5 text-center text-[#15803d] border-r border-[#1c1c19]/8 tabular-nums">{totals.construida.nueva.toFixed(2)}</td>
+            <td className="px-3 py-3.5 text-center text-[#15803d]/80 border-r border-[#1c1c19]/10 tabular-nums">{totals.construida.existente.toFixed(2)}</td>
+            <td className="px-3 py-3.5 text-center text-[#c2410c] border-r border-[#1c1c19]/8 tabular-nums">{totals.descubierta.nueva.toFixed(2)}</td>
+            <td className="px-3 py-3.5 text-center text-[#c2410c]/80 border-r border-[#1c1c19]/10 tabular-nums">{totals.descubierta.existente.toFixed(2)}</td>
+            <td className="px-3 py-3.5 text-center text-[#dc2626] bg-[#fee2e2]/40 border-r border-[#1c1c19]/10 tabular-nums">{totals.demolicion.toFixed(2)}</td>
+            <td className="px-3 py-3.5 text-center text-white bg-[#0f4369] border-r border-[#1c1c19]/10 tabular-nums">{totals.total_proyecto.toFixed(2)}</td>
+            <td className="px-3 py-3.5 text-center text-white bg-[#1c1c19] text-sm tabular-nums">{totals.total_intervencion.toFixed(2)}</td>
         </tr>
     );
 
     const TableHeader = ({ title }) => (
-        <thead className="bg-[#1c1c19] text-white text-[10px] tracking-wider sticky top-0 z-10 shadow-sm border-b-4 border-[#1c1c19]">
+        <thead className="bg-[#f6f3ee] text-[#1c1c19] text-[11px] sticky top-0 z-10 border-b border-[#1c1c19]/12">
             <tr>
-                <th rowSpan={2} className="p-3 border-r-2 border-white/20 w-[20%] uppercase align-bottom text-[13px] font-black">{title}</th>
-                <th colSpan={2} className="p-2 border-r-2 border-b-2 border-white/20 text-center bg-[#16a34a]/20 uppercase text-xs text-[#4ade80]">CONSTRUIDA FINAL</th>
-                <th colSpan={2} className="p-2 border-r-2 border-b-2 border-white/20 text-center bg-[#ea580c]/20 uppercase text-xs text-[#fdba74]">LIBRE FINAL</th>
-                <th rowSpan={2} className="p-3 border-r-2 border-white/20 text-center align-bottom bg-[#dc2626]/20 text-[#fca5a5] text-xs font-black w-[10%]">A DEMOLER</th>
-                <th rowSpan={2} className="p-3 border-r-2 border-white/20 text-center align-bottom bg-[#0f4369] text-white text-xs font-black w-[10%] leading-tight">ÁREA PROYECTO<br/><span className="text-[9px] font-normal text-gray-300">(SIN DEMOLICIONES)</span></th>
-                <th rowSpan={2} className="p-3 text-center align-bottom bg-[#e5e2dd] text-[#1c1c19] text-xs font-black w-[12%] leading-tight">TOTAL INTERVENCIÓN<br/><span className="text-[9px] font-bold text-gray-500">(OBRA TOTAL)</span></th>
+                <th rowSpan={2} className="px-4 py-3 border-r border-[#1c1c19]/10 w-[24%] text-left font-semibold align-bottom">
+                    {title}
+                </th>
+                <th colSpan={2} className="px-2 py-2 border-r border-b border-[#1c1c19]/10 text-center bg-[#16a34a]/8 text-[#15803d] font-semibold">
+                    Construida final (m²)
+                </th>
+                <th colSpan={2} className="px-2 py-2 border-r border-b border-[#1c1c19]/10 text-center bg-[#ea580c]/8 text-[#c2410c] font-semibold">
+                    Libre final (m²)
+                </th>
+                <th rowSpan={2} className="px-3 py-3 border-r border-[#1c1c19]/10 text-center align-bottom bg-[#fee2e2]/50 text-[#b91c1c] font-semibold w-[10%]">
+                    A demoler
+                </th>
+                <th rowSpan={2} className="px-3 py-3 border-r border-[#1c1c19]/10 text-center align-bottom bg-[#0f4369] text-white font-semibold w-[11%] leading-tight">
+                    Área proyecto
+                    <span className="block text-[10px] font-normal text-white/75 mt-0.5">Sin demolición</span>
+                </th>
+                <th rowSpan={2} className="px-3 py-3 text-center align-bottom bg-[#1c1c19] text-white font-semibold w-[12%] leading-tight">
+                    Total obra
+                    <span className="block text-[10px] font-normal text-white/70 mt-0.5">Intervención</span>
+                </th>
             </tr>
             <tr>
-                <th className="p-2 border-r-2 border-white/20 text-center bg-[#16a34a]/10 w-[9%] uppercase font-bold text-gray-300">Nueva</th>
-                <th className="p-2 border-r-2 border-white/20 text-center bg-[#16a34a]/10 w-[9%] uppercase font-bold text-gray-300">Existente</th>
-                <th className="p-2 border-r-2 border-white/20 text-center bg-[#ea580c]/10 w-[9%] uppercase font-bold text-gray-300">Nueva</th>
-                <th className="p-2 border-r-2 border-white/20 text-center bg-[#ea580c]/10 w-[9%] uppercase font-bold text-gray-300">Existente</th>
+                <th className="px-2 py-1.5 border-r border-[#1c1c19]/8 text-center bg-[#16a34a]/5 w-[8.5%] font-medium text-[#72777f]">Nueva</th>
+                <th className="px-2 py-1.5 border-r border-[#1c1c19]/10 text-center bg-[#16a34a]/5 w-[8.5%] font-medium text-[#72777f]">Existente</th>
+                <th className="px-2 py-1.5 border-r border-[#1c1c19]/8 text-center bg-[#ea580c]/5 w-[8.5%] font-medium text-[#72777f]">Nueva</th>
+                <th className="px-2 py-1.5 border-r border-[#1c1c19]/10 text-center bg-[#ea580c]/5 w-[8.5%] font-medium text-[#72777f]">Existente</th>
             </tr>
         </thead>
     );
 
-    // ==========================================
-    // TAB 1: POR SUBPROYECTO
-    // ==========================================
-    const renderSubProjectTab = () => {
-        const aggregations = {};
+    const renderSummaryTable = ({ title, rows, emptyText }) => {
         const grandTotal = createEmptyAgg();
-
-        subProjects.forEach(sp => aggregations[sp.id] = createEmptyAgg());
-        spacesOnly.forEach(s => {
-            if (s.subProject_id && aggregations[s.subProject_id]) {
-                addAreaToAgg(aggregations[s.subProject_id], s);
-                addAreaToAgg(grandTotal, s);
-            }
+        rows.forEach(r => {
+            grandTotal.construida.nueva += r.agg.construida.nueva;
+            grandTotal.construida.existente += r.agg.construida.existente;
+            grandTotal.descubierta.nueva += r.agg.descubierta.nueva;
+            grandTotal.descubierta.existente += r.agg.descubierta.existente;
+            grandTotal.demolicion += r.agg.demolicion;
+            grandTotal.total_proyecto += r.agg.total_proyecto;
+            grandTotal.total_intervencion += r.agg.total_intervencion;
         });
 
+        const orderedIds = rows.map(r => r.id);
+
         return (
-            <div className="bg-white border-4 border-[#1c1c19] shadow-[8px_8px_0_0_rgba(28,28,25,1)] flex-1 flex flex-col overflow-hidden font-mono">
+            <div className="bg-white rounded-xl border border-[#1c1c19]/12 shadow-sm flex-1 flex flex-col overflow-hidden">
                 <div className="flex-1 overflow-auto custom-scrollbar">
-                    <table className="w-full min-w-[1200px] text-left border-collapse text-[13px]">
-                        <TableHeader title="SUBPROYECTO / UNIDAD" />
-                        <tbody>
-                            {subProjects.length === 0 ? (
-                                <tr><td colSpan={8} className="p-8 text-center text-gray-500 italic uppercase">No hay subproyectos.</td></tr>
-                            ) : subProjects.map(sp => {
-                                const agg = aggregations[sp.id];
+                    <table className="w-full min-w-[1050px] text-left border-collapse text-xs">
+                        <TableHeader title={title} />
+                        <tbody className="divide-y divide-[#1c1c19]/8">
+                            {rows.length === 0 ? (
+                                <tr>
+                                    <td colSpan={8} className="p-10 text-center text-sm text-[#72777f]">
+                                        {emptyText}
+                                    </td>
+                                </tr>
+                            ) : rows.map(row => {
+                                const isDragging = draggedId === row.id;
+                                const isDropTarget = dragOverId === row.id && draggedId !== row.id;
                                 return (
-                                    <tr key={sp.id} className="border-b border-[#1c1c19]/20 hover:bg-[#f6f3ee] transition-colors">
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 font-bold uppercase">{sp.name}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center bg-[#a7f3d0]/10 text-[#16a34a]">{agg.construida.nueva.toFixed(2)}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center bg-[#a7f3d0]/10 text-gray-600">{agg.construida.existente.toFixed(2)}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center bg-[#fed7aa]/10 text-[#ea580c]">{agg.descubierta.nueva.toFixed(2)}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center bg-[#fed7aa]/10 text-gray-600">{agg.descubierta.existente.toFixed(2)}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center bg-[#fee2e2]/30 text-[#dc2626] font-bold">{agg.demolicion.toFixed(2)}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center font-bold text-[#0f4369] bg-[#0f4369]/10">{agg.total_proyecto.toFixed(2)}</td>
-                                        <td className="p-3 text-center font-black bg-[#e5e2dd]/30">{agg.total_intervencion.toFixed(2)}</td>
+                                    <tr
+                                        key={row.id}
+                                        draggable={canReorder}
+                                        onDragStart={(e) => handleDragStart(e, row.id)}
+                                        onDragOver={(e) => handleDragOver(e, row.id)}
+                                        onDragLeave={() => { if (dragOverId === row.id) setDragOverId(null); }}
+                                        onDrop={(e) => handleDrop(e, row.id, orderedIds)}
+                                        onDragEnd={handleDragEnd}
+                                        className={`group transition-colors hover:bg-[#fcf9f4]
+                                            ${isDragging ? 'opacity-40 bg-[#f6f3ee]' : ''}
+                                            ${isDropTarget ? 'border-t-2 border-t-[#0f4369] bg-[#0f4369]/5' : ''}`}
+                                    >
+                                        <td className="px-4 py-3 border-r border-[#1c1c19]/10 font-medium text-[#1c1c19]">
+                                            <div className="flex items-center gap-2.5">
+                                                <span
+                                                    className={`text-[#72777f]/45 group-hover:text-[#0f4369] transition-colors shrink-0 ${canReorder ? 'cursor-grab active:cursor-grabbing' : 'opacity-20'}`}
+                                                    title={canReorder ? 'Arrastrar para reordenar' : 'Limpia la búsqueda para reordenar'}
+                                                >
+                                                    <GripVertical size={15} />
+                                                </span>
+                                                <span className="truncate">{row.label}</span>
+                                            </div>
+                                        </td>
+                                        <td className="px-3 py-3 border-r border-[#1c1c19]/8 text-center text-[#15803d] bg-[#16a34a]/[0.03] tabular-nums">{row.agg.construida.nueva.toFixed(2)}</td>
+                                        <td className="px-3 py-3 border-r border-[#1c1c19]/10 text-center text-[#72777f] bg-[#16a34a]/[0.03] tabular-nums">{row.agg.construida.existente.toFixed(2)}</td>
+                                        <td className="px-3 py-3 border-r border-[#1c1c19]/8 text-center text-[#c2410c] bg-[#ea580c]/[0.03] tabular-nums">{row.agg.descubierta.nueva.toFixed(2)}</td>
+                                        <td className="px-3 py-3 border-r border-[#1c1c19]/10 text-center text-[#72777f] bg-[#ea580c]/[0.03] tabular-nums">{row.agg.descubierta.existente.toFixed(2)}</td>
+                                        <td className="px-3 py-3 border-r border-[#1c1c19]/10 text-center text-[#dc2626] bg-[#fee2e2]/20 font-medium tabular-nums">{row.agg.demolicion.toFixed(2)}</td>
+                                        <td className="px-3 py-3 border-r border-[#1c1c19]/10 text-center font-semibold text-[#0f4369] bg-[#0f4369]/[0.05] tabular-nums">{row.agg.total_proyecto.toFixed(2)}</td>
+                                        <td className="px-3 py-3 text-center font-semibold text-[#1c1c19] bg-[#f6f3ee]/60 tabular-nums">{row.agg.total_intervencion.toFixed(2)}</td>
                                     </tr>
                                 );
                             })}
@@ -181,6 +374,30 @@ const AreasManagerView = () => {
                 </div>
             </div>
         );
+    };
+
+    // ==========================================
+    // TAB 1: POR SUBPROYECTO
+    // ==========================================
+    const renderSubProjectTab = () => {
+        const aggregations = {};
+        subProjects.forEach(sp => { aggregations[sp.id] = createEmptyAgg(); });
+        filteredSpacesOnly.forEach(s => {
+            if (s.subProject_id && aggregations[s.subProject_id]) {
+                addAreaToAgg(aggregations[s.subProject_id], s);
+            }
+        });
+
+        const term = searchTerm.trim().toLowerCase();
+        const ordered = applyCustomOrder(subProjects, sp => sp.id, orders.subproject)
+            .filter(sp => !term || (sp.name || '').toLowerCase().includes(term))
+            .map(sp => ({ id: sp.id, label: sp.name, agg: aggregations[sp.id] }));
+
+        return renderSummaryTable({
+            title: 'Subproyecto / Unidad',
+            rows: ordered,
+            emptyText: term ? 'No hay subproyectos que coincidan con la búsqueda.' : 'No hay subproyectos registrados.'
+        });
     };
 
     // ==========================================
@@ -188,48 +405,28 @@ const AreasManagerView = () => {
     // ==========================================
     const renderLevelTab = () => {
         const aggByLevel = {};
-        const grandTotal = createEmptyAgg();
-
-        spacesOnly.forEach(s => {
+        filteredSpacesOnly.forEach(s => {
             const levelName = getLevelName(s.level_id, s.piso);
             if (!aggByLevel[levelName]) aggByLevel[levelName] = createEmptyAgg();
             addAreaToAgg(aggByLevel[levelName], s);
-            addAreaToAgg(grandTotal, s);
         });
 
-        const sortedLevels = Object.keys(aggByLevel).sort((a, b) => {
-            if (a === 'SIN ASIGNAR') return 1;
-            if (b === 'SIN ASIGNAR') return -1;
+        const defaultSorted = Object.keys(aggByLevel).sort((a, b) => {
+            if (a === 'Sin asignar') return 1;
+            if (b === 'Sin asignar') return -1;
             return a.localeCompare(b);
         });
 
-        return (
-            <div className="bg-white border-4 border-[#1c1c19] shadow-[8px_8px_0_0_rgba(28,28,25,1)] flex-1 flex flex-col overflow-hidden font-mono">
-                <div className="flex-1 overflow-auto custom-scrollbar">
-                    <table className="w-full min-w-[1200px] text-left border-collapse text-[13px]">
-                        <TableHeader title="NIVEL / PISO" />
-                        <tbody>
-                            {sortedLevels.map(level => {
-                                const agg = aggByLevel[level];
-                                return (
-                                    <tr key={level} className="border-b border-[#1c1c19]/20 hover:bg-[#f6f3ee] transition-colors">
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 font-bold uppercase">{level}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center bg-[#a7f3d0]/10 text-[#16a34a]">{agg.construida.nueva.toFixed(2)}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center bg-[#a7f3d0]/10 text-gray-600">{agg.construida.existente.toFixed(2)}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center bg-[#fed7aa]/10 text-[#ea580c]">{agg.descubierta.nueva.toFixed(2)}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center bg-[#fed7aa]/10 text-gray-600">{agg.descubierta.existente.toFixed(2)}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center bg-[#fee2e2]/30 text-[#dc2626] font-bold">{agg.demolicion.toFixed(2)}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center font-bold text-[#0f4369] bg-[#0f4369]/10">{agg.total_proyecto.toFixed(2)}</td>
-                                        <td className="p-3 text-center font-black bg-[#e5e2dd]/30">{agg.total_intervencion.toFixed(2)}</td>
-                                    </tr>
-                                );
-                            })}
-                            {renderTotalsRow(grandTotal)}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        );
+        const term = searchTerm.trim().toLowerCase();
+        const ordered = applyCustomOrder(defaultSorted, k => k, orders.level)
+            .filter(level => !term || level.toLowerCase().includes(term))
+            .map(level => ({ id: level, label: level, agg: aggByLevel[level] }));
+
+        return renderSummaryTable({
+            title: 'Nivel / Piso',
+            rows: ordered,
+            emptyText: term ? 'No hay niveles que coincidan con la búsqueda.' : 'No hay espacios asignados a niveles.'
+        });
     };
 
     // ==========================================
@@ -237,141 +434,159 @@ const AreasManagerView = () => {
     // ==========================================
     const renderUsageTab = () => {
         const aggByUsage = {};
-        const grandTotal = createEmptyAgg();
-
-        spacesOnly.forEach(s => {
-            const usage = s.categoria_uso || 'SIN ASIGNAR';
+        filteredSpacesOnly.forEach(s => {
+            const usage = s.categoria_uso || 'Sin asignar';
             if (!aggByUsage[usage]) aggByUsage[usage] = createEmptyAgg();
             addAreaToAgg(aggByUsage[usage], s);
-            addAreaToAgg(grandTotal, s);
         });
 
-        const sortedUsages = Object.keys(aggByUsage).sort();
+        const defaultSorted = Object.keys(aggByUsage).sort();
+        const term = searchTerm.trim().toLowerCase();
+        const ordered = applyCustomOrder(defaultSorted, k => k, orders.usage)
+            .filter(usage => !term || usage.toLowerCase().includes(term))
+            .map(usage => ({ id: usage, label: usage, agg: aggByUsage[usage] }));
 
-        return (
-            <div className="bg-white border-4 border-[#1c1c19] shadow-[8px_8px_0_0_rgba(28,28,25,1)] flex-1 flex flex-col overflow-hidden font-mono">
-                <div className="flex-1 overflow-auto custom-scrollbar">
-                    <table className="w-full min-w-[1200px] text-left border-collapse text-[13px]">
-                        <TableHeader title="PROGRAMA ARQUITECTÓNICO" />
-                        <tbody>
-                            {sortedUsages.map(usage => {
-                                const agg = aggByUsage[usage];
-                                return (
-                                    <tr key={usage} className="border-b border-[#1c1c19]/20 hover:bg-[#f6f3ee] transition-colors">
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 font-bold uppercase">{usage}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center bg-[#a7f3d0]/10 text-[#16a34a]">{agg.construida.nueva.toFixed(2)}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center bg-[#a7f3d0]/10 text-gray-600">{agg.construida.existente.toFixed(2)}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center bg-[#fed7aa]/10 text-[#ea580c]">{agg.descubierta.nueva.toFixed(2)}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center bg-[#fed7aa]/10 text-gray-600">{agg.descubierta.existente.toFixed(2)}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center bg-[#fee2e2]/30 text-[#dc2626] font-bold">{agg.demolicion.toFixed(2)}</td>
-                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center font-bold text-[#0f4369] bg-[#0f4369]/10">{agg.total_proyecto.toFixed(2)}</td>
-                                        <td className="p-3 text-center font-black bg-[#e5e2dd]/30">{agg.total_intervencion.toFixed(2)}</td>
-                                    </tr>
-                                );
-                            })}
-                            {renderTotalsRow(grandTotal)}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        );
+        return renderSummaryTable({
+            title: 'Programa arquitectónico',
+            rows: ordered,
+            emptyText: term ? 'No hay categorías que coincidan con la búsqueda.' : 'No hay categorías de uso registradas.'
+        });
     };
 
     // ==========================================
     // TAB 4: DESGLOSE TÉCNICO
     // ==========================================
     const renderDetailsTab = () => {
+        const term = searchTerm.trim().toLowerCase();
+        const orderedSubProjects = applyCustomOrder(subProjects, sp => sp.id, orders.subproject);
+        const orderedIds = orderedSubProjects.map(sp => sp.id);
+
         return (
-            <div className="bg-white border-4 border-[#1c1c19] shadow-[8px_8px_0_0_rgba(28,28,25,1)] flex-1 flex flex-col overflow-hidden font-mono">
-                <div className="flex-1 overflow-auto custom-scrollbar p-0">
-                    <table className="w-full min-w-[1200px] text-left border-collapse text-[10px]">
-                        <thead className="bg-[#1c1c19] text-white sticky top-0 z-10 text-[9px] font-black uppercase tracking-wider shadow-sm border-b-4 border-[#1c1c19]">
+            <div className="bg-white rounded-xl border border-[#1c1c19]/12 shadow-sm flex-1 flex flex-col overflow-hidden">
+                <div className="flex-1 overflow-auto custom-scrollbar">
+                    <table className="w-full min-w-[1050px] text-left border-collapse text-xs">
+                        <thead className="bg-[#f6f3ee] text-[#1c1c19] sticky top-0 z-10 text-[11px] font-semibold border-b border-[#1c1c19]/12">
                             <tr>
-                                <th className="p-3 border-r-2 border-white/20 w-[30%]">ESTRUCTURA (SUBPROYECTO {'>'} ESPACIO {'>'} ELEMENTO)</th>
-                                <th className="p-3 border-r-2 border-white/20 w-[15%]">CATEGORÍA DE USO</th>
-                                <th className="p-3 border-r-2 border-white/20 w-[15%] text-center">NIVEL / PISO</th>
-                                <th className="p-3 border-r-2 border-white/20 w-[10%] text-center">FASE (REVIT)</th>
-                                <th className="p-3 border-r-2 border-white/20 w-[10%] text-center">COMPONENTES</th>
-                                <th className="p-3 border-r-2 border-white/20 w-[10%] text-center">TIPO DE ÁREA</th>
-                                <th className="p-3 w-[10%] text-center text-[#e5e2dd]">ÁREA (m²)</th>
+                                <th className="px-4 py-3 border-r border-[#1c1c19]/10 w-[30%]">Estructura (Subproyecto / Espacio / Elemento)</th>
+                                <th className="px-3 py-3 border-r border-[#1c1c19]/10 w-[15%]">Categoría de uso</th>
+                                <th className="px-3 py-3 border-r border-[#1c1c19]/10 w-[14%] text-center">Nivel / Piso</th>
+                                <th className="px-3 py-3 border-r border-[#1c1c19]/10 w-[12%] text-center">Fase (Revit)</th>
+                                <th className="px-3 py-3 border-r border-[#1c1c19]/10 w-[9%] text-center">Comp.</th>
+                                <th className="px-3 py-3 border-r border-[#1c1c19]/10 w-[10%] text-center">Tipo de área</th>
+                                <th className="px-3 py-3 w-[10%] text-center">Área (m²)</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            {subProjects.length === 0 ? (
-                                <tr><td colSpan={7} className="p-8 text-center text-gray-500 italic uppercase">No hay subproyectos registrados.</td></tr>
-                            ) : subProjects.map(sp => {
+                        <tbody className="divide-y divide-[#1c1c19]/8">
+                            {orderedSubProjects.length === 0 ? (
+                                <tr>
+                                    <td colSpan={7} className="p-10 text-center text-sm text-[#72777f]">
+                                        No hay subproyectos registrados.
+                                    </td>
+                                </tr>
+                            ) : orderedSubProjects.map(sp => {
                                 const isSpExpanded = expandedSubProjects[sp.id];
-                                const spaces = spacesElements.filter(se => se.subProject_id === sp.id && se.tipo === 'Espacio');
-                                
-                                // Para el desglose, mostramos la suma bruta para fines técnicos
+                                const spaces = spacesElements
+                                    .filter(se => se.subProject_id === sp.id && se.tipo === 'Espacio')
+                                    .filter(se => phaseFilter === 'ALL' || (se.phase || 'Nueva Construcción') === phaseFilter)
+                                    .filter(se => !term || `${se.nombre || ''} ${se.apellido || ''} ${se.categoria_uso || ''} ${getLevelName(se.level_id, se.piso)} ${sp.name || ''}`.toLowerCase().includes(term));
+
                                 let spTotal = 0;
-                                spaces.forEach(s => spTotal += (parseFloat(s.area) || 0));
-                                
+                                spaces.forEach(s => { spTotal += (parseFloat(s.area) || 0); });
+
+                                if (term && spaces.length === 0 && !(sp.name || '').toLowerCase().includes(term)) {
+                                    return null;
+                                }
+
+                                const isDragging = draggedId === sp.id;
+                                const isDropTarget = dragOverId === sp.id && draggedId !== sp.id;
+
                                 return (
                                     <React.Fragment key={sp.id}>
-                                        <tr 
-                                            className="bg-[#e5e2dd] border-b-2 border-[#1c1c19]/60 cursor-pointer hover:bg-[#d5d2cd] transition-colors"
+                                        <tr
+                                            draggable={canReorder}
+                                            onDragStart={(e) => handleDragStart(e, sp.id)}
+                                            onDragOver={(e) => handleDragOver(e, sp.id)}
+                                            onDragLeave={() => { if (dragOverId === sp.id) setDragOverId(null); }}
+                                            onDrop={(e) => handleDrop(e, sp.id, orderedIds)}
+                                            onDragEnd={handleDragEnd}
+                                            className={`group bg-[#f6f3ee] cursor-pointer hover:bg-[#eee9e0] transition-colors
+                                                ${isDragging ? 'opacity-40' : ''}
+                                                ${isDropTarget ? 'border-t-2 border-t-[#0f4369]' : ''}`}
                                             onClick={() => toggleSubProject(sp.id)}
                                         >
-                                            <td className="p-3 border-r-2 border-[#1c1c19]/20 font-black flex items-center gap-2">
-                                                {isSpExpanded ? <ChevronDown size={14}/> : <ChevronRight size={14}/>}
-                                                <Layers size={14}/>
-                                                <span className="uppercase text-xs">{sp.name}</span>
+                                            <td className="px-4 py-3 border-r border-[#1c1c19]/10 font-semibold text-[#1c1c19]">
+                                                <div className="flex items-center gap-2">
+                                                    <span
+                                                        className={`text-[#72777f]/50 group-hover:text-[#0f4369] shrink-0 ${canReorder ? 'cursor-grab active:cursor-grabbing' : 'opacity-20'}`}
+                                                        onClick={(e) => e.stopPropagation()}
+                                                    >
+                                                        <GripVertical size={14} />
+                                                    </span>
+                                                    {isSpExpanded ? <ChevronDown size={15} className="text-[#72777f]" /> : <ChevronRight size={15} className="text-[#72777f]" />}
+                                                    <Layers size={14} className="text-[#0f4369]" />
+                                                    <span>{sp.name}</span>
+                                                </div>
                                             </td>
-                                            <td className="p-3 border-r-2 border-[#1c1c19]/20 text-gray-500 text-center">-</td>
-                                            <td className="p-3 border-r-2 border-[#1c1c19]/20 text-gray-500 text-center">-</td>
-                                            <td className="p-3 border-r-2 border-[#1c1c19]/20 text-gray-500 text-center">-</td>
-                                            <td className="p-3 border-r-2 border-[#1c1c19]/20 text-gray-500 text-center">-</td>
-                                            <td className="p-3 border-r-2 border-[#1c1c19]/20 text-gray-500 text-center">-</td>
-                                            <td className="p-3 text-center font-black text-sm bg-[#1c1c19]/10">{spTotal.toFixed(2)}</td>
+                                            <td className="px-3 py-3 border-r border-[#1c1c19]/10 text-[#72777f] text-center">—</td>
+                                            <td className="px-3 py-3 border-r border-[#1c1c19]/10 text-[#72777f] text-center">—</td>
+                                            <td className="px-3 py-3 border-r border-[#1c1c19]/10 text-[#72777f] text-center">—</td>
+                                            <td className="px-3 py-3 border-r border-[#1c1c19]/10 text-[#72777f] text-center">—</td>
+                                            <td className="px-3 py-3 border-r border-[#1c1c19]/10 text-[#72777f] text-center">—</td>
+                                            <td className="px-3 py-3 text-center font-semibold text-[#0f4369] tabular-nums">{spTotal.toFixed(2)}</td>
                                         </tr>
-                                        
+
                                         {isSpExpanded && spaces.map(space => {
                                             const elements = spacesElements.filter(se => se.parent_espacio_id === space.id && se.tipo === 'Elemento');
                                             const isSpaceExpanded = expandedSpaces[space.id];
                                             const compsCount = countComponents(space.componentes);
                                             const isConst = space.area_category === 'Construida';
                                             const isDemolicion = space.phase === 'Demolición';
-                                            
+
                                             return (
                                                 <React.Fragment key={space.id}>
-                                                    <tr 
-                                                        className={`bg-[#fcf9f4] border-b border-[#1c1c19]/20 hover:bg-white transition-colors ${elements.length > 0 ? 'cursor-pointer' : ''}`}
+                                                    <tr
+                                                        className={`bg-white hover:bg-[#fcf9f4] transition-colors ${elements.length > 0 ? 'cursor-pointer' : ''}`}
                                                         onClick={() => elements.length > 0 && toggleSpace(space.id)}
                                                     >
-                                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 pl-8 flex items-center gap-2 font-bold">
-                                                            {elements.length > 0 ? (
-                                                                isSpaceExpanded ? <ChevronDown size={12}/> : <ChevronRight size={12}/>
-                                                            ) : <span className="w-[12px]"></span>}
-                                                            <Box size={14} className="text-[#0f4369]"/>
-                                                            <span className={`uppercase ${isDemolicion ? 'line-through text-gray-400' : ''}`}>{space.nombre} {space.apellido}</span>
+                                                        <td className="px-4 py-2.5 border-r border-[#1c1c19]/10 pl-11 font-medium text-[#1c1c19]">
+                                                            <div className="flex items-center gap-2">
+                                                                {elements.length > 0 ? (
+                                                                    isSpaceExpanded ? <ChevronDown size={13} className="text-[#72777f]" /> : <ChevronRight size={13} className="text-[#72777f]" />
+                                                                ) : <span className="w-[13px] shrink-0" />}
+                                                                <Box size={14} className={isDemolicion ? 'text-[#72777f]' : 'text-[#0f4369]'} />
+                                                                <span className={isDemolicion ? 'line-through text-[#72777f]' : ''}>
+                                                                    {space.nombre} {space.apellido}
+                                                                </span>
+                                                            </div>
                                                         </td>
-                                                        <td className={`p-3 border-r-2 border-[#1c1c19]/20 uppercase ${isDemolicion ? 'text-gray-400' : ''}`}>{space.categoria_uso}</td>
-                                                        <td className={`p-3 border-r-2 border-[#1c1c19]/20 text-center font-bold uppercase ${isDemolicion ? 'text-gray-400' : 'text-[#0f4369]'}`}>
+                                                        <td className={`px-3 py-2.5 border-r border-[#1c1c19]/10 ${isDemolicion ? 'text-[#72777f]' : 'text-[#1c1c19]'}`}>
+                                                            {space.categoria_uso || '—'}
+                                                        </td>
+                                                        <td className={`px-3 py-2.5 border-r border-[#1c1c19]/10 text-center font-medium ${isDemolicion ? 'text-[#72777f]' : 'text-[#0f4369]'}`}>
                                                             {getLevelName(space.level_id, space.piso)}
                                                         </td>
-                                                        <td className={`p-3 border-r-2 border-[#1c1c19]/20 text-center uppercase text-[9px] font-bold ${isDemolicion ? 'text-[#dc2626]' : ''}`}>
-                                                            {space.phase || 'NUEVA CONSTRUCCIÓN'}
+                                                        <td className={`px-3 py-2.5 border-r border-[#1c1c19]/10 text-center text-[11px] font-medium ${isDemolicion ? 'text-[#dc2626]' : 'text-[#72777f]'}`}>
+                                                            {space.phase || 'Nueva Construcción'}
                                                         </td>
-                                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center">
+                                                        <td className="px-3 py-2.5 border-r border-[#1c1c19]/10 text-center">
                                                             {compsCount > 0 ? (
-                                                                <span className="bg-[#1c1c19] text-white px-2 py-0.5 rounded-sm text-[8px] flex items-center justify-center gap-1 w-fit mx-auto">
-                                                                    <Paperclip size={10}/> {compsCount}
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#f6f3ee] text-[#1c1c19] text-[11px] font-medium border border-[#1c1c19]/10">
+                                                                    <Paperclip size={11} /> {compsCount}
                                                                 </span>
-                                                            ) : '-'}
+                                                            ) : <span className="text-[#72777f]/50">—</span>}
                                                         </td>
-                                                        <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center uppercase">
-                                                            <span className={`px-2 py-0.5 font-black text-[9px] border-2 
-                                                                ${isDemolicion ? 'border-[#dc2626] text-[#dc2626] bg-[#fee2e2]' 
-                                                                : isConst ? 'border-[#16a34a] text-[#16a34a] bg-[#16a34a]/10' 
-                                                                : 'border-[#ea580c] text-[#ea580c] bg-[#ea580c]/10'}`}>
+                                                        <td className="px-3 py-2.5 border-r border-[#1c1c19]/10 text-center">
+                                                            <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium
+                                                                ${isDemolicion ? 'text-[#b91c1c] bg-[#fee2e2]'
+                                                                    : isConst ? 'text-[#15803d] bg-[#16a34a]/10'
+                                                                        : 'text-[#c2410c] bg-[#ea580c]/10'}`}>
                                                                 {space.area_category}
                                                             </span>
                                                         </td>
-                                                        <td className={`p-3 text-center font-black text-xs 
-                                                            ${isDemolicion ? 'bg-[#fee2e2]/50 text-[#dc2626]' 
-                                                            : isConst ? 'bg-[#a7f3d0]/30 text-[#16a34a]' 
-                                                            : 'bg-[#fed7aa]/30 text-[#ea580c]'}`}>
+                                                        <td className={`px-3 py-2.5 text-center font-semibold tabular-nums
+                                                            ${isDemolicion ? 'text-[#dc2626] bg-[#fee2e2]/30'
+                                                                : isConst ? 'text-[#15803d] bg-[#16a34a]/[0.04]'
+                                                                    : 'text-[#c2410c] bg-[#ea580c]/[0.04]'}`}>
                                                             {parseFloat(space.area || 0).toFixed(2)}
                                                         </td>
                                                     </tr>
@@ -380,38 +595,42 @@ const AreasManagerView = () => {
                                                         const elCompsCount = countComponents(element.componentes);
                                                         const isElDemolicion = element.phase === 'Demolición';
                                                         return (
-                                                            <tr key={element.id} className="bg-white border-b border-[#1c1c19]/10 hover:bg-[#f6f3ee]">
-                                                                <td className="p-3 border-r-2 border-[#1c1c19]/20 pl-16 flex items-center gap-2 text-gray-500 font-bold">
-                                                                    <Hash size={12} className="text-gray-400"/>
-                                                                    <span className={`uppercase text-[9px] ${isElDemolicion ? 'line-through' : ''}`}>{element.nombre} {element.apellido}</span>
+                                                            <tr key={element.id} className="bg-[#fcf9f4]/60 hover:bg-[#f6f3ee]/60 transition-colors">
+                                                                <td className="px-4 py-2 border-r border-[#1c1c19]/10 pl-20 text-[#72777f]">
+                                                                    <div className="flex items-center gap-2">
+                                                                        <Hash size={12} className="text-[#72777f]/60" />
+                                                                        <span className={`text-[11px] ${isElDemolicion ? 'line-through' : ''}`}>
+                                                                            {element.nombre} {element.apellido}
+                                                                        </span>
+                                                                    </div>
                                                                 </td>
-                                                                <td className="p-3 border-r-2 border-[#1c1c19]/20 uppercase text-[9px] text-gray-400">{element.categoria_uso || '-'}</td>
-                                                                <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center uppercase text-[9px] text-gray-400">
+                                                                <td className="px-3 py-2 border-r border-[#1c1c19]/10 text-[11px] text-[#72777f]">{element.categoria_uso || '—'}</td>
+                                                                <td className="px-3 py-2 border-r border-[#1c1c19]/10 text-center text-[11px] text-[#72777f]">
                                                                     {getLevelName(element.level_id, element.piso)}
                                                                 </td>
-                                                                <td className={`p-3 border-r-2 border-[#1c1c19]/20 text-center uppercase text-[9px] ${isElDemolicion ? 'text-[#dc2626] font-bold' : 'text-gray-400'}`}>
-                                                                    {element.phase || 'NUEVA CONSTRUCCIÓN'}
+                                                                <td className={`px-3 py-2 border-r border-[#1c1c19]/10 text-center text-[11px] ${isElDemolicion ? 'text-[#dc2626] font-medium' : 'text-[#72777f]'}`}>
+                                                                    {element.phase || 'Nueva Construcción'}
                                                                 </td>
-                                                                <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center">
+                                                                <td className="px-3 py-2 border-r border-[#1c1c19]/10 text-center">
                                                                     {elCompsCount > 0 ? (
-                                                                        <span className="bg-gray-200 text-gray-700 px-2 py-0.5 rounded-sm text-[8px] flex items-center justify-center gap-1 w-fit mx-auto font-bold">
-                                                                            <Paperclip size={10}/> {elCompsCount}
+                                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white text-[#72777f] text-[11px] border border-[#1c1c19]/10">
+                                                                            <Paperclip size={10} /> {elCompsCount}
                                                                         </span>
-                                                                    ) : '-'}
+                                                                    ) : <span className="text-[#72777f]/40">—</span>}
                                                                 </td>
-                                                                <td className="p-3 border-r-2 border-[#1c1c19]/20 text-center uppercase text-gray-400">-</td>
-                                                                <td className="p-3 text-center text-gray-400 bg-gray-50">-</td>
+                                                                <td className="px-3 py-2 border-r border-[#1c1c19]/10 text-center text-[#72777f]/50">—</td>
+                                                                <td className="px-3 py-2 text-center text-[#72777f]/50">—</td>
                                                             </tr>
                                                         );
                                                     })}
                                                 </React.Fragment>
-                                            )
+                                            );
                                         })}
-                                        
+
                                         {isSpExpanded && spaces.length === 0 && (
-                                            <tr className="bg-white border-b border-[#1c1c19]/20">
-                                                <td colSpan={7} className="p-4 pl-10 text-gray-400 font-bold italic text-[10px] uppercase text-center">
-                                                    SIN ESPACIOS CONFIGURADOS PARA ESTA UNIDAD.
+                                            <tr className="bg-white">
+                                                <td colSpan={7} className="px-6 py-4 text-center text-xs text-[#72777f]">
+                                                    Sin espacios configurados para esta unidad.
                                                 </td>
                                             </tr>
                                         )}
@@ -426,50 +645,167 @@ const AreasManagerView = () => {
     };
 
     const tabs = [
-        { id: 'subproject', label: 'POR SUBPROYECTO', icon: <Building2 size={16}/> },
-        { id: 'level', label: 'POR NIVEL / PISO', icon: <Layers size={16}/> },
-        { id: 'usage', label: 'POR PROGRAMA', icon: <BarChart2 size={16}/> },
-        { id: 'details', label: 'DESGLOSE TÉCNICO', icon: <FileText size={16}/> }
+        { id: 'subproject', label: 'Por subproyecto', icon: <Building2 size={15} /> },
+        { id: 'level', label: 'Por nivel / piso', icon: <Layers size={15} /> },
+        { id: 'usage', label: 'Por programa', icon: <BarChart2 size={15} /> },
+        { id: 'details', label: 'Desglose técnico', icon: <FileText size={15} /> }
     ];
 
+    const phaseOptions = [
+        { value: 'ALL', label: 'Todas las fases' },
+        { value: 'Nueva Construcción', label: 'Nueva' },
+        { value: 'Existente', label: 'Existente' },
+        { value: 'Demolición', label: 'Demolición' }
+    ];
+
+    const hasCustomOrder = (orders[currentOrderScope] || []).length > 0;
+
     return (
-        <div className="h-screen flex flex-col bg-[#fcf9f4] font-mono">
-            {/* Header */}
-            <div className="p-4 border-b-4 border-[#1c1c19] bg-[#1c1c19] text-white flex justify-between items-center shrink-0">
-                <div className="flex items-center gap-4">
-                    <button 
+        <div className="h-screen flex flex-col bg-[#fcf9f4] text-[#1c1c19]">
+            {/* Clean White Page Header */}
+            <header className="px-6 py-4 bg-white border-b border-[#1c1c19]/12 flex items-center justify-between gap-4 shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                    <button
                         onClick={() => navigate(`/project/${projectId}?tab=proyecto`)}
-                        className="p-1 hover:bg-white/20 transition-all rounded"
+                        className="p-2 rounded-lg text-[#72777f] hover:text-[#1c1c19] hover:bg-[#f6f3ee] border border-transparent hover:border-[#1c1c19]/12 transition-all"
+                        title="Volver al proyecto"
                     >
-                        <ArrowLeft size={20} />
+                        <ArrowLeft size={18} />
                     </button>
-                    <div>
-                        <h1 className="text-xl font-black italic uppercase tracking-tighter text-[#e5e2dd]">
-                            CUADRO DE ÁREAS ARQUITECTÓNICO
-                        </h1>
-                        <span className="text-[10px] font-bold text-[#a7f3d0] uppercase tracking-[0.2em]">PROYECTO: {projectId}</span>
+                    <div className="w-10 h-10 rounded-xl bg-[#0f4369]/10 text-[#0f4369] flex items-center justify-center shrink-0">
+                        <BarChart2 size={20} />
+                    </div>
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-2.5">
+                            <h1 className="text-lg font-semibold tracking-tight text-[#1c1c19] truncate">
+                                Cuadro de Áreas Arquitectónico
+                            </h1>
+                            <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#f6f3ee] text-[#72777f] border border-[#1c1c19]/12">
+                                {filteredSpacesOnly.length} espacios
+                            </span>
+                        </div>
+                        <p className="text-xs text-[#72777f] truncate">
+                            Superficies, fases constructivas y desglose por unidad {projectId ? `· ${projectId}` : ''}
+                        </p>
                     </div>
                 </div>
-            </div>
 
-            {/* Tabs */}
-            <div className="flex shrink-0 bg-[#e5e2dd] border-b-4 border-[#1c1c19] overflow-x-auto">
-                {tabs.map(tab => (
-                    <button
-                        key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`flex-1 min-w-[200px] p-3 text-[11px] font-black uppercase tracking-widest transition-all border-r-2 border-[#1c1c19]/20 last:border-r-0 flex items-center justify-center gap-2
-                            ${activeTab === tab.id ? 'bg-[#fcf9f4] text-[#1c1c19] shadow-[inset_0_4px_0_0_#16a34a]' : 'text-gray-500 hover:bg-[#d5d2cd] hover:text-[#1c1c19]'}`}
-                    >
-                        {tab.icon}
-                        {tab.label}
-                    </button>
-                ))}
-            </div>
+                {toast && (
+                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0f4369] text-white text-xs font-medium shadow-md shrink-0">
+                        <CheckCircle2 size={14} />
+                        <span>{toast}</span>
+                    </div>
+                )}
+            </header>
 
-            <div className="flex-1 flex flex-col overflow-hidden p-6">
+            {/* Horizontal Underline Tabs */}
+            <nav className="px-6 bg-white border-b border-[#1c1c19]/12 flex items-center gap-1 overflow-x-auto shrink-0">
+                {tabs.map(tab => {
+                    const isActive = activeTab === tab.id;
+                    return (
+                        <button
+                            key={tab.id}
+                            onClick={() => { setActiveTab(tab.id); setDraggedId(null); setDragOverId(null); }}
+                            className={`relative px-4 py-3 text-xs font-medium flex items-center gap-2 whitespace-nowrap transition-colors
+                                ${isActive ? 'text-[#0f4369]' : 'text-[#72777f] hover:text-[#1c1c19]'}`}
+                        >
+                            {tab.icon}
+                            <span>{tab.label}</span>
+                            {isActive && (
+                                <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-[#0f4369]" />
+                            )}
+                        </button>
+                    );
+                })}
+            </nav>
+
+            <div className="flex-1 flex flex-col overflow-hidden p-5 lg:p-6 gap-4">
+                {/* Summary KPI Strip */}
+                {!loading && (
+                    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 shrink-0">
+                        <div className="bg-white rounded-xl border border-[#1c1c19]/12 px-4 py-3 shadow-sm">
+                            <span className="text-[11px] font-medium text-[#72777f]">Construida final</span>
+                            <div className="text-lg font-semibold text-[#15803d] tabular-nums mt-0.5">
+                                {kpis.construida.toFixed(2)} <span className="text-xs font-normal text-[#72777f]">m²</span>
+                            </div>
+                        </div>
+                        <div className="bg-white rounded-xl border border-[#1c1c19]/12 px-4 py-3 shadow-sm">
+                            <span className="text-[11px] font-medium text-[#72777f]">Libre final</span>
+                            <div className="text-lg font-semibold text-[#c2410c] tabular-nums mt-0.5">
+                                {kpis.libre.toFixed(2)} <span className="text-xs font-normal text-[#72777f]">m²</span>
+                            </div>
+                        </div>
+                        <div className="bg-white rounded-xl border border-[#1c1c19]/12 px-4 py-3 shadow-sm">
+                            <span className="text-[11px] font-medium text-[#72777f]">A demoler</span>
+                            <div className="text-lg font-semibold text-[#dc2626] tabular-nums mt-0.5">
+                                {kpis.demolicion.toFixed(2)} <span className="text-xs font-normal text-[#72777f]">m²</span>
+                            </div>
+                        </div>
+                        <div className="bg-[#0f4369] rounded-xl px-4 py-3 shadow-sm text-white">
+                            <span className="text-[11px] font-medium text-white/75">Área proyecto</span>
+                            <div className="text-lg font-semibold tabular-nums mt-0.5">
+                                {kpis.proyecto.toFixed(2)} <span className="text-xs font-normal text-white/75">m²</span>
+                            </div>
+                        </div>
+                        <div className="bg-[#1c1c19] rounded-xl px-4 py-3 shadow-sm text-white col-span-2 lg:col-span-1">
+                            <span className="text-[11px] font-medium text-white/70">Total intervención</span>
+                            <div className="text-lg font-semibold tabular-nums mt-0.5">
+                                {kpis.intervencion.toFixed(2)} <span className="text-xs font-normal text-white/70">m²</span>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* Search & Phase Filter Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
+                        <div className="relative w-full sm:w-72">
+                            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#72777f]" />
+                            <input
+                                type="text"
+                                placeholder="Filtrar filas..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-[#1c1c19]/12 bg-white text-[#1c1c19] placeholder:text-[#72777f] focus:outline-none focus:ring-2 focus:ring-[#0f4369]/20 focus:border-[#0f4369]/40 transition-all shadow-sm"
+                            />
+                        </div>
+
+                        <div className="flex items-center gap-1 p-1 rounded-lg bg-[#f6f3ee] border border-[#1c1c19]/10">
+                            {phaseOptions.map(opt => (
+                                <button
+                                    key={opt.value}
+                                    onClick={() => setPhaseFilter(opt.value)}
+                                    className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-all
+                                        ${phaseFilter === opt.value
+                                            ? 'bg-white text-[#0f4369] shadow-sm'
+                                            : 'text-[#72777f] hover:text-[#1c1c19]'}`}
+                                >
+                                    {opt.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 text-[11px] text-[#72777f]">
+                        <span>{canReorder ? 'Arrastra las filas para reordenar' : 'Limpia la búsqueda para reordenar'}</span>
+                        {hasCustomOrder && (
+                            <button
+                                onClick={handleResetOrder}
+                                className="inline-flex items-center gap-1 font-medium text-[#0f4369] hover:underline"
+                            >
+                                <RotateCcw size={12} />
+                                Restablecer orden
+                            </button>
+                        )}
+                    </div>
+                </div>
+
+                {/* Main Table Area */}
                 {loading ? (
-                    <div className="flex-1 flex items-center justify-center"><Loader2 size={40} className="animate-spin text-[#1c1c19]" /></div>
+                    <div className="flex-1 flex flex-col items-center justify-center gap-2 text-[#72777f] bg-white rounded-xl border border-[#1c1c19]/12 shadow-sm">
+                        <Loader2 size={28} className="animate-spin text-[#0f4369]" />
+                        <span className="text-xs font-medium">Cargando cuadro de áreas...</span>
+                    </div>
                 ) : (
                     <>
                         {activeTab === 'subproject' && renderSubProjectTab()}

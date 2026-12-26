@@ -1,15 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Package, Search, DollarSign, Building2, Edit,
   Loader2, X, Save, AlertCircle, Plus, Filter, ChevronRight, ArrowUpDown,
   Ruler, Weight, Tag, Clock, Trash2, Camera, ExternalLink, Info, Database, Eye, Edit3, Settings, Check, Download,
-  Sparkles, Copy, Globe, Lock
+  Sparkles, Copy, Globe, Lock, GripVertical, RotateCcw
 } from 'lucide-react';
 import { getMaterials, getMaterialCategories, updateMaterial, createMaterial, deleteMaterial, createMaterialsBatch, toggleGlobalMaterial } from '../services/materialsService';
 import { useAuth } from '../context/AuthContext';
-
-
 
 // --- CONSTANTS ---
 const UNIT_LABELS = {
@@ -43,6 +41,24 @@ const formatCurrency = (val) => {
 };
 
 const isPriceField = (id) => ['precio_COP', 'precio_por_m2', 'precio_por_m_lineal'].includes(id);
+
+const readStorageJSON = (key, fallback) => {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const writeStorageJSON = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // ignore storage quota errors
+  }
+};
+
 // --- SUB-COMPONENT: EDIT/CREATE MODAL ---
 const MaterialModal = ({ material, isOpen, onClose, onSave }) => {
   const { isBimManager, isAdmin } = useAuth();
@@ -142,45 +158,80 @@ const MaterialModal = ({ material, isOpen, onClose, onSave }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 bg-[#1c1c19]/90 backdrop-blur-sm">
-      <div className="bg-white border-4 border-[#1c1c19] w-full max-w-5xl shadow-[20px_20px_0_0_rgba(28,28,25,1)] flex flex-col max-h-[95vh]">
-        <div className="flex justify-between items-center p-4 border-b-4 border-[#1c1c19] bg-[#f6f3ee]">
-          <h3 className="text-sm font-black italic uppercase tracking-tighter">{material ? 'EDITAR_MATERIAL' : 'NUEVO_MATERIAL'}</h3>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#1c1c19]/50 backdrop-blur-sm">
+      <div className="bg-white border border-[#1c1c19]/12 rounded-xl w-full max-w-4xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
+        <div className="flex justify-between items-center px-6 py-4 border-b border-[#1c1c19]/12 bg-[#f6f3ee]">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-[#0f4369] text-white flex items-center justify-center">
+              <Package size={18} />
+            </div>
+            <div>
+              <h3 className="text-base font-semibold text-[#1c1c19] leading-tight">
+                {material ? 'Editar Material' : 'Nuevo Material'}
+              </h3>
+              <p className="text-xs text-[#72777f]">Especificaciones técnicas y costos</p>
+            </div>
+          </div>
           <div className="flex items-center gap-2">
             {canImport && (
               <button
                 onClick={() => setIsAiModalOpen(true)}
-                className="p-1 hover:bg-[#1c1c19] hover:text-white border-2 border-[#1c1c19] bg-white text-[#0f4369] flex items-center justify-center transition-all"
+                className="px-3 py-1.5 rounded-lg border border-[#1c1c19]/15 bg-white hover:bg-[#fcf9f4] text-[#0f4369] text-xs font-medium flex items-center gap-1.5 transition-colors shadow-sm"
                 title="Autocompletar con IA"
               >
-                <Sparkles size={16} className="text-yellow-500" fill="currentColor" />
+                <Sparkles size={14} className="text-amber-500" />
+                Autocompletar IA
               </button>
             )}
-            <button onClick={onClose} className="p-1 hover:bg-[#1c1c19] hover:text-white border-2 border-transparent hover:border-[#1c1c19]">
-              <X size={20} />
+            <button
+              onClick={onClose}
+              className="p-2 rounded-lg text-[#72777f] hover:text-[#1c1c19] hover:bg-[#1c1c19]/5 transition-colors"
+            >
+              <X size={18} />
             </button>
           </div>
         </div>
-        <div className="p-6 overflow-y-auto space-y-4 custom-scrollbar">
-          <div className="grid grid-cols-4 gap-3">
+        <div className="p-6 overflow-y-auto custom-scrollbar bg-[#fcf9f4]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {Object.keys(formData).map(key => (
-              <div key={key} className={['Nombre', 'proveedor', 'uso_recomendado', 'foto_url'].includes(key) ? "col-span-4" : "col-span-1"}>
-                <label className="block text-[7px] font-black uppercase text-[#72777f] mb-0.5">{key.replace('_', ' ')}</label>
+              <div key={key} className={['Nombre', 'proveedor', 'uso_recomendado', 'observaciones_tecnicas', 'notas', 'foto_url'].includes(key) ? "sm:col-span-2 lg:col-span-4" : "col-span-1"}>
+                <label className="block text-[11px] font-medium text-[#72777f] uppercase tracking-wide mb-1">
+                  {key.replace(/_/g, ' ')}
+                </label>
                 {key === 'unidad' ? (
-                  <select value={formData[key]} onChange={(e) => setFormData({ ...formData, [key]: e.target.value })} className="w-full p-1.5 border-2 border-[#1c1c19] font-black text-[9px] outline-none bg-white">
+                  <select
+                    value={formData[key]}
+                    onChange={(e) => setFormData({ ...formData, [key]: e.target.value })}
+                    className="w-full px-3 py-2 border border-[#1c1c19]/15 rounded-lg text-xs text-[#1c1c19] outline-none bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 transition-all"
+                  >
                     {CONSTRUCTION_UNITS.map(u => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
                   </select>
                 ) : (
-                  <input type="text" value={formData[key]} onChange={(e) => setFormData({ ...formData, [key]: e.target.value })} className="w-full p-1.5 border-2 border-[#1c1c19] font-black text-[9px] outline-none" />
+                  <input
+                    type="text"
+                    value={formData[key]}
+                    onChange={(e) => setFormData({ ...formData, [key]: e.target.value })}
+                    className="w-full px-3 py-2 border border-[#1c1c19]/15 rounded-lg text-xs text-[#1c1c19] outline-none bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 transition-all"
+                  />
                 )}
               </div>
             ))}
           </div>
         </div>
-        <div className="p-4 border-t-4 border-[#1c1c19] bg-[#f6f3ee] flex justify-end gap-3">
-          <button onClick={onClose} className="px-6 py-2 border-4 border-[#1c1c19] font-black text-[9px] hover:bg-[#e5e2dd]">CANCELAR</button>
-          <button onClick={handleSave} disabled={loading} className="px-8 py-2 bg-[#1c1c19] text-white font-black text-[9px] flex items-center gap-2">
-            {loading ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} GUARDAR
+        <div className="px-6 py-4 border-t border-[#1c1c19]/12 bg-[#f6f3ee] flex justify-end gap-3">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 rounded-lg border border-[#1c1c19]/15 bg-white text-xs font-medium text-[#1c1c19] hover:bg-[#fcf9f4] transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={handleSave}
+            disabled={loading}
+            className="px-5 py-2 rounded-lg bg-[#0f4369] hover:bg-[#0a314e] text-white text-xs font-medium flex items-center gap-2 shadow-sm transition-colors disabled:opacity-60"
+          >
+            {loading ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+            Guardar
           </button>
         </div>
       </div>
@@ -199,13 +250,13 @@ const KeynotesModal = ({ isOpen, onClose, materials }) => {
   if (!isOpen) return null;
 
   const fieldsForCondensation = [
-    { id: 'categoria', label: 'CATEGORÍA' },
-    { id: 'tipo', label: 'TIPO' },
-    { id: 'acabado', label: 'ACABADO' },
-    { id: 'uso_recomendado', label: 'USO RECOMENDADO' },
-    { id: 'grado', label: 'GRADO' },
-    { id: 'proveedor', label: 'PROVEEDOR' },
-    { id: 'dimensiones', label: 'DIMENSIONES INTELIGENTES' }
+    { id: 'categoria', label: 'Categoría' },
+    { id: 'tipo', label: 'Tipo' },
+    { id: 'acabado', label: 'Acabado' },
+    { id: 'uso_recomendado', label: 'Uso recomendado' },
+    { id: 'grado', label: 'Grado' },
+    { id: 'proveedor', label: 'Proveedor' },
+    { id: 'dimensiones', label: 'Dimensiones inteligentes' }
   ];
 
   const toggleField = (id) => {
@@ -220,7 +271,7 @@ const KeynotesModal = ({ isOpen, onClose, materials }) => {
 
     // Árbol Dinámico
     const treeNodes = new Map();
-    const childrenCount = new Map(); // Para contar hijos de cada nodo
+    const childrenCount = new Map();
 
     const getNodeCode = (pathArray) => {
       const pathKey = JSON.stringify(pathArray);
@@ -237,9 +288,7 @@ const KeynotesModal = ({ isOpen, onClose, materials }) => {
         const count = (childrenCount.get(parentPathKey) || 0) + 1;
         childrenCount.set(parentPathKey, count);
 
-        // Genera el sufijo (ej. 01, 02...)
         const suffix = count.toString().padStart(2, '0');
-        // El código es "Padre.Hijo" o solo "Hijo" si es la raíz
         const code = pCode ? `${pCode}.${suffix}` : suffix;
 
         treeNodes.set(pathKey, {
@@ -256,21 +305,19 @@ const KeynotesModal = ({ isOpen, onClose, materials }) => {
         let currentPath = [];
         for (let layer of treeLayers) {
           const val = m[layer];
-          if (!val) break; // Rompe si falta el valor en la cadena
+          if (!val) break;
           currentPath.push(val.toString());
           getNodeCode([...currentPath]);
         }
       });
     }
 
-    // Imprimir Nodos Padre
     treeNodes.forEach(node => {
       output += `${node.code}\t${node.text}\t${node.parentCode}\r\n`;
     });
 
-    const materialCount = new Map(); // Para enumerar los materiales dentro de su carpeta
+    const materialCount = new Map();
 
-    // Luego procesamos los materiales
     materials.forEach((m, index) => {
       let text = '';
       if (textField === 'CONDENSE') {
@@ -361,89 +408,102 @@ const KeynotesModal = ({ isOpen, onClose, materials }) => {
   ];
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 bg-[#1c1c19]/90 backdrop-blur-sm">
-      <div className="bg-white border-4 border-[#1c1c19] w-full max-w-md shadow-[16px_16px_0_0_rgba(28,28,25,1)] flex flex-col">
-        <div className="flex justify-between items-center p-4 border-b-4 border-[#1c1c19] bg-[#f6f3ee]">
-          <h3 className="text-sm font-black italic uppercase tracking-tighter">EXPORTAR KEYNOTES REVIT</h3>
-          <button onClick={onClose} className="p-1 hover:bg-[#1c1c19] hover:text-white border-2 border-transparent hover:border-[#1c1c19]">
-            <X size={20} />
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#1c1c19]/50 backdrop-blur-sm">
+      <div className="bg-white border border-[#1c1c19]/12 rounded-xl w-full max-w-md shadow-2xl flex flex-col overflow-hidden">
+        <div className="flex justify-between items-center px-6 py-4 border-b border-[#1c1c19]/12 bg-[#f6f3ee]">
+          <div>
+            <h3 className="text-base font-semibold text-[#1c1c19]">Exportar Keynotes Revit</h3>
+            <p className="text-xs text-[#72777f]">Genera archivo .txt compatible con Revit</p>
+          </div>
+          <button onClick={onClose} className="p-2 rounded-lg text-[#72777f] hover:text-[#1c1c19] hover:bg-[#1c1c19]/5 transition-colors">
+            <X size={18} />
           </button>
         </div>
-        <div className="p-6 space-y-4">
-          <div className="space-y-2">
-            <label className="block text-[9px] font-black uppercase text-[#72777f]">1. Clave Principal (Key Value)</label>
-            <select value={keyField} onChange={e => setKeyField(e.target.value)} className="w-full p-2 border-2 border-[#1c1c19] font-black text-xs outline-none bg-white">
+        <div className="p-6 space-y-5 max-h-[70vh] overflow-y-auto custom-scrollbar">
+          <div className="space-y-1.5">
+            <label className="block text-[11px] font-medium uppercase tracking-wide text-[#72777f]">1. Clave Principal (Key Value)</label>
+            <select
+              value={keyField}
+              onChange={e => setKeyField(e.target.value)}
+              className="w-full px-3 py-2 border border-[#1c1c19]/15 rounded-lg text-xs text-[#1c1c19] outline-none bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
+            >
               <option value="auto">Autogenerar Secuencial (MAT-0001)</option>
               {fields.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
             </select>
           </div>
-          <div className="space-y-2">
-            <label className="block text-[9px] font-black uppercase text-[#72777f]">2. Texto Descriptivo (Keynote Text)</label>
-            <select value={textField} onChange={e => setTextField(e.target.value)} className="w-full p-2 border-2 border-[#1c1c19] font-black text-xs outline-none bg-white">
-              <option value="CONDENSE">⭐ Condensar Múltiples Datos (Avanzado)</option>
+          <div className="space-y-1.5">
+            <label className="block text-[11px] font-medium uppercase tracking-wide text-[#72777f]">2. Texto Descriptivo (Keynote Text)</label>
+            <select
+              value={textField}
+              onChange={e => setTextField(e.target.value)}
+              className="w-full px-3 py-2 border border-[#1c1c19]/15 rounded-lg text-xs text-[#1c1c19] outline-none bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15"
+            >
+              <option value="CONDENSE">Condensar Múltiples Datos (Avanzado)</option>
               {fields.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
             </select>
           </div>
 
           {textField === 'CONDENSE' && (
-            <div className="p-3 bg-[#fcf9f4] border-2 border-[#1c1c19] space-y-2 animate-in slide-in-from-top-2">
-              <label className="block text-[8px] font-black uppercase text-[#1c1c19]">Selecciona los datos a concatenar:</label>
-              <div className="grid grid-cols-2 gap-2">
+            <div className="p-4 bg-[#fcf9f4] border border-[#1c1c19]/12 rounded-xl space-y-2.5">
+              <label className="block text-[11px] font-medium text-[#1c1c19]">Datos a concatenar:</label>
+              <div className="grid grid-cols-2 gap-2.5">
                 {fieldsForCondensation.map(f => (
-                  <label key={f.id} className="flex items-center gap-2 cursor-pointer group">
-                    <div className={`w-3 h-3 flex-none border-2 border-[#1c1c19] flex items-center justify-center ${selectedFields.has(f.id) ? 'bg-[#1c1c19]' : 'bg-white'}`}>
-                      {selectedFields.has(f.id) && <Check size={8} className="text-white" />}
+                  <label key={f.id} className="flex items-center gap-2 cursor-pointer">
+                    <div className={`w-4 h-4 rounded flex-none border flex items-center justify-center transition-colors ${selectedFields.has(f.id) ? 'bg-[#0f4369] border-[#0f4369]' : 'bg-white border-[#1c1c19]/25'}`}>
+                      {selectedFields.has(f.id) && <Check size={10} className="text-white" />}
                     </div>
                     <input type="checkbox" className="hidden" checked={selectedFields.has(f.id)} onChange={() => toggleField(f.id)} />
-                    <span className="text-[8px] font-bold uppercase truncate">{f.label}</span>
+                    <span className="text-xs text-[#1c1c19] truncate">{f.label}</span>
                   </label>
                 ))}
               </div>
             </div>
           )}
 
-          <div className="space-y-4 border-t-2 border-[#1c1c19] pt-4">
-            <div>
-              <label className="block text-[9px] font-black uppercase text-[#72777f] mb-2">3. Estructura de Árbol (Jerarquía de Carpetas en Revit)</label>
+          <div className="space-y-3 border-t border-[#1c1c19]/12 pt-4">
+            <label className="block text-[11px] font-medium uppercase tracking-wide text-[#72777f]">3. Jerarquía de Carpetas en Revit</label>
 
-              <div className="space-y-2 mb-3">
-                {treeLayers.map((layer, index) => (
-                  <div key={index} className="flex items-center gap-2 animate-in slide-in-from-left-2">
-                    <div className="bg-[#1c1c19] text-white text-[8px] font-black px-2 py-1 flex-none">Nivel {index + 1}</div>
-                    <select
-                      value={layer}
-                      onChange={e => {
-                        const newLayers = [...treeLayers];
-                        newLayers[index] = e.target.value;
-                        setTreeLayers(newLayers);
-                      }}
-                      className="flex-1 p-2 border-2 border-[#1c1c19] font-black text-xs outline-none bg-[#f6f3ee]"
-                    >
-                      {fields.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
-                    </select>
-                    <button
-                      onClick={() => setTreeLayers(treeLayers.filter((_, i) => i !== index))}
-                      className="p-2 border-2 border-[#ba1a1a] text-[#ba1a1a] hover:bg-[#ba1a1a] hover:text-white transition-all flex-none"
-                    >
-                      <Trash2 size={14} />
-                    </button>
+            <div className="space-y-2">
+              {treeLayers.map((layer, index) => (
+                <div key={index} className="flex items-center gap-2">
+                  <div className="bg-[#f6f3ee] border border-[#1c1c19]/12 text-[#1c1c19] text-[11px] font-medium px-2.5 py-2 rounded-lg flex-none">
+                    Nivel {index + 1}
                   </div>
-                ))}
-              </div>
-
-              <button
-                onClick={() => setTreeLayers([...treeLayers, fields[1].id])}
-                className="w-full py-2 border-2 border-dashed border-[#1c1c19] text-[#1c1c19] font-black text-[9px] uppercase hover:bg-[#1c1c19] hover:text-white transition-all flex items-center justify-center gap-2"
-              >
-                <Plus size={12} /> AÑADIR NIVEL JERÁRQUICO
-              </button>
+                  <select
+                    value={layer}
+                    onChange={e => {
+                      const newLayers = [...treeLayers];
+                      newLayers[index] = e.target.value;
+                      setTreeLayers(newLayers);
+                    }}
+                    className="flex-1 px-3 py-2 border border-[#1c1c19]/15 rounded-lg text-xs text-[#1c1c19] outline-none bg-white focus:border-[#0f4369]"
+                  >
+                    {fields.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+                  </select>
+                  <button
+                    onClick={() => setTreeLayers(treeLayers.filter((_, i) => i !== index))}
+                    className="p-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition-colors flex-none"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))}
             </div>
+
+            <button
+              onClick={() => setTreeLayers([...treeLayers, fields[1].id])}
+              className="w-full py-2.5 rounded-lg border border-dashed border-[#1c1c19]/25 text-[#1c1c19] text-xs font-medium hover:bg-[#f6f3ee] hover:border-[#0f4369]/40 transition-colors flex items-center justify-center gap-2"
+            >
+              <Plus size={14} /> Añadir nivel jerárquico
+            </button>
           </div>
         </div>
-        <div className="p-4 border-t-4 border-[#1c1c19] bg-[#f6f3ee] flex justify-end gap-3">
-          <button onClick={onClose} className="px-6 py-2 border-4 border-[#1c1c19] font-black text-[9px] hover:bg-[#e5e2dd]">CANCELAR</button>
-          <button onClick={handleExport} className="px-6 py-2 bg-[#0f4369] text-white font-black text-[9px] hover:bg-[#1c1c19] flex items-center gap-2 shadow-[3px_3px_0_0_rgba(28,28,25,1)] hover:shadow-none translate-x-[-2px] translate-y-[-2px] hover:translate-x-0 hover:translate-y-0 transition-all">
-            <Download size={14} /> DESCARGAR .TXT
+        <div className="px-6 py-4 border-t border-[#1c1c19]/12 bg-[#f6f3ee] flex justify-end gap-3">
+          <button onClick={onClose} className="px-4 py-2 rounded-lg border border-[#1c1c19]/15 bg-white text-xs font-medium text-[#1c1c19] hover:bg-[#fcf9f4] transition-colors">
+            Cancelar
+          </button>
+          <button onClick={handleExport} className="px-5 py-2 rounded-lg bg-[#0f4369] hover:bg-[#0a314e] text-white text-xs font-medium flex items-center gap-2 shadow-sm transition-colors">
+            <Download size={14} /> Descargar .txt
           </button>
         </div>
       </div>
@@ -451,7 +511,6 @@ const KeynotesModal = ({ isOpen, onClose, materials }) => {
   );
 };
 
-// --- SUB-COMPONENT: AI MATERIAL IMPORT MODAL ---
 // --- SUB-COMPONENT: AI MATERIAL IMPORT MODAL ---
 function AiMaterialImportModal({ isOpen, onClose, onImport, singleMode = false }) {
   const [jsonInput, setJsonInput] = useState('');
@@ -564,79 +623,90 @@ REGLAS CRÍTICAS:
   };
 
   return (
-    <div className="fixed inset-0 z-[150] flex items-center justify-center bg-[#1c1c19]/90 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white border-4 border-[#1c1c19] shadow-[20px_20px_0_0_rgba(28,28,25,1)] w-full max-w-3xl my-8 flex flex-col max-h-[90vh]">
-        <div className="p-6 border-b-4 border-[#1c1c19] bg-[#0f4369] text-white flex justify-between items-center flex-none">
+    <div className="fixed inset-0 z-[150] flex items-center justify-center bg-[#1c1c19]/50 backdrop-blur-sm p-4 overflow-y-auto">
+      <div className="bg-white border border-[#1c1c19]/12 rounded-xl shadow-2xl w-full max-w-3xl my-8 flex flex-col max-h-[90vh] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#1c1c19]/12 bg-[#0f4369] text-white flex justify-between items-center flex-none">
           <div className="flex items-center gap-3">
-            <Sparkles size={24} className="text-yellow-400" />
-            <h3 className="text-xl font-black italic uppercase tracking-tighter">{singleMode ? 'ASISTENTE_MATERIAL_IA' : 'IMPORTADOR_MATERIALES_IA'}</h3>
+            <Sparkles size={20} className="text-amber-300" />
+            <div>
+              <h3 className="text-base font-semibold leading-tight">
+                {singleMode ? 'Asistente de Material IA' : 'Importador de Materiales IA'}
+              </h3>
+              <p className="text-xs text-white/75">Genera y valida materiales en formato JSON</p>
+            </div>
           </div>
-          <button onClick={onClose} className="text-white hover:rotate-90 transition-transform"><X size={24} /></button>
+          <button onClick={onClose} className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors">
+            <X size={20} />
+          </button>
         </div>
 
-        <div className="p-8 flex-1 overflow-y-auto custom-scrollbar space-y-8 bg-white">
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 border-b-2 border-[#1c1c19] pb-2">
-              <span className="bg-[#1c1c19] text-white font-black text-xs px-2 py-1">PASO 1</span>
-              <h4 className="text-sm font-black uppercase tracking-widest text-[#1c1c19]">Copiar Prompt de Estructura</h4>
+        <div className="p-6 flex-1 overflow-y-auto custom-scrollbar space-y-6 bg-[#fcf9f4]">
+          <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-5 space-y-3 shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <span className="bg-[#0f4369]/10 text-[#0f4369] font-semibold text-xs px-2.5 py-0.5 rounded-md">Paso 1</span>
+              <h4 className="text-sm font-semibold text-[#1c1c19]">Copiar Prompt de Estructura</h4>
             </div>
 
             <button
               onClick={handleCopyPrompt}
-              className={`w-full py-3 border-2 font-display font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${copied ? 'bg-green-600 text-white border-green-800' : 'bg-[#1c1c19] text-white border-[#1c1c19] shadow-[4px_4px_0_0_rgba(28,28,25,0.2)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px]'}`}
+              className={`w-full py-2.5 rounded-lg text-xs font-medium flex items-center justify-center gap-2 transition-colors ${copied ? 'bg-emerald-600 text-white' : 'bg-[#1c1c19] text-white hover:bg-[#0f4369]'}`}
             >
-              {copied ? <Check size={16} /> : <Copy size={16} />}
-              {copied ? 'PROMPT COPIADO AL PORTAPAPELES' : 'COPIAR PROMPT DE ESTRUCTURA A IA'}
+              {copied ? <Check size={15} /> : <Copy size={15} />}
+              {copied ? 'Prompt copiado al portapapeles' : 'Copiar prompt de estructura para IA'}
             </button>
           </div>
 
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 border-b-2 border-[#1c1c19] pb-2">
-              <span className="bg-[#1c1c19] text-white font-black text-xs px-2 py-1">PASO 2</span>
-              <h4 className="text-sm font-black uppercase tracking-widest text-[#1c1c19]">Pegar y Validar Resultado</h4>
+          <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-5 space-y-4 shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <span className="bg-[#0f4369]/10 text-[#0f4369] font-semibold text-xs px-2.5 py-0.5 rounded-md">Paso 2</span>
+              <h4 className="text-sm font-semibold text-[#1c1c19]">Pegar y Validar Resultado</h4>
             </div>
 
-            <div className="space-y-2">
-              <label className="block text-[10px] font-black uppercase tracking-widest text-[#72777f]">Pega el JSON generado por la IA aquí:</label>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[#72777f]">Pega el JSON generado por la IA aquí:</label>
               <textarea
                 value={jsonInput}
                 onChange={e => { setJsonInput(e.target.value); setPreviewData(null); setError(null); }}
                 placeholder="[ { ... } ]"
-                className="w-full bg-[#1c1c19] text-green-400 font-mono border-2 border-[#1c1c19] p-4 text-[10px] focus:outline-none min-h-[150px] custom-scrollbar"
+                className="w-full bg-[#1c1c19] text-emerald-300 font-mono rounded-lg border border-[#1c1c19]/20 p-4 text-xs focus:outline-none focus:ring-2 focus:ring-[#0f4369]/30 min-h-[150px] custom-scrollbar"
               />
             </div>
 
-            {error && <div className="p-3 bg-red-100 text-red-700 text-xs font-bold uppercase border-l-4 border-red-500">{error}</div>}
+            {error && <div className="p-3 bg-red-50 text-red-700 text-xs font-medium rounded-lg border border-red-200">{error}</div>}
 
             {!previewData ? (
               <button
                 onClick={handleValidate}
                 disabled={!jsonInput.trim()}
-                className="w-full py-3 bg-[#f6f3ee] text-[#1c1c19] border-2 border-[#1c1c19] font-display font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-[#e5e2dd] disabled:opacity-50"
+                className="w-full py-2.5 bg-[#f6f3ee] text-[#1c1c19] border border-[#1c1c19]/15 rounded-lg text-xs font-medium flex items-center justify-center gap-2 hover:bg-[#ebe7df] disabled:opacity-50 transition-colors"
               >
-                <Check size={16} /> VALIDAR JSON
+                <Check size={15} /> Validar JSON
               </button>
             ) : (
-              <div className="bg-[#f6f3ee] border-2 border-[#1c1c19] p-4 space-y-3">
-                <h5 className="text-[10px] font-black uppercase bg-[#1c1c19] text-white px-2 py-1 inline-block mb-2">VISTA_PREVIA ({previewData.length} {singleMode ? 'MATERIAL' : 'MATERIALES'})</h5>
+              <div className="bg-[#fcf9f4] border border-[#1c1c19]/12 rounded-xl p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[#0f4369] bg-[#0f4369]/10 px-2.5 py-1 rounded-md">
+                    Vista previa ({previewData.length} {singleMode ? 'material' : 'materiales'})
+                  </span>
+                </div>
 
-                <div className="max-h-60 overflow-y-auto border border-[#1c1c19]/20 bg-white">
-                  <table className="w-full text-left text-[9px] border-collapse">
+                <div className="max-h-60 overflow-y-auto border border-[#1c1c19]/12 rounded-lg bg-white">
+                  <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="bg-[#1c1c19] text-white">
-                        <th className="p-1.5 border border-white/20">NOMBRE</th>
-                        <th className="p-1.5 border border-white/20">CATEGORÍA</th>
-                        <th className="p-1.5 border border-white/20">UNIDAD</th>
-                        <th className="p-1.5 border border-white/20">PRECIO</th>
+                      <tr className="bg-[#f6f3ee] text-[#72777f] border-b border-[#1c1c19]/12">
+                        <th className="p-2.5 font-medium">Nombre</th>
+                        <th className="p-2.5 font-medium">Categoría</th>
+                        <th className="p-2.5 font-medium">Unidad</th>
+                        <th className="p-2.5 font-medium text-right">Precio</th>
                       </tr>
                     </thead>
                     <tbody>
                       {previewData.map((m, i) => (
-                        <tr key={i} className="border-b border-[#1c1c19]/10">
-                          <td className="p-1.5 font-bold">{m.Nombre}</td>
-                          <td className="p-1.5">{m.categoria || '---'}</td>
-                          <td className="p-1.5 font-mono">{m.unidad || 'UND'}</td>
-                          <td className="p-1.5">{m.precio_COP ? `$${Number(m.precio_COP).toLocaleString('es-CO')}` : '---'}</td>
+                        <tr key={i} className="border-b border-[#1c1c19]/8 last:border-b-0">
+                          <td className="p-2.5 font-medium text-[#1c1c19]">{m.Nombre}</td>
+                          <td className="p-2.5 text-[#72777f]">{m.categoria || '---'}</td>
+                          <td className="p-2.5 font-mono text-[#72777f]">{m.unidad || 'UND'}</td>
+                          <td className="p-2.5 text-right font-medium text-[#0f4369]">{m.precio_COP ? `$${Number(m.precio_COP).toLocaleString('es-CO')}` : '---'}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -646,10 +716,10 @@ REGLAS CRÍTICAS:
                 <button
                   onClick={handleCreate}
                   disabled={isImporting}
-                  className="w-full mt-4 py-3 bg-[#0f4369] text-white border-2 border-[#1c1c19] font-display font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-[#1c1c19] transition-colors disabled:opacity-50"
+                  className="w-full py-2.5 bg-[#0f4369] hover:bg-[#0a314e] text-white rounded-lg text-xs font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-50 shadow-sm"
                 >
-                  {isImporting ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                  {isImporting ? 'PROCESANDO...' : singleMode ? 'CONFIRMAR Y LLENAR FORMULARIO' : 'CONFIRMAR E IMPORTAR MATERIALES'}
+                  {isImporting ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+                  {isImporting ? 'Procesando...' : singleMode ? 'Confirmar y llenar formulario' : 'Confirmar e importar materiales'}
                 </button>
               </div>
             )}
@@ -667,6 +737,9 @@ const MaterialsView = () => {
   const { isBimManager, isAdmin } = useAuth();
   const canImport = isBimManager || isAdmin;
 
+  const orderStorageKey = `review_materials_order_${projectId || 'GLOBAL'}`;
+  const catOverrideStorageKey = `review_materials_cat_override_${projectId || 'GLOBAL'}`;
+
   const [materials, setMaterials] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -677,7 +750,10 @@ const MaterialsView = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedMaterial, setSelectedMaterial] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [sortConfig, setSortConfig] = useState({ key: 'Nombre', direction: 'desc' });
+  const [sortConfig, setSortConfig] = useState(() => {
+    const saved = readStorageJSON(`review_materials_order_${projectId || 'GLOBAL'}`, []);
+    return saved.length > 0 ? { key: 'custom', direction: 'asc' } : { key: 'Nombre', direction: 'desc' };
+  });
   const [showColSettings, setShowColSettings] = useState(false);
   const [isKeynotesModalOpen, setIsKeynotesModalOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState(new Set());
@@ -685,29 +761,53 @@ const MaterialsView = () => {
   const [isAiImportModalOpen, setIsAiImportModalOpen] = useState(false);
   const [togglingGlobalId, setTogglingGlobalId] = useState(null);
 
+  // Local DnD state (persisted in localStorage, zero Supabase schema changes)
+  const [customOrder, setCustomOrder] = useState(() => readStorageJSON(orderStorageKey, []));
+  const [categoryOverrides, setCategoryOverrides] = useState(() => readStorageJSON(catOverrideStorageKey, {}));
+  const [draggedId, setDraggedId] = useState(null);
+  const [dragOverRowId, setDragOverRowId] = useState(null);
+  const [dragOverCat, setDragOverCat] = useState(null);
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
+
+  const showToast = (msg) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast(msg);
+    toastTimerRef.current = setTimeout(() => setToast(null), 2600);
+  };
+
+  useEffect(() => {
+    const savedOrder = readStorageJSON(orderStorageKey, []);
+    const savedOverrides = readStorageJSON(catOverrideStorageKey, {});
+    setCustomOrder(savedOrder);
+    setCategoryOverrides(savedOverrides);
+    if (savedOrder.length > 0) {
+      setSortConfig({ key: 'custom', direction: 'asc' });
+    }
+  }, [orderStorageKey, catOverrideStorageKey]);
+
   // Vista admin global: sin projectId
   const isGlobalAdminView = !projectId;
 
-  // REORDERED COLUMNS BASED ON USER REQUEST
   const allColumns = [
-    { id: 'Nombre', label: 'NOMBRE' },
-    { id: 'categoria', label: 'CATEGORÍA' },
-    { id: 'tipo', label: 'TIPO' },
-    { id: 'unidad', label: 'UNIDAD' },
-    { id: 'alto_mm', label: 'ALTO' },
-    { id: 'ancho_mm', label: 'ANCHO' },
-    { id: 'largo_m', label: 'LARGO' },
-    { id: 'area_mm2', label: 'AREA MM' },
-    { id: 'espesor_mm', label: 'ESP' },
-    { id: 'acabado', label: 'ACABADO' },
+    { id: 'Nombre', label: 'Nombre' },
+    { id: 'categoria', label: 'Categoría' },
+    { id: 'tipo', label: 'Tipo' },
+    { id: 'unidad', label: 'Unidad' },
+    { id: 'alto_mm', label: 'Alto' },
+    { id: 'ancho_mm', label: 'Ancho' },
+    { id: 'largo_m', label: 'Largo' },
+    { id: 'area_mm2', label: 'Área mm²' },
+    { id: 'espesor_mm', label: 'Esp.' },
+    { id: 'acabado', label: 'Acabado' },
     { id: 'precio_COP', label: '$ COP' },
-    { id: 'precio_por_m2', label: '$ M2' },
+    { id: 'precio_por_m2', label: '$ m²' },
     { id: 'precio_por_m_lineal', label: '$ ML' },
-    { id: 'peso_kg_m', label: 'KG M' },
-    { id: 'grado', label: 'GRADO' },
-    { id: 'uso_recomendado', label: 'USO' },
-    { id: 'proveedor', label: 'PROVEEDOR' },
-    { id: 'stock', label: 'STOCK' },
+    { id: 'peso_kg_m', label: 'kg/m' },
+    { id: 'grado', label: 'Grado' },
+    { id: 'uso_recomendado', label: 'Uso' },
+    { id: 'proveedor', label: 'Proveedor' },
+    { id: 'stock', label: 'Stock' },
   ];
 
   const [visibleColumns, setVisibleColumns] = useState(new Set(allColumns.map(c => c.id)));
@@ -726,6 +826,12 @@ const MaterialsView = () => {
     finally { setLoading(false); }
   };
 
+  const getMatKey = (m) => m.id || m.Nombre;
+  const getEffectiveCategory = (m) => {
+    const key = getMatKey(m);
+    return Object.prototype.hasOwnProperty.call(categoryOverrides, key) ? categoryOverrides[key] : m.categoria;
+  };
+
   const handleSort = (key) => {
     let direction = 'asc';
     if (sortConfig.key === key && sortConfig.direction === 'asc') direction = 'desc';
@@ -740,20 +846,20 @@ const MaterialsView = () => {
   };
 
   const handleInputChange = (id, field, value) => {
-    setLocalMaterials(prev => prev.map(m => (m.id || m.Nombre) === id ? { ...m, [field]: value } : m));
+    setLocalMaterials(prev => prev.map(m => getMatKey(m) === id ? { ...m, [field]: value } : m));
   };
 
   const handleSaveChanges = async () => {
     setIsSaving(true);
     try {
       const changed = localMaterials.filter(local => {
-        const original = materials.find(m => (m.id || m.Nombre) === (local.id || local.Nombre));
+        const original = materials.find(m => getMatKey(m) === getMatKey(local));
         return JSON.stringify(local) !== JSON.stringify(original);
       });
-      await Promise.all(changed.map(m => updateMaterial(m.id || m.Nombre, m)));
+      await Promise.all(changed.map(m => updateMaterial(getMatKey(m), m)));
       setMaterials([...localMaterials]);
       setIsEditMode(false);
-      alert("Cambios guardados.");
+      showToast('Cambios guardados correctamente');
     } catch (err) { alert("Error al guardar."); }
     finally { setIsSaving(false); }
   };
@@ -765,8 +871,16 @@ const MaterialsView = () => {
       const s = searchTerm.toLowerCase();
       return (m.Nombre || '').toLowerCase().includes(s) || (m.proveedor || '').toLowerCase().includes(s);
     })
-    .filter(m => selectedCategory === 'all' || m.categoria === selectedCategory)
+    .filter(m => selectedCategory === 'all' || getEffectiveCategory(m) === selectedCategory)
     .sort((a, b) => {
+      if (sortConfig.key === 'custom' && customOrder.length > 0) {
+        const idxA = customOrder.indexOf(getMatKey(a));
+        const idxB = customOrder.indexOf(getMatKey(b));
+        if (idxA === -1 && idxB === -1) return 0;
+        if (idxA === -1) return 1;
+        if (idxB === -1) return -1;
+        return idxA - idxB;
+      }
       const valA = (a[sortConfig.key] || '').toString().toLowerCase();
       const valB = (b[sortConfig.key] || '').toString().toLowerCase();
       const numA = parseFloat(valA.replace(/[$,]/g, ''));
@@ -777,20 +891,90 @@ const MaterialsView = () => {
       return 0;
     });
 
+  // HTML5 Drag & Drop handlers
+  const handleDragStart = (e, id) => {
+    setDraggedId(id);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(id));
+  };
+
+  const handleDragEnd = () => {
+    setDraggedId(null);
+    setDragOverRowId(null);
+    setDragOverCat(null);
+  };
+
+  const handleRowDrop = (e, targetId) => {
+    e.preventDefault();
+    const sourceId = draggedId || e.dataTransfer.getData('text/plain');
+    setDragOverRowId(null);
+    setDraggedId(null);
+    if (!sourceId || sourceId === targetId) return;
+
+    const currentIds = processedMaterials.map(getMatKey);
+    const allIds = dataToProcess.map(getMatKey);
+    const mergedOrder = [
+      ...customOrder.filter(id => allIds.includes(id)),
+      ...allIds.filter(id => !customOrder.includes(id))
+    ];
+
+    const fromIdx = mergedOrder.indexOf(sourceId);
+    const toIdx = mergedOrder.indexOf(targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+
+    // Only reorder within valid items
+    const nextOrder = [...mergedOrder];
+    const [moved] = nextOrder.splice(fromIdx, 1);
+    nextOrder.splice(toIdx, 0, moved);
+
+    // Ensure consistency with visible view
+    if (currentIds.includes(sourceId) && currentIds.includes(targetId)) {
+      setCustomOrder(nextOrder);
+      writeStorageJSON(orderStorageKey, nextOrder);
+      setSortConfig({ key: 'custom', direction: 'asc' });
+      showToast('Orden visual guardado localmente');
+    }
+  };
+
+  const handleCategoryDrop = (e, cat) => {
+    e.preventDefault();
+    const sourceId = draggedId || e.dataTransfer.getData('text/plain');
+    setDragOverCat(null);
+    setDraggedId(null);
+    if (!sourceId || cat === 'all') return;
+
+    const nextOverrides = { ...categoryOverrides, [sourceId]: cat };
+    setCategoryOverrides(nextOverrides);
+    writeStorageJSON(catOverrideStorageKey, nextOverrides);
+    showToast(`Agrupado en "${cat}" (vista local)`);
+  };
+
+  const handleResetLocalLayout = () => {
+    setCustomOrder([]);
+    setCategoryOverrides({});
+    try {
+      localStorage.removeItem(orderStorageKey);
+      localStorage.removeItem(catOverrideStorageKey);
+    } catch {
+      // ignore
+    }
+    setSortConfig({ key: 'Nombre', direction: 'asc' });
+    showToast('Orden y agrupaciones locales restablecidos');
+  };
+
+  const hasLocalCustomizations = customOrder.length > 0 || Object.keys(categoryOverrides).length > 0;
+
   const toggleSelect = (id) => {
     setSelectedIds(prev => {
       const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
 
   const handleSelectAllToggle = () => {
-    const allProcessedIds = processedMaterials.map(m => m.id || m.Nombre);
+    const allProcessedIds = processedMaterials.map(getMatKey);
     const areAllSelected = allProcessedIds.length > 0 && allProcessedIds.every(id => selectedIds.has(id));
 
     setSelectedIds(prev => {
@@ -807,8 +991,7 @@ const MaterialsView = () => {
   const handleDeleteSelected = async () => {
     if (selectedIds.size === 0) return;
 
-    // Bloquear eliminación de materiales globales para no-admins
-    const selectedMats = materials.filter(m => selectedIds.has(m.id || m.Nombre));
+    const selectedMats = materials.filter(m => selectedIds.has(getMatKey(m)));
     const hasGlobal = selectedMats.some(m => m.globalMaterial);
     if (hasGlobal && !isAdmin) {
       alert("No puedes eliminar materiales globales. Solo el administrador puede hacerlo.");
@@ -827,7 +1010,7 @@ const MaterialsView = () => {
         await Promise.all(Array.from(selectedIds).map(id => deleteMaterial(id)));
         setSelectedIds(new Set());
         await loadData();
-        alert("Materiales eliminados correctamente.");
+        showToast('Materiales eliminados correctamente');
       } catch (err) {
         alert("Error al eliminar los materiales.");
         console.error(err);
@@ -844,6 +1027,7 @@ const MaterialsView = () => {
       const updated = await toggleGlobalMaterial(material.id, material.globalMaterial);
       setMaterials(prev => prev.map(m => m.id === updated.id ? { ...m, globalMaterial: updated.globalMaterial } : m));
       setLocalMaterials(prev => prev.map(m => m.id === updated.id ? { ...m, globalMaterial: updated.globalMaterial } : m));
+      showToast(updated.globalMaterial ? 'Material marcado como global' : 'Material convertido a local');
     } catch (err) {
       alert('Error al cambiar estado global del material.');
     } finally {
@@ -855,7 +1039,7 @@ const MaterialsView = () => {
     if (!data || !Array.isArray(data)) return;
     try {
       await createMaterialsBatch(data);
-      alert("Materiales importados con éxito.");
+      showToast('Materiales importados con éxito');
       await loadData();
     } catch (err) {
       alert("Error al importar los materiales.");
@@ -865,203 +1049,340 @@ const MaterialsView = () => {
   };
 
   const Th = ({ label, field, align = 'left' }) => (
-    <th onClick={() => field && handleSort(field)} className={`p-2 text-${align} text-[7px] font-black uppercase tracking-widest border border-white/20 bg-[#1c1c19] text-white whitespace-nowrap sticky top-0 z-20 ${field ? 'cursor-pointer hover:bg-[#0f4369]' : ''}`}>
-      <div className={`flex items-center gap-1 ${align === 'right' ? 'justify-end' : align === 'center' ? 'justify-center' : ''}`}>
-        {label} {field && <ArrowUpDown size={6} className={sortConfig.key === field ? 'text-red-500' : 'opacity-30'} />}
+    <th
+      onClick={() => field && handleSort(field)}
+      className={`px-3 py-2.5 text-${align} text-[11px] font-semibold uppercase tracking-wide border-b border-r border-[#1c1c19]/10 bg-[#f6f3ee] text-[#1c1c19]/80 whitespace-nowrap sticky top-0 z-20 ${field ? 'cursor-pointer hover:bg-[#ebe7df] hover:text-[#0f4369] transition-colors' : ''}`}
+    >
+      <div className={`flex items-center gap-1.5 ${align === 'right' ? 'justify-end' : align === 'center' ? 'justify-center' : ''}`}>
+        {label}
+        {field && <ArrowUpDown size={11} className={sortConfig.key === field ? 'text-[#0f4369]' : 'opacity-35'} />}
       </div>
     </th>
   );
 
   return (
-    <div className="h-full flex flex-col bg-white overflow-hidden font-mono relative">
-      {/* Header */}
-      <div className="p-3 border-b-4 border-[#1c1c19] bg-white flex items-center justify-between gap-4">
+    <div className="h-full flex flex-col bg-[#fcf9f4] overflow-hidden relative">
+      {/* Inline Toast Feedback */}
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-[200] bg-[#1c1c19] text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 border border-white/10 animate-in fade-in slide-in-from-bottom-2">
+          <Check size={14} className="text-emerald-400" />
+          <span>{toast}</span>
+        </div>
+      )}
+
+      {/* Top Header */}
+      <div className="px-5 py-4 border-b border-[#1c1c19]/12 bg-white flex flex-wrap items-center justify-between gap-4 shadow-sm z-30">
         <div className="flex items-center gap-3">
-          <h2 className="text-base font-black italic uppercase tracking-tighter">MATERIALES_DATABASE</h2>
-          <div className="relative">
-            <button onClick={() => setShowColSettings(!showColSettings)} className="p-1.5 border-2 border-[#1c1c19] hover:bg-[#f6f3ee] transition-all"><Settings size={14} /></button>
+          <div className="w-10 h-10 rounded-xl bg-[#0f4369] text-white flex items-center justify-center shadow-sm">
+            <Package size={20} />
+          </div>
+          <div>
+            <h2 className="text-lg font-semibold text-[#1c1c19] leading-tight">Base de Datos de Materiales</h2>
+            <p className="text-xs text-[#72777f]">
+              {processedMaterials.length} de {materials.length} materiales • Arrastra filas para reordenar o soltar en categorías
+            </p>
+          </div>
+          <div className="relative ml-2">
+            <button
+              onClick={() => setShowColSettings(!showColSettings)}
+              className="p-2 rounded-lg border border-[#1c1c19]/12 bg-[#fcf9f4] hover:bg-[#f6f3ee] text-[#1c1c19] transition-colors"
+              title="Columnas visibles"
+            >
+              <Settings size={15} />
+            </button>
             {showColSettings && (
-              <div className="absolute top-full left-0 mt-2 z-[60] bg-white border-4 border-[#1c1c19] shadow-[8px_8px_0_0_rgba(0,0,0,1)] w-56 max-h-96 overflow-y-auto p-2">
-                <div className="text-[8px] font-black uppercase mb-2 border-b-2 border-[#1c1c19] pb-1">COLUMNAS_VISIBLES</div>
-                {allColumns.map(col => (
-                  <label key={col.id} className="flex items-center gap-2 p-1 hover:bg-[#f6f3ee] cursor-pointer group">
-                    <div className={`w-3 h-3 border-2 border-[#1c1c19] flex items-center justify-center ${visibleColumns.has(col.id) ? 'bg-[#1c1c19]' : ''}`}>
-                      {visibleColumns.has(col.id) && <Check size={8} className="text-white" />}
-                    </div>
-                    <input type="checkbox" className="hidden" checked={visibleColumns.has(col.id)} onChange={() => toggleColumn(col.id)} />
-                    <span className="text-[9px] font-bold uppercase">{col.label}</span>
-                  </label>
-                ))}
+              <div className="absolute top-full left-0 mt-2 z-[60] bg-white border border-[#1c1c19]/12 rounded-xl shadow-xl w-56 max-h-96 overflow-y-auto p-3">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-[#72777f] mb-2 border-b border-[#1c1c19]/10 pb-1.5">
+                  Columnas visibles
+                </div>
+                <div className="space-y-0.5">
+                  {allColumns.map(col => (
+                    <label key={col.id} className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-[#f6f3ee] cursor-pointer">
+                      <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${visibleColumns.has(col.id) ? 'bg-[#0f4369] border-[#0f4369]' : 'bg-white border-[#1c1c19]/25'}`}>
+                        {visibleColumns.has(col.id) && <Check size={10} className="text-white" />}
+                      </div>
+                      <input type="checkbox" className="hidden" checked={visibleColumns.has(col.id)} onChange={() => toggleColumn(col.id)} />
+                      <span className="text-xs text-[#1c1c19]">{col.label}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
             )}
           </div>
         </div>
 
-        <div className="flex gap-2 items-center">
+        <div className="flex flex-wrap gap-2 items-center">
           {selectedIds.size > 0 && (
             <button
               onClick={handleDeleteSelected}
               disabled={isDeleting}
-              className="px-5 py-1.5 bg-[#ba1a1a] text-white font-black text-[9px] uppercase italic border-2 border-[#1c1c19] hover:bg-[#93000a] transition-all flex items-center gap-2 shadow-[3px_3px_0_0_rgba(28,28,25,1)] hover:shadow-none translate-x-[-2px] translate-y-[-2px] hover:translate-x-0 hover:translate-y-0"
+              className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-medium transition-colors flex items-center gap-1.5 shadow-sm"
             >
-              {isDeleting ? <Loader2 size={10} className="animate-spin" /> : <Trash2 size={10} />}
-              ELIMINAR ({selectedIds.size})
+              {isDeleting ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+              Eliminar ({selectedIds.size})
             </button>
           )}
-          <button onClick={() => { if (isEditMode) handleSaveChanges(); else setIsEditMode(true); }} disabled={isSaving} className={`px-6 py-1.5 font-black text-[10px] uppercase italic border-4 transition-all flex items-center gap-2 ${isEditMode ? 'bg-red-600 text-white border-red-800 animate-pulse' : 'bg-white text-red-600 border-red-600 shadow-[4px_4px_0_0_rgba(220,38,38,1)] hover:shadow-none'}`}>
-            {isSaving ? <Loader2 size={12} className="animate-spin" /> : <Edit3 size={12} />}
-            {isEditMode ? 'GUARDAR_CAMBIOS' : 'EDIT TABLE'}
+          <button
+            onClick={() => { if (isEditMode) handleSaveChanges(); else setIsEditMode(true); }}
+            disabled={isSaving}
+            className={`px-3.5 py-2 rounded-lg text-xs font-medium border transition-colors flex items-center gap-1.5 shadow-sm ${isEditMode ? 'bg-red-600 text-white border-red-600 hover:bg-red-700' : 'bg-white text-[#1c1c19] border-[#1c1c19]/15 hover:bg-[#f6f3ee]'}`}
+          >
+            {isSaving ? <Loader2 size={13} className="animate-spin" /> : <Edit3 size={13} />}
+            {isEditMode ? 'Guardar cambios' : 'Editar tabla'}
           </button>
-          {isEditMode && <button onClick={() => { setIsEditMode(false); setLocalMaterials([...materials]); }} className="px-4 py-1.5 border-4 border-[#1c1c19] text-[10px] font-black uppercase bg-[#f6f3ee]">CANCELAR</button>}
-          <div className="w-px h-8 bg-[#1c1c19]/10 mx-2"></div>
-          <input type="text" placeholder="BUSCAR..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="px-4 py-1.5 border-2 border-[#1c1c19] text-[9px] font-black uppercase outline-none w-48" />
-          <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} className="px-4 py-1.5 border-2 border-[#1c1c19] text-[9px] font-black uppercase outline-none bg-white">
-            <option value="all">CATEGORIAS</option>
-            {categories.map(c => <option key={c} value={c}>{c}</option>)}
-          </select>
+          {isEditMode && (
+            <button
+              onClick={() => { setIsEditMode(false); setLocalMaterials([...materials]); }}
+              className="px-3.5 py-2 rounded-lg border border-[#1c1c19]/15 text-xs font-medium bg-[#f6f3ee] hover:bg-[#ebe7df] text-[#1c1c19]"
+            >
+              Cancelar
+            </button>
+          )}
+          <div className="relative">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#72777f]" />
+            <input
+              type="text"
+              placeholder="Buscar material o proveedor..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-9 pr-3 py-2 border border-[#1c1c19]/15 rounded-lg text-xs text-[#1c1c19] bg-[#fcf9f4] outline-none w-56 focus:bg-white focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 transition-all"
+            />
+          </div>
           {canImport && (
             <button
               onClick={() => setIsAiImportModalOpen(true)}
-              className="px-5 py-1.5 bg-[#0f4369] text-white font-black text-[9px] uppercase italic border-2 border-[#1c1c19] hover:bg-[#1c1c19] transition-all flex items-center gap-2 shadow-[3px_3px_0_0_rgba(28,28,25,1)] hover:shadow-none translate-x-[-2px] translate-y-[-2px] hover:translate-x-0 hover:translate-y-0"
+              className="px-3.5 py-2 rounded-lg bg-[#f6f3ee] hover:bg-[#ebe7df] text-[#0f4369] text-xs font-medium border border-[#0f4369]/20 transition-colors flex items-center gap-1.5"
             >
-              <Sparkles size={10} className="text-yellow-400" /> IMPORTADOR IA
+              <Sparkles size={13} className="text-amber-500" /> Importar IA
             </button>
           )}
-          <button onClick={() => setIsKeynotesModalOpen(true)} className="px-5 py-1.5 bg-[#f6f3ee] text-[#1c1c19] font-black text-[9px] uppercase italic border-2 border-[#1c1c19] hover:bg-[#e5e2dd] transition-all flex items-center gap-2">
-            <Download size={10} /> KEYNOTES
+          <button
+            onClick={() => setIsKeynotesModalOpen(true)}
+            className="px-3.5 py-2 rounded-lg bg-white hover:bg-[#f6f3ee] text-[#1c1c19] text-xs font-medium border border-[#1c1c19]/15 transition-colors flex items-center gap-1.5"
+          >
+            <Download size={13} /> Keynotes
           </button>
-          <button onClick={() => { setSelectedMaterial(null); setIsModalOpen(true); }} className="px-5 py-1.5 bg-[#1c1c19] text-white font-black text-[9px] uppercase italic border-2 border-[#1c1c19] shadow-[3px_3px_0_0_rgba(15,67,105,1)] hover:shadow-none transition-all">NUEVO</button>
+          <button
+            onClick={() => { setSelectedMaterial(null); setIsModalOpen(true); }}
+            className="px-4 py-2 rounded-lg bg-[#0f4369] hover:bg-[#0a314e] text-white text-xs font-medium shadow-sm transition-colors flex items-center gap-1.5"
+          >
+            <Plus size={14} /> Nuevo material
+          </button>
         </div>
       </div>
 
+      {/* Category Filter Pills (also DnD Drop Targets) */}
+      <div className="px-5 py-2.5 bg-[#f6f3ee] border-b border-[#1c1c19]/10 flex items-center gap-2 overflow-x-auto custom-scrollbar">
+        <span className="text-[11px] font-medium text-[#72777f] flex items-center gap-1 mr-1 shrink-0">
+          <Filter size={12} /> Categorías:
+        </span>
+        <button
+          onClick={() => setSelectedCategory('all')}
+          className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-all shrink-0 ${selectedCategory === 'all' ? 'bg-[#0f4369] text-white shadow-sm' : 'bg-white text-[#1c1c19] border border-[#1c1c19]/12 hover:border-[#0f4369]/40'}`}
+        >
+          Todas ({materials.length})
+        </button>
+        {categories.map(c => {
+          const isDropTarget = dragOverCat === c;
+          return (
+            <button
+              key={c}
+              onClick={() => setSelectedCategory(c)}
+              onDragOver={(e) => { e.preventDefault(); setDragOverCat(c); }}
+              onDragLeave={() => setDragOverCat(null)}
+              onDrop={(e) => handleCategoryDrop(e, c)}
+              className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-all shrink-0 ${isDropTarget ? 'bg-[#0f4369]/15 text-[#0f4369] ring-2 ring-[#0f4369] scale-105' : selectedCategory === c ? 'bg-[#0f4369] text-white shadow-sm' : 'bg-white text-[#1c1c19] border border-[#1c1c19]/12 hover:border-[#0f4369]/40'}`}
+              title="Haz clic para filtrar o suelta un material aquí para agruparlo localmente"
+            >
+              {c}
+            </button>
+          );
+        })}
+        {hasLocalCustomizations && (
+          <button
+            onClick={handleResetLocalLayout}
+            className="ml-auto px-2.5 py-1 rounded-full text-[11px] font-medium text-[#72777f] hover:text-[#1c1c19] bg-white border border-[#1c1c19]/12 hover:bg-[#fcf9f4] flex items-center gap-1 shrink-0 transition-colors"
+            title="Restablecer orden y agrupaciones guardadas localmente"
+          >
+            <RotateCcw size={11} /> Restablecer vista
+          </button>
+        )}
+      </div>
+
       {/* Table Area */}
-      <div className="flex-1 overflow-auto custom-scrollbar">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr>
-              <th className="p-2 border border-white/20 bg-[#1c1c19] text-white w-10 text-center sticky top-0 z-20">
-                <div className="flex items-center justify-center">
-                  <input
-                    type="checkbox"
-                    checked={processedMaterials.length > 0 && processedMaterials.every(m => selectedIds.has(m.id || m.Nombre))}
-                    onChange={handleSelectAllToggle}
-                    className="w-3.5 h-3.5 cursor-pointer accent-[#1c1c19]"
-                  />
-                </div>
-              </th>
-              {/* Columna GLOBAL solo visible en vista admin sin projectId */}
-              {isGlobalAdminView && isAdmin && (
-                <th className="p-2 border border-white/20 bg-[#0f4369] text-white w-20 text-center sticky top-0 z-20">
-                  <div className="flex items-center justify-center gap-1">
-                    <Globe size={8} className="text-yellow-400" />
-                    <span className="text-[7px] font-black uppercase tracking-widest">GLOBAL</span>
-                  </div>
-                </th>
-              )}
-              {allColumns.filter(c => visibleColumns.has(c.id)).map(col => (
-                <Th key={col.id} label={col.label} field={col.id} align={isPriceField(col.id) ? 'right' : 'left'} />
-              ))}
-              {!isEditMode && <Th label="EDIT" />}
-            </tr>
-          </thead>
-          <tbody>
-            {processedMaterials.map((m) => {
-              const isGlobal = !!m.globalMaterial;
-              const canEditRow = isAdmin || (!isGlobal && (isBimManager || true));
-              const isToggling = togglingGlobalId === m.id;
-              return (
-                <tr
-                  key={m.id || m.Nombre}
-                  className={`hover:bg-[#0f4369]/5 border-b border-[#1c1c19]/10 group ${isGlobal
-                    ? 'bg-[#0f4369]/5 border-l-4 border-l-[#0f4369]'
-                    : 'bg-white'
-                    }`}
-                >
-                  <td className="p-1 text-center border border-[#1c1c19]/10 w-10">
+      <div className="flex-1 p-4 overflow-hidden">
+        <div className="h-full bg-white rounded-xl border border-[#1c1c19]/12 shadow-sm overflow-auto custom-scrollbar">
+          {loading ? (
+            <div className="h-full flex flex-col items-center justify-center gap-3 text-[#72777f]">
+              <Loader2 size={28} className="animate-spin text-[#0f4369]" />
+              <span className="text-xs font-medium">Cargando catálogo de materiales...</span>
+            </div>
+          ) : processedMaterials.length === 0 ? (
+            <div className="h-full flex flex-col items-center justify-center gap-2 text-[#72777f] p-8">
+              <Package size={32} className="opacity-30" />
+              <p className="text-sm font-medium text-[#1c1c19]">No se encontraron materiales</p>
+              <p className="text-xs">Ajusta tu búsqueda o agrega un nuevo material.</p>
+            </div>
+          ) : (
+            <table className="w-full border-collapse">
+              <thead>
+                <tr>
+                  <th className="px-2 py-2.5 border-b border-r border-[#1c1c19]/10 bg-[#f6f3ee] w-8 sticky top-0 z-20" />
+                  <th className="px-2 py-2.5 border-b border-r border-[#1c1c19]/10 bg-[#f6f3ee] w-10 text-center sticky top-0 z-20">
                     <div className="flex items-center justify-center">
-                      {/* No permitir seleccionar globales si no es admin */}
-                      {(!isGlobal || isAdmin) && (
-                        <input
-                          type="checkbox"
-                          checked={selectedIds.has(m.id || m.Nombre)}
-                          onChange={() => toggleSelect(m.id || m.Nombre)}
-                          className="w-3.5 h-3.5 cursor-pointer accent-[#1c1c19]"
-                        />
-                      )}
+                      <input
+                        type="checkbox"
+                        checked={processedMaterials.length > 0 && processedMaterials.every(m => selectedIds.has(getMatKey(m)))}
+                        onChange={handleSelectAllToggle}
+                        className="w-3.5 h-3.5 cursor-pointer accent-[#0f4369] rounded"
+                      />
                     </div>
-                  </td>
-                  {/* Celda GLOBAL con switch - solo admin en vista global */}
+                  </th>
                   {isGlobalAdminView && isAdmin && (
-                    <td className="p-1 text-center border border-[#1c1c19]/10">
-                      <div className="flex items-center justify-center">
-                        {isToggling ? (
-                          <Loader2 size={12} className="animate-spin text-[#0f4369]" />
-                        ) : (
-                          <button
-                            onClick={() => handleToggleGlobal(m)}
-                            title={isGlobal ? 'Desactivar material global' : 'Activar como material global'}
-                            className={`relative inline-flex h-4 w-8 shrink-0 cursor-pointer rounded-full border-2 transition-colors duration-200 ease-in-out focus:outline-none ${isGlobal
-                              ? 'bg-[#0f4369] border-[#0f4369]'
-                              : 'bg-gray-200 border-gray-300'
-                              }`}
-                          >
-                            <span
-                              className={`pointer-events-none inline-block h-2.5 w-2.5 mt-[1px] rounded-full bg-white shadow transform transition duration-200 ease-in-out ${isGlobal ? 'translate-x-3.5' : 'translate-x-0.5'
-                                }`}
-                            />
-                          </button>
-                        )}
+                    <th className="px-3 py-2.5 border-b border-r border-[#1c1c19]/10 bg-[#0f4369]/8 text-[#0f4369] w-20 text-center sticky top-0 z-20">
+                      <div className="flex items-center justify-center gap-1">
+                        <Globe size={12} />
+                        <span className="text-[11px] font-semibold uppercase tracking-wide">Global</span>
                       </div>
-                    </td>
+                    </th>
                   )}
-                  {/* Badge GLOBAL en la columna Nombre cuando se visualiza desde proyecto */}
                   {allColumns.filter(c => visibleColumns.has(c.id)).map(col => (
-                    <td key={col.id} className={`p-1 border border-[#1c1c19]/10 ${isEditMode && canEditRow ? 'bg-[#fcf9f4]' : ''
-                      } ${isGlobal && col.id === 'Nombre' ? 'relative' : ''}`}>
-                      {isEditMode && canEditRow ? (
-                        col.id === 'unidad' ? (
-                          <select value={m[col.id] || 'UND'} onChange={(e) => handleInputChange(m.id || m.Nombre, col.id, e.target.value)} className="w-full bg-transparent p-1 text-[8px] font-black outline-none border border-[#1c1c19]/30 focus:border-[#0f4369]">
-                            {CONSTRUCTION_UNITS.map(u => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
-                          </select>
-                        ) : (
-                          <input type="text" value={m[col.id] || ''} onChange={(e) => handleInputChange(m.id || m.Nombre, col.id, e.target.value)} className="w-full bg-transparent p-1 text-[8px] font-black outline-none border border-transparent focus:border-[#0f4369]" />
-                        )
-                      ) : (
-                        <span title={col.id === 'unidad' ? UNIT_LABELS[m[col.id]] : undefined} className={`flex items-center gap-1 p-1 text-[8px] relative ${col.id === 'Nombre' ? 'font-black' : 'font-bold'} ${isPriceField(col.id) ? 'text-right text-[#0f4369] block' : ''}`}>
-                          {isPriceField(col.id) ? formatCurrency(m[col.id]) : (m[col.id] || '---')}
-                          {col.id === 'Nombre' && isGlobal && (
-                            <span className="inline-flex items-center gap-0.5 ml-1 px-1 py-0 bg-[#0f4369] text-white text-[6px] font-black uppercase rounded-sm shrink-0">
-                              <Globe size={5} /> GLOBAL
+                    <Th key={col.id} label={col.label} field={col.id} align={isPriceField(col.id) ? 'right' : 'left'} />
+                  ))}
+                  {!isEditMode && <Th label="Editar" align="center" />}
+                </tr>
+              </thead>
+              <tbody>
+                {processedMaterials.map((m) => {
+                  const rowKey = getMatKey(m);
+                  const isGlobal = !!m.globalMaterial;
+                  const canEditRow = isAdmin || (!isGlobal && (isBimManager || true));
+                  const isToggling = togglingGlobalId === m.id;
+                  const isDragged = draggedId === rowKey;
+                  const isDragOver = dragOverRowId === rowKey && draggedId !== rowKey;
+                  const effectiveCat = getEffectiveCategory(m);
+                  const hasCatOverride = Object.prototype.hasOwnProperty.call(categoryOverrides, rowKey);
+
+                  return (
+                    <tr
+                      key={rowKey}
+                      draggable={!isEditMode}
+                      onDragStart={(e) => handleDragStart(e, rowKey)}
+                      onDragEnd={handleDragEnd}
+                      onDragOver={(e) => { if (!isEditMode) { e.preventDefault(); setDragOverRowId(rowKey); } }}
+                      onDragLeave={() => setDragOverRowId(null)}
+                      onDrop={(e) => !isEditMode && handleRowDrop(e, rowKey)}
+                      className={`group transition-colors border-b border-[#1c1c19]/8 ${isDragged ? 'opacity-40 bg-[#f6f3ee]' : isGlobal ? 'bg-[#0f4369]/[0.03] hover:bg-[#0f4369]/[0.07]' : 'bg-white hover:bg-[#fcf9f4]'} ${isDragOver ? 'shadow-[inset_0_2px_0_0_#0f4369]' : ''}`}
+                    >
+                      <td className="px-1.5 py-2 text-center border-r border-[#1c1c19]/6 w-8">
+                        {!isEditMode && (
+                          <div className="flex items-center justify-center text-[#72777f]/50 group-hover:text-[#0f4369] cursor-grab active:cursor-grabbing" title="Arrastrar para reordenar o soltar en una categoría">
+                            <GripVertical size={14} />
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-2 py-2 text-center border-r border-[#1c1c19]/6 w-10">
+                        <div className="flex items-center justify-center">
+                          {(!isGlobal || isAdmin) && (
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.has(rowKey)}
+                              onChange={() => toggleSelect(rowKey)}
+                              className="w-3.5 h-3.5 cursor-pointer accent-[#0f4369] rounded"
+                            />
+                          )}
+                        </div>
+                      </td>
+                      {isGlobalAdminView && isAdmin && (
+                        <td className="px-2 py-2 text-center border-r border-[#1c1c19]/6">
+                          <div className="flex items-center justify-center">
+                            {isToggling ? (
+                              <Loader2 size={14} className="animate-spin text-[#0f4369]" />
+                            ) : (
+                              <button
+                                onClick={() => handleToggleGlobal(m)}
+                                title={isGlobal ? 'Desactivar material global' : 'Activar como material global'}
+                                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 transition-colors duration-200 ease-in-out focus:outline-none ${isGlobal ? 'bg-[#0f4369] border-[#0f4369]' : 'bg-gray-200 border-gray-200'}`}
+                              >
+                                <span
+                                  className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transform transition duration-200 ease-in-out ${isGlobal ? 'translate-x-4' : 'translate-x-0'}`}
+                                />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      )}
+                      {allColumns.filter(c => visibleColumns.has(c.id)).map(col => (
+                        <td
+                          key={col.id}
+                          className={`px-3 py-2 border-r border-[#1c1c19]/6 ${isEditMode && canEditRow ? 'bg-[#fcf9f4]' : ''}`}
+                        >
+                          {isEditMode && canEditRow ? (
+                            col.id === 'unidad' ? (
+                              <select
+                                value={m[col.id] || 'UND'}
+                                onChange={(e) => handleInputChange(rowKey, col.id, e.target.value)}
+                                className="w-full bg-white px-2 py-1 text-xs rounded border border-[#1c1c19]/20 outline-none focus:border-[#0f4369]"
+                              >
+                                {CONSTRUCTION_UNITS.map(u => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
+                              </select>
+                            ) : (
+                              <input
+                                type="text"
+                                value={m[col.id] || ''}
+                                onChange={(e) => handleInputChange(rowKey, col.id, e.target.value)}
+                                className="w-full bg-white px-2 py-1 text-xs rounded border border-transparent hover:border-[#1c1c19]/15 outline-none focus:border-[#0f4369]"
+                              />
+                            )
+                          ) : (
+                            <span
+                              title={col.id === 'unidad' ? UNIT_LABELS[m[col.id]] : undefined}
+                              className={`flex items-center gap-1.5 text-xs ${col.id === 'Nombre' ? 'font-semibold text-[#1c1c19]' : 'text-[#1c1c19]/85'} ${isPriceField(col.id) ? 'justify-end text-[#0f4369] font-medium tabular-nums' : ''} whitespace-nowrap`}
+                            >
+                              {isPriceField(col.id)
+                                ? formatCurrency(m[col.id])
+                                : col.id === 'categoria'
+                                  ? (
+                                    <span className={`inline-flex items-center gap-1 ${hasCatOverride ? 'px-2 py-0.5 rounded-full bg-[#0f4369]/10 text-[#0f4369] text-[11px] font-medium' : ''}`}>
+                                      {effectiveCat || '---'}
+                                    </span>
+                                  )
+                                  : (m[col.id] || '---')}
+                              {col.id === 'Nombre' && isGlobal && (
+                                <span className="inline-flex items-center gap-1 ml-1 px-2 py-0.5 bg-[#0f4369]/10 text-[#0f4369] text-[11px] font-medium rounded-full shrink-0">
+                                  <Globe size={10} /> Global
+                                </span>
+                              )}
                             </span>
                           )}
-                          {col.id === 'unidad' && m[col.id] && (
-                            <div className="absolute left-full top-0 ml-2 z-50 bg-[#1c1c19] text-white text-[7px] px-2 py-1 hidden group-:block whitespace-nowrap shadow-[4px_4px_0_0_rgba(15,67,105,1)] border border-white/20">
-                              {UNIT_LABELS[m[col.id]]}
-                            </div>
+                        </td>
+                      ))}
+                      {!isEditMode && (
+                        <td className="px-2 py-2 text-center">
+                          {canEditRow ? (
+                            <button
+                              onClick={() => { setSelectedMaterial(m); setIsModalOpen(true); }}
+                              className="p-1.5 rounded-lg text-[#72777f] hover:text-[#0f4369] hover:bg-[#0f4369]/10 transition-colors"
+                              title="Editar material"
+                            >
+                              <Edit size={14} />
+                            </button>
+                          ) : (
+                            <span title="Material global: solo editable por admin" className="inline-flex p-1.5 text-[#0f4369] opacity-40">
+                              <Lock size={14} />
+                            </span>
                           )}
-                        </span>
+                        </td>
                       )}
-                    </td>
-                  ))}
-                  {!isEditMode && (
-                    <td className="p-1 text-center border border-[#1c1c19]/10">
-                      {canEditRow ? (
-                        <button onClick={() => { setSelectedMaterial(m); setIsModalOpen(true); }} className="p-1 border border-[#1c1c19] hover:bg-[#1c1c19] hover:text-white transition-all">
-                          <Edit size={10} />
-                        </button>
-                      ) : (
-                        <span title="Material global: solo editable por admin" className="p-1 text-[#0f4369] opacity-40">
-                          <Lock size={10} />
-                        </span>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
       </div>
+
       <MaterialModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} material={selectedMaterial} onSave={() => loadData()} />
       <KeynotesModal isOpen={isKeynotesModalOpen} onClose={() => setIsKeynotesModalOpen(false)} materials={processedMaterials} />
       <AiMaterialImportModal isOpen={isAiImportModalOpen} onClose={() => setIsAiImportModalOpen(false)} onImport={handleAiImport} />

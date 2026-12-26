@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { 
-  Info, Edit2, Save, X, Calendar, User, Briefcase, FileText, 
-  Layers, Package, Users, Target, ClipboardList, Loader2, CheckCircle2, PlayCircle, AlertCircle, 
-  MapPin, HelpCircle, LayoutGrid, CheckSquare, Plus, Trash2, Award, Cpu, Database, Monitor, Star, Download
+import {
+  Info, Edit2, Save, X, Calendar, User, FileText,
+  Layers, Users, Target, ClipboardList, Loader2, CheckCircle2, PlayCircle, AlertCircle,
+  MapPin, LayoutGrid, CheckSquare, Plus, Trash2, Award, Cpu, Database, Monitor, Star, Download,
+  GripVertical, ArrowUpRight, Sparkles
 } from 'lucide-react';
 import { lifecycleService } from '../../services/lifecycleService';
 import { projectService } from '../../services/projectService';
@@ -65,6 +66,44 @@ const emptyPebInfo = {
   entorno_comun_de_datos_cde: ''
 };
 
+const DEFAULT_KPI_ORDER = [
+  'subProjects',
+  'staff',
+  'requirements',
+  'protocols',
+  'contacts',
+  'tasks'
+];
+
+const SW_ACCENTS = [
+  { soft: 'bg-orange-50/70', badge: 'bg-orange-600', text: 'text-orange-700', ring: 'border-orange-200/80' },
+  { soft: 'bg-sky-50/70', badge: 'bg-[#0f4369]', text: 'text-[#0f4369]', ring: 'border-sky-200/80' },
+  { soft: 'bg-emerald-50/70', badge: 'bg-emerald-700', text: 'text-emerald-700', ring: 'border-emerald-200/80' },
+  { soft: 'bg-amber-50/70', badge: 'bg-amber-600', text: 'text-amber-700', ring: 'border-amber-200/80' },
+  { soft: 'bg-purple-50/70', badge: 'bg-purple-700', text: 'text-purple-700', ring: 'border-purple-200/80' },
+  { soft: 'bg-cyan-50/70', badge: 'bg-cyan-700', text: 'text-cyan-700', ring: 'border-cyan-200/80' },
+];
+
+const reorderArray = (arr, fromIndex, toIndex) => {
+  if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= arr.length || toIndex >= arr.length) {
+    return arr;
+  }
+  const next = [...arr];
+  const [moved] = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, moved);
+  return next;
+};
+
+const readStoredOrder = (key) => {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
 export default function ProjectDataModule({ project, onTabChange }) {
   const navigate = useNavigate();
   const { isAdmin, isBimManager } = useAuth();
@@ -77,11 +116,40 @@ export default function ProjectDataModule({ project, onTabChange }) {
   const [isExporting, setIsExporting] = useState(false);
   const [subTab, setSubTab] = useState(searchParams.get('subtab') || 'resumen');
 
+  // LocalStorage-persisted drag-and-drop ordering states (zero DB changes)
+  const [kpiOrder, setKpiOrder] = useState(DEFAULT_KPI_ORDER);
+  const [draggingKpi, setDraggingKpi] = useState(null);
+  const [dragOverKpi, setDragOverKpi] = useState(null);
+
+  const [softwareOrder, setSoftwareOrder] = useState([]);
+  const [draggingSwId, setDraggingSwId] = useState(null);
+  const [dragOverSwId, setDragOverSwId] = useState(null);
+
+  const [draggingModuleIdx, setDraggingModuleIdx] = useState(null);
+  const [draggingBimUseIdx, setDraggingBimUseIdx] = useState(null);
+
   useEffect(() => {
     if (project) {
       setProjectData(project);
     }
   }, [project]);
+
+  useEffect(() => {
+    const pid = project?.id || 'default';
+    const savedKpi = readStoredOrder(`review_kpi_order_${pid}`);
+    if (savedKpi) {
+      const merged = [
+        ...savedKpi.filter(id => DEFAULT_KPI_ORDER.includes(id)),
+        ...DEFAULT_KPI_ORDER.filter(id => !savedKpi.includes(id))
+      ];
+      setKpiOrder(merged);
+    } else {
+      setKpiOrder(DEFAULT_KPI_ORDER);
+    }
+
+    const savedSwOrder = readStoredOrder(`review_sw_order_${pid}`);
+    setSoftwareOrder(savedSwOrder || []);
+  }, [project?.id]);
 
   useEffect(() => {
     const currentSubTab = searchParams.get('subtab');
@@ -187,7 +255,7 @@ export default function ProjectDataModule({ project, onTabChange }) {
   // Array inputs temp state
   const [newModule, setNewModule] = useState('');
   const [newBimUse, setNewBimUse] = useState('');
-  
+
   // Stats states
   const [stats, setStats] = useState({
     subProjects: 0,
@@ -214,7 +282,6 @@ export default function ProjectDataModule({ project, onTabChange }) {
     setLoading(true);
     try {
       if (project.id === 'kengo-kuma') {
-        // Fallback for static project demo
         setProjectData({
           id: 'kengo-kuma',
           name: 'KENGO KUMA RESORT',
@@ -405,16 +472,26 @@ export default function ProjectDataModule({ project, onTabChange }) {
     }
   };
 
+  const orderedSoftwareList = useMemo(() => {
+    if (!softwareOrder.length) return softwareList;
+    const rank = new Map(softwareOrder.map((id, i) => [id, i]));
+    return [...softwareList].sort((a, b) => {
+      const ra = rank.has(a.id) ? rank.get(a.id) : 9999;
+      const rb = rank.has(b.id) ? rank.get(b.id) : 9999;
+      return ra - rb;
+    });
+  }, [softwareList, softwareOrder]);
+
   const openAddSoftware = () => {
-    setSoftwareForm({ 
-      id: null, 
-      software_principal: '', 
-      version_software: '', 
-      uso_del_modelo: '', 
-      entorno_comun_de_datos_cde: '', 
-      formatos: '', 
-      politica_version: '', 
-      es_software_primario: false 
+    setSoftwareForm({
+      id: null,
+      software_principal: '',
+      version_software: '',
+      uso_del_modelo: '',
+      entorno_comun_de_datos_cde: '',
+      formatos: '',
+      politica_version: '',
+      es_software_primario: false
     });
     setEditingSoftwareId('new');
     setTimeout(() => {
@@ -469,13 +546,12 @@ export default function ProjectDataModule({ project, onTabChange }) {
       updatedList = softwareList.map(s => s.id === editingSoftwareId ? entry : s);
     }
 
-    // Save locally immediately
     setSoftwareList(updatedList);
     localStorage.setItem(localKey, JSON.stringify(updatedList));
     setEditingSoftwareId(null);
 
     try {
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('project_software')
         .upsert({ ...entry }, { onConflict: 'id' })
         .select();
@@ -506,7 +582,6 @@ export default function ProjectDataModule({ project, onTabChange }) {
     setSoftwareList(updatedList);
     localStorage.setItem(localKey, JSON.stringify(updatedList));
     try {
-      // Unmark all, then mark the selected one
       await supabase.from('project_software').update({ es_software_primario: false }).eq('project_id', project.id);
       await supabase.from('project_software').update({ es_software_primario: true }).eq('id', id);
     } catch (err) {
@@ -514,6 +589,49 @@ export default function ProjectDataModule({ project, onTabChange }) {
     }
   };
 
+  // Drag-and-drop handlers for Software cards (localStorage only)
+  const handleSwDrop = (targetId) => {
+    if (!draggingSwId || draggingSwId === targetId) {
+      setDraggingSwId(null);
+      setDragOverSwId(null);
+      return;
+    }
+    const ids = orderedSoftwareList.map(s => s.id);
+    const fromIdx = ids.indexOf(draggingSwId);
+    const toIdx = ids.indexOf(targetId);
+    const nextIds = reorderArray(ids, fromIdx, toIdx);
+    setSoftwareOrder(nextIds);
+    try {
+      localStorage.setItem(`review_sw_order_${project?.id || 'default'}`, JSON.stringify(nextIds));
+    } catch {
+      // Ignore storage quota issues
+    }
+    setDraggingSwId(null);
+    setDragOverSwId(null);
+  };
+
+  // Drag-and-drop handlers for KPI summary cards (localStorage only)
+  const handleKpiDrop = (targetId) => {
+    if (!draggingKpi || draggingKpi === targetId) {
+      setDraggingKpi(null);
+      setDragOverKpi(null);
+      return;
+    }
+    const fromIdx = kpiOrder.indexOf(draggingKpi);
+    const toIdx = kpiOrder.indexOf(targetId);
+    const next = reorderArray(kpiOrder, fromIdx, toIdx);
+    setKpiOrder(next);
+    try {
+      localStorage.setItem(`review_kpi_order_${project?.id || 'default'}`, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota issues
+    }
+    setDraggingKpi(null);
+    setDragOverKpi(null);
+  };
+
+  // ======================================================
+  // PEB GENERAL INFO HANDLERS
   // ======================================================
 
   const startEditPeb = () => {
@@ -557,10 +675,9 @@ export default function ProjectDataModule({ project, onTabChange }) {
       location: locationCombined,
       updated_at: new Date().toISOString()
     };
-    
-    // Save locally
+
     localStorage.setItem(`peb_info_${project.id}`, JSON.stringify(payload));
-    
+
     try {
       setLoading(true);
       const { data, error } = await supabase
@@ -568,13 +685,12 @@ export default function ProjectDataModule({ project, onTabChange }) {
         .upsert(payload, { onConflict: 'project_id' })
         .select()
         .single();
-        
+
       if (error) {
         console.warn("Supabase upsert failed, saving to localStorage as fallback:", error.message);
         setPebInfo(payload);
         alert("Los datos se guardaron en la memoria local del navegador (la tabla de Supabase aún no se ha creado o no hay permisos).");
       } else {
-        // Enforce department and city defaults if they came back null
         let dept = data.department;
         let cityVal = data.city;
         if (!dept && !cityVal && data.location && data.location.includes(',')) {
@@ -637,107 +753,74 @@ export default function ProjectDataModule({ project, onTabChange }) {
     switch (status) {
       case 'completed':
         return (
-          <span className="flex items-center gap-1.5 px-3 py-1 bg-green-500 text-white text-[10px] font-black uppercase tracking-wider border-2 border-[#1c1c19] shadow-[2px_2px_0_0_rgba(28,28,25,1)]">
-            <CheckCircle2 size={12} strokeWidth={2.5} /> Completado
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium">
+            <CheckCircle2 size={13} /> Completado
           </span>
         );
       case 'paused':
         return (
-          <span className="flex items-center gap-1.5 px-3 py-1 bg-amber-500 text-white text-[10px] font-black uppercase tracking-wider border-2 border-[#1c1c19] shadow-[2px_2px_0_0_rgba(28,28,25,1)]">
-            <AlertCircle size={12} strokeWidth={2.5} /> Pausado
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-medium">
+            <AlertCircle size={13} /> Pausado
           </span>
         );
       default:
         return (
-          <span className="flex items-center gap-1.5 px-3 py-1 bg-[#0f4369] text-white text-[10px] font-black uppercase tracking-wider border-2 border-[#1c1c19] shadow-[2px_2px_0_0_rgba(28,28,25,1)]">
-            <PlayCircle size={12} strokeWidth={2.5} /> Activo
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0f4369]/10 text-[#0f4369] border border-[#0f4369]/20 text-xs font-medium">
+            <PlayCircle size={13} /> Activo
           </span>
         );
     }
   };
 
+  const kpiCardsMap = {
+    subProjects: { label: 'Sub Proyectos', value: stats.subProjects, icon: Layers, tab: 'proyecto' },
+    staff: { label: 'Integrantes', value: stats.staff, icon: Users, tab: 'equipo' },
+    requirements: { label: 'Requisitos', value: stats.requirements, icon: ClipboardList, tab: 'requisitos' },
+    protocols: { label: 'Protocolos', value: stats.protocols, icon: FileText, tab: 'protocolos' },
+    contacts: { label: 'Directorio', value: stats.contacts, icon: Target, tab: 'directorio' },
+    tasks: { label: 'Tareas Totales', value: stats.tasks, icon: Calendar, tab: 'mes' },
+  };
+
+  const renderNormaBadge = (calc, norma, suffix = '') => {
+    if (!norma) return null;
+    const diff = norma - calc;
+    const ok = calc <= norma;
+    return (
+      <span
+        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${
+          ok
+            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+            : 'bg-red-50 text-red-700 border border-red-200'
+        }`}
+      >
+        {ok ? `Cumple (${diff.toFixed(2)}${suffix})` : `Excede (+${Math.abs(diff).toFixed(2)}${suffix})`}
+      </span>
+    );
+  };
+
+  const inputClass =
+    'w-full px-3 py-2 bg-white border border-[#1c1c19]/15 rounded-lg text-sm text-[#1c1c19] placeholder:text-[#72777f]/70 focus:outline-none focus:ring-2 focus:ring-[#0f4369]/20 focus:border-[#0f4369] transition-colors';
+  const labelClass = 'text-xs font-medium text-[#72777f] block mb-1.5';
+
   return (
-    <div className="flex-1 flex flex-col h-full bg-white border-2 border-[#1c1c19] overflow-hidden relative">
-      {/* Grid Pattern overlay */}
-      <div className="absolute inset-0 pointer-events-none opacity-[0.03]" style={{
-        backgroundImage: 'radial-gradient(circle at center, rgba(28, 28, 25, 0.8) 1px, transparent 1px)',
-        backgroundSize: '20px 20px'
-      }} />
-
-      {/* Header */}
-      <div className="p-6 border-b-2 border-[#1c1c19] flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-[#f6f3ee] z-10">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-[#0f4369] text-white border-2 border-[#1c1c19] shadow-[3px_3px_0_0_rgba(28,28,25,1)]">
-            <Info size={20} />
-          </div>
-          <div>
-            <span className="text-[7px] font-black text-[#72777f] uppercase tracking-[0.3em] mb-0.5 opacity-50 italic">
-              PANEL_DE_INFORMACION / {projectData?.name?.toUpperCase()}
-            </span>
-            <h2 className="text-2xl font-black italic uppercase tracking-tighter leading-none">
-              Datos del Proyecto
-            </h2>
-          </div>
-        </div>
-
-        {/* Sub-tab Selection */}
-        <div className="flex bg-white border-2 border-[#1c1c19] p-0.5 shadow-[3px_3px_0_0_rgba(28,28,25,1)]">
-          <button 
-            onClick={() => handleSubTabChange('resumen')}
-            className={`px-4 py-1.5 text-[9px] font-black uppercase tracking-wider transition-all ${subTab === 'resumen' ? 'bg-[#1c1c19] text-white' : 'hover:bg-[#f6f3ee]'}`}
-          >
-            Resumen Operativo
-          </button>
-          <button 
-            onClick={() => handleSubTabChange('peb_info')}
-            className={`px-4 py-1.5 text-[9px] font-black uppercase tracking-wider transition-all ${subTab === 'peb_info' ? 'bg-[#1c1c19] text-white' : 'hover:bg-[#f6f3ee]'}`}
-          >
-            Información General PEB
-          </button>
-          <button 
-            onClick={() => handleSubTabChange('software')}
-            className={`px-4 py-1.5 text-[9px] font-black uppercase tracking-wider transition-all ${subTab === 'software' ? 'bg-[#1c1c19] text-white' : 'hover:bg-[#f6f3ee]'}`}
-          >
-            Software y Plataformas
-          </button>
-          <button 
-            onClick={() => handleSubTabChange('lod_tdi')}
-            className={`px-4 py-1.5 text-[9px] font-black uppercase tracking-wider transition-all ${subTab === 'lod_tdi' ? 'bg-[#1c1c19] text-white' : 'hover:bg-[#f6f3ee]'}`}
-          >
-            Matriz LOD y TDI
-          </button>
-          <button 
-            onClick={() => handleSubTabChange('objetivos')}
-            className={`px-4 py-1.5 text-[9px] font-black uppercase tracking-wider transition-all ${subTab === 'objetivos' ? 'bg-[#1c1c19] text-white' : 'hover:bg-[#f6f3ee]'}`}
-          >
-            Objetivos del Proyecto
-          </button>
-          <button 
-            onClick={() => handleSubTabChange('unidades')}
-            className={`px-4 py-1.5 text-[9px] font-black uppercase tracking-wider transition-all ${subTab === 'unidades' ? 'bg-[#1c1c19] text-white' : 'hover:bg-[#f6f3ee]'}`}
-          >
-            Unidades y Formatos
-          </button>
-          <button 
-            onClick={() => handleSubTabChange('cronograma')}
-            className={`px-4 py-1.5 text-[9px] font-black uppercase tracking-wider transition-all ${subTab === 'cronograma' ? 'bg-[#1c1c19] text-white' : 'hover:bg-[#f6f3ee]'}`}
-          >
-            Cronograma Entregas
-          </button>
-          <button 
-            onClick={() => handleSubTabChange('especialidades')}
-            className={`px-4 py-1.5 text-[9px] font-black uppercase tracking-wider transition-all ${subTab === 'especialidades' ? 'bg-[#1c1c19] text-white' : 'hover:bg-[#f6f3ee]'}`}
-          >
-            Especialidades
-          </button>
-        </div>
-      </div>
+    <div className="flex-1 flex flex-col min-h-full bg-[#fcf9f4] relative">
+      {/* Subtle blueprint grid */}
+      <div
+        className="absolute inset-0 pointer-events-none opacity-[0.025]"
+        style={{
+          backgroundImage: 'radial-gradient(circle at center, rgba(28, 28, 25, 0.8) 1px, transparent 1px)',
+          backgroundSize: '24px 24px'
+        }}
+      />
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-8 space-y-8 z-10">
+      <div className="flex-1 p-5 md:p-7 space-y-6 relative z-10 max-w-7xl w-full mx-auto">
         {loading && (
-          <div className="absolute inset-0 bg-white/70 flex items-center justify-center z-50">
-            <Loader2 className="animate-spin text-[#0f4369]" size={36} />
+          <div className="fixed inset-0 bg-[#fcf9f4]/60 backdrop-blur-[1px] flex items-center justify-center z-50">
+            <div className="bg-white border border-[#1c1c19]/12 rounded-xl px-5 py-4 shadow-md flex items-center gap-3">
+              <Loader2 className="animate-spin text-[#0f4369]" size={20} />
+              <span className="text-sm font-medium text-[#1c1c19]">Actualizando datos...</span>
+            </div>
           </div>
         )}
 
@@ -746,54 +829,56 @@ export default function ProjectDataModule({ project, onTabChange }) {
           /* PESTAÑA 1: RESUMEN OPERATIVO */
           /* ========================================================================= */
           isEditing ? (
-            /* Formulario de Edición General */
-            <div className="max-w-3xl bg-[#f6f3ee] border-2 border-[#1c1c19] p-8 shadow-[8px_8px_0_0_rgba(28,28,25,1)] space-y-6">
-              <div className="flex justify-between items-center border-b-2 border-[#1c1c19] pb-4">
-                <h3 className="text-lg font-black uppercase tracking-tight italic">Modificar Información General</h3>
-                <div className="flex gap-3">
+            <div className="max-w-3xl bg-white border border-[#1c1c19]/12 rounded-xl p-6 md:p-7 shadow-sm space-y-6">
+              <div className="flex flex-wrap justify-between items-center gap-3 border-b border-[#1c1c19]/10 pb-4">
+                <div>
+                  <h3 className="text-lg font-semibold text-[#1c1c19]">Modificar información general</h3>
+                  <p className="text-xs text-[#72777f] mt-0.5">Actualiza los metadatos principales del proyecto.</p>
+                </div>
+                <div className="flex items-center gap-2">
                   <button
                     onClick={() => setIsEditing(false)}
-                    className="p-2 border-2 border-[#1c1c19] bg-white hover:bg-gray-100 transition-all shadow-[2px_2px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[1px] hover:translate-y-[1px]"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#1c1c19]/15 bg-white text-sm font-medium text-[#1c1c19] hover:bg-[#f6f3ee] transition-colors"
                   >
-                    <X size={16} />
+                    <X size={15} /> Cancelar
                   </button>
                   <button
                     onClick={handleSave}
-                    className="flex items-center gap-2 px-4 py-2 bg-[#0f4369] text-white border-2 border-[#1c1c19] font-black text-[10px] uppercase shadow-[3px_3px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0f4369] text-white text-sm font-medium hover:bg-[#0b3350] shadow-sm transition-colors"
                   >
-                    <Save size={14} /> Guardar
+                    <Save size={15} /> Guardar cambios
                   </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div className="md:col-span-2">
-                  <label className="text-[10px] font-black uppercase text-[#72777f] block mb-1">Nombre del Proyecto</label>
+                  <label className={labelClass}>Nombre del Proyecto</label>
                   <input
                     type="text"
                     value={form.name}
                     onChange={e => setForm({ ...form, name: e.target.value })}
-                    className="w-full p-3 bg-white border-2 border-[#1c1c19] text-sm font-bold uppercase tracking-wide focus:outline-none focus:border-[#0f4369]"
+                    className={`${inputClass} font-medium`}
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase text-[#72777f] block mb-1">Responsable(s)</label>
+                  <label className={labelClass}>Responsable(s)</label>
                   <input
                     type="text"
                     value={form.responsible_party}
                     onChange={e => setForm({ ...form, responsible_party: e.target.value })}
                     placeholder="Ej. Ing. Juan Pérez / Arq. María García"
-                    className="w-full p-3 bg-white border-2 border-[#1c1c19] text-sm font-bold focus:outline-none focus:border-[#0f4369]"
+                    className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase text-[#72777f] block mb-1">Estado</label>
+                  <label className={labelClass}>Estado</label>
                   <select
                     value={form.finished}
                     onChange={e => setForm({ ...form, finished: e.target.value })}
-                    className="w-full p-3 bg-white border-2 border-[#1c1c19] text-sm font-bold uppercase focus:outline-none focus:border-[#0f4369]"
+                    className={inputClass}
                   >
                     <option value="active">Activo</option>
                     <option value="completed">Completado</option>
@@ -802,181 +887,202 @@ export default function ProjectDataModule({ project, onTabChange }) {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase text-[#72777f] block mb-1">Fecha de Inicio</label>
+                  <label className={labelClass}>Fecha de Inicio</label>
                   <input
                     type="date"
                     value={form.start_date}
                     onChange={e => setForm({ ...form, start_date: e.target.value })}
-                    className="w-full p-3 bg-white border-2 border-[#1c1c19] text-sm font-bold font-mono focus:outline-none focus:border-[#0f4369]"
+                    className={`${inputClass} font-mono text-xs`}
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase text-[#72777f] block mb-1">Fecha de Finalización</label>
+                  <label className={labelClass}>Fecha de Finalización</label>
                   <input
                     type="date"
                     value={form.end_date}
                     onChange={e => setForm({ ...form, end_date: e.target.value })}
-                    className="w-full p-3 bg-white border-2 border-[#1c1c19] text-sm font-bold font-mono focus:outline-none focus:border-[#0f4369]"
+                    className={`${inputClass} font-mono text-xs`}
                   />
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="text-[10px] font-black uppercase text-[#72777f] block mb-1">Descripción / Brief</label>
+                  <label className={labelClass}>Descripción / Brief</label>
                   <textarea
                     value={form.description}
                     onChange={e => setForm({ ...form, description: e.target.value })}
                     rows={4}
-                    className="w-full p-3 bg-white border-2 border-[#1c1c19] text-sm font-semibold focus:outline-none focus:border-[#0f4369] resize-none"
+                    className={`${inputClass} resize-none`}
                     placeholder="Describa el alcance general del proyecto..."
                   />
                 </div>
               </div>
             </div>
           ) : (
-            /* Vista de Detalles Generales */
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Tarjeta Principal de Información */}
-              <div className="lg:col-span-2 space-y-6">
-                <div className="bg-white border-2 border-[#1c1c19] p-8 shadow-[6px_6px_0_0_rgba(28,28,25,1)] relative overflow-hidden">
-                  <div className="absolute top-0 right-0 w-24 h-24 bg-[#0f4369]/5 rounded-bl-full pointer-events-none" />
-                  
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#1c1c19]/10 pb-4 mb-6">
-                    <div className="space-y-1">
-                      <span className="text-[9px] font-black tracking-widest text-[#72777f] uppercase font-mono">PROYECTO_ACTIVO</span>
-                      <h3 className="text-3xl font-black uppercase tracking-tight text-[#1c1c19] leading-tight">
-                        {projectData?.name || 'PROYECTO'}
+              <div className="lg:col-span-2 space-y-5">
+                <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-6 md:p-7 shadow-sm relative overflow-hidden">
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#1c1c19]/10 pb-5 mb-6">
+                    <div className="space-y-1 min-w-0">
+                      <span className="text-[11px] font-medium text-[#72777f] uppercase tracking-wider">Proyecto activo</span>
+                      <h3 className="text-2xl font-bold tracking-tight text-[#1c1c19] leading-snug">
+                        {projectData?.name || 'Proyecto'}
                       </h3>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      {getStatusBadge(projectData?.finished)}
                       {canEdit && (
                         <button
                           onClick={startEdit}
-                          className="flex items-center gap-1.5 px-3 py-1 bg-white text-[#1c1c19] border-2 border-[#1c1c19] font-black text-[9px] uppercase shadow-[2px_2px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[1px] hover:translate-y-[1px] transition-all"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-[#1c1c19] border border-[#1c1c19]/15 text-xs font-medium hover:bg-[#f6f3ee] transition-colors"
                         >
-                          <Edit2 size={10} /> Editar
+                          <Edit2 size={13} /> Editar
                         </button>
                       )}
-                      {getStatusBadge(projectData?.finished)}
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                    <div className="p-4 bg-[#f6f3ee] border-2 border-[#1c1c19]/10 font-mono">
-                      <div className="text-[8px] font-black uppercase tracking-wider text-[#72777f] mb-1.5 flex items-center gap-1.5">
-                        <User size={10} className="text-[#0f4369]" /> Responsable del Proyecto
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                    <div className="p-4 bg-[#f6f3ee] border border-[#1c1c19]/10 rounded-xl">
+                      <div className="text-[11px] font-medium text-[#72777f] mb-1 flex items-center gap-1.5">
+                        <User size={13} className="text-[#0f4369]" /> Responsable del proyecto
                       </div>
-                      <div className="text-xs font-bold text-[#1c1c19] uppercase">
+                      <div className="text-sm font-semibold text-[#1c1c19]">
                         {projectData.responsible_party || 'Sin asignar'}
                       </div>
                     </div>
 
-                    <div className="p-4 bg-[#f6f3ee] border-2 border-[#1c1c19]/10 font-mono">
-                      <div className="text-[8px] font-black uppercase tracking-wider text-[#72777f] mb-1.5 flex items-center gap-1.5">
-                        <Calendar size={10} className="text-[#0f4369]" /> Duración / Fechas
+                    <div className="p-4 bg-[#f6f3ee] border border-[#1c1c19]/10 rounded-xl">
+                      <div className="text-[11px] font-medium text-[#72777f] mb-1 flex items-center gap-1.5">
+                        <Calendar size={13} className="text-[#0f4369]" /> Fechas clave
                       </div>
-                      <div className="text-xs font-bold text-[#1c1c19] flex items-center gap-2">
-                        <span>{projectData.start_date ? new Date(projectData.start_date).toLocaleDateString() : 'NO_INICIO'}</span>
-                        <span className="opacity-55">•</span>
-                        <span>{projectData.end_date ? new Date(projectData.end_date).toLocaleDateString() : 'NO_FINAL'}</span>
+                      <div className="text-sm font-semibold text-[#1c1c19] flex items-center gap-2 font-mono">
+                        <span>{projectData.start_date ? new Date(projectData.start_date).toLocaleDateString() : 'Sin inicio'}</span>
+                        <span className="text-[#72777f]/50">→</span>
+                        <span>{projectData.end_date ? new Date(projectData.end_date).toLocaleDateString() : 'Sin fin'}</span>
                       </div>
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <h4 className="text-[10px] font-black uppercase tracking-widest text-[#72777f]">Descripción del Proyecto</h4>
-                    <p className="text-sm text-slate-700 leading-relaxed font-medium bg-[#fcf9f4] p-4 border border-[#1c1c19]/15">
-                      {projectData.description || 'No hay una descripción registrada para este proyecto. Presione el botón "Editar Datos" para agregar información detallada sobre el alcance, objetivos y brief del proyecto.'}
+                    <h4 className="text-xs font-semibold text-[#72777f] uppercase tracking-wider">Descripción del proyecto</h4>
+                    <p className="text-sm text-[#1c1c19]/85 leading-relaxed bg-[#fcf9f4] p-4 rounded-xl border border-[#1c1c19]/10">
+                      {projectData.description || 'No hay una descripción registrada para este proyecto. Presione el botón "Editar" para agregar información detallada sobre el alcance, objetivos y brief.'}
                     </p>
                   </div>
                 </div>
 
                 {/* Template Lifecycle Details */}
                 {projectData?.lifecycles && (
-                  <div className="bg-[#f6f3ee] border-2 border-[#1c1c19] p-6 shadow-[6px_6px_0_0_rgba(28,28,25,0.05)]">
-                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#72777f] mb-3">
-                      <Layers size={14} className="text-[#0f4369]" /> Esquema de Ciclo de Vida Vinculado
+                  <div className="bg-[#f6f3ee] border border-[#1c1c19]/12 rounded-xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2 text-xs font-medium text-[#72777f] mb-1">
+                        <Layers size={14} className="text-[#0f4369]" /> Ciclo de vida vinculado
+                      </div>
+                      <h4 className="text-base font-semibold text-[#1c1c19]">{projectData.lifecycles?.name}</h4>
+                      {projectData.lifecycles?.description && (
+                        <p className="text-xs text-[#72777f] mt-1">{projectData.lifecycles.description}</p>
+                      )}
                     </div>
-                    <h4 className="text-lg font-black uppercase">{projectData.lifecycles?.name}</h4>
-                    {projectData.lifecycles?.description && (
-                      <p className="text-xs text-slate-600 mt-1">{projectData.lifecycles.description}</p>
-                    )}
-                    <button 
+                    <button
                       onClick={() => navigate(`/planner?projectId=${projectData.id}`)}
-                      className="mt-4 px-4 py-1.5 bg-[#1c1c19] text-white text-[9px] font-black uppercase tracking-wider hover:bg-[#0f4369] transition-all flex items-center gap-2 border border-black"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0f4369] text-white text-xs font-medium hover:bg-[#0b3350] transition-colors shrink-0 shadow-sm"
                     >
-                      Ver Gantt Cartesiano
+                      Ver Gantt <ArrowUpRight size={14} />
                     </button>
                   </div>
                 )}
-              </div>
 
-              {/* Panel de Estadísticas y Módulos del Proyecto */}
-              <div className="space-y-6">
-                <h3 className="text-sm font-black uppercase tracking-widest text-[#1c1c19] border-b-2 border-[#1c1c19] pb-2">
-                  Resumen de Contenido
-                </h3>
-
-                <div className="grid grid-cols-2 gap-4">
+                {/* Quick Access to Especialidades */}
+                <div className="bg-white border border-[#1c1c19]/12 rounded-xl px-5 py-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-[#0f4369]/10 text-[#0f4369] flex items-center justify-center shrink-0">
+                      <Sparkles size={15} />
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold text-[#1c1c19]">Especialidades del proyecto</div>
+                      <div className="text-xs text-[#72777f]">Gestiona las disciplinas técnicas asignadas a este proyecto.</div>
+                    </div>
+                  </div>
                   <button
-                    onClick={() => onTabChange('proyecto')}
-                    className="p-4 bg-white border-2 border-[#1c1c19] hover:bg-[#f6f3ee] transition-all text-left shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px]"
+                    onClick={() => handleSubTabChange('especialidades')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#1c1c19]/15 text-xs font-medium text-[#1c1c19] hover:bg-[#f6f3ee] transition-colors"
                   >
-                    <Layers className="text-[#0f4369] mb-2" size={18} />
-                    <span className="text-[8px] font-black uppercase text-[#72777f] tracking-wider block">Sub Proyectos</span>
-                    <span className="text-2xl font-black italic">{stats.subProjects}</span>
-                  </button>
-
-                  <button
-                    onClick={() => onTabChange('equipo')}
-                    className="p-4 bg-white border-2 border-[#1c1c19] hover:bg-[#f6f3ee] transition-all text-left shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px]"
-                  >
-                    <Users className="text-[#0f4369] mb-2" size={18} />
-                    <span className="text-[8px] font-black uppercase text-[#72777f] tracking-wider block">Integrantes</span>
-                    <span className="text-2xl font-black italic">{stats.staff}</span>
-                  </button>
-
-                  <button
-                    onClick={() => onTabChange('requisitos')}
-                    className="p-4 bg-white border-2 border-[#1c1c19] hover:bg-[#f6f3ee] transition-all text-left shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px]"
-                  >
-                    <ClipboardList className="text-[#0f4369] mb-2" size={18} />
-                    <span className="text-[8px] font-black uppercase text-[#72777f] tracking-wider block">Requisitos</span>
-                    <span className="text-2xl font-black italic">{stats.requirements}</span>
-                  </button>
-
-                  <button
-                    onClick={() => onTabChange('protocolos')}
-                    className="p-4 bg-white border-2 border-[#1c1c19] hover:bg-[#f6f3ee] transition-all text-left shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px]"
-                  >
-                    <FileText className="text-[#0f4369] mb-2" size={18} />
-                    <span className="text-[8px] font-black uppercase text-[#72777f] tracking-wider block">Protocolos</span>
-                    <span className="text-2xl font-black italic">{stats.protocols}</span>
-                  </button>
-
-                  <button
-                    onClick={() => onTabChange('directorio')}
-                    className="p-4 bg-white border-2 border-[#1c1c19] hover:bg-[#f6f3ee] transition-all text-left shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px]"
-                  >
-                    <Target className="text-[#0f4369] mb-2" size={18} />
-                    <span className="text-[8px] font-black uppercase text-[#72777f] tracking-wider block">Directorio</span>
-                    <span className="text-2xl font-black italic">{stats.contacts}</span>
-                  </button>
-
-                  <button
-                    onClick={() => onTabChange('mes')}
-                    className="p-4 bg-white border-2 border-[#1c1c19] hover:bg-[#f6f3ee] transition-all text-left shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px]"
-                  >
-                    <Calendar className="text-[#0f4369] mb-2" size={18} />
-                    <span className="text-[8px] font-black uppercase text-[#72777f] tracking-wider block">Tareas Totales</span>
-                    <span className="text-2xl font-black italic">{stats.tasks}</span>
+                    Abrir especialidades <ArrowUpRight size={13} />
                   </button>
                 </div>
+              </div>
 
-                <div className="p-5 border-2 border-dashed border-[#1c1c19] bg-[#fcf9f4]">
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-[#1c1c19] mb-2">BIM Core Integration</h4>
-                  <p className="text-[10px] text-slate-600 leading-relaxed uppercase font-mono">
-                    Esta pestaña concentra las propiedades operativas del proyecto. Los cambios en el nombre del proyecto se verán reflejados en todas las secciones y en la barra de navegación lateral.
+              {/* Panel de Estadísticas y Módulos del Proyecto (Drag-and-Drop Reorderable) */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#72777f]">
+                    Resumen de contenido
+                  </h3>
+                  <span className="text-[11px] text-[#72777f] flex items-center gap-1">
+                    <GripVertical size={12} /> Arrastra para ordenar
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  {kpiOrder.map((kpiKey) => {
+                    const card = kpiCardsMap[kpiKey];
+                    if (!card) return null;
+                    const Icon = card.icon;
+                    const isOver = dragOverKpi === kpiKey && draggingKpi !== kpiKey;
+                    const isDragging = draggingKpi === kpiKey;
+                    return (
+                      <div
+                        key={kpiKey}
+                        draggable
+                        onDragStart={() => setDraggingKpi(kpiKey)}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          if (dragOverKpi !== kpiKey) setDragOverKpi(kpiKey);
+                        }}
+                        onDragLeave={() => setDragOverKpi(null)}
+                        onDrop={() => handleKpiDrop(kpiKey)}
+                        onDragEnd={() => {
+                          setDraggingKpi(null);
+                          setDragOverKpi(null);
+                        }}
+                        className={`group relative bg-white border rounded-xl p-4 transition-all cursor-grab active:cursor-grabbing ${
+                          isOver
+                            ? 'border-[#0f4369] ring-2 ring-[#0f4369]/20 scale-[1.01]'
+                            : 'border-[#1c1c19]/12 hover:border-[#0f4369]/35 hover:shadow-md shadow-sm'
+                        } ${isDragging ? 'opacity-50' : ''}`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => onTabChange(card.tab)}
+                          className="w-full text-left"
+                        >
+                          <div className="flex items-center justify-between mb-3">
+                            <div className="w-8 h-8 rounded-lg bg-[#0f4369]/8 text-[#0f4369] flex items-center justify-center">
+                              <Icon size={16} />
+                            </div>
+                            <GripVertical
+                              size={14}
+                              className="text-[#72777f]/40 group-hover:text-[#72777f] transition-colors"
+                            />
+                          </div>
+                          <span className="text-[11px] font-medium text-[#72777f] block">{card.label}</span>
+                          <span className="text-2xl font-bold text-[#1c1c19] tabular-nums leading-tight">
+                            {loadingStats ? '—' : card.value}
+                          </span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="p-4 rounded-xl border border-[#1c1c19]/10 bg-[#f6f3ee]">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#1c1c19] mb-1">
+                    <Info size={13} className="text-[#0f4369]" /> Integración BIM Core
+                  </div>
+                  <p className="text-xs text-[#72777f] leading-relaxed">
+                    Esta vista concentra las propiedades operativas del proyecto. Los cambios en el nombre se reflejan automáticamente en todo el espacio de trabajo.
                   </p>
                 </div>
               </div>
@@ -984,287 +1090,307 @@ export default function ProjectDataModule({ project, onTabChange }) {
           )
         ) : subTab === 'peb_info' ? (
           /* ========================================================================= */
-          /* PESTAÑA 2: INFORMACIÓN GENERAL PEB (SOLICITADO) */
+          /* PESTAÑA 2: INFORMACIÓN GENERAL PEB */
           /* ========================================================================= */
           isEditingPeb ? (
-            /* Formulario Edición de Información PEB */
-            <div className="max-w-4xl bg-[#fcf9f4] border-2 border-[#1c1c19] p-8 shadow-[8px_8px_0_0_rgba(28,28,25,1)] space-y-6">
-              <div className="flex justify-between items-center border-b-2 border-[#1c1c19] pb-4">
-                <div className="flex items-center gap-2">
-                  <Award size={18} className="text-[#0f4369]" />
-                  <h3 className="text-lg font-black uppercase tracking-tight italic">Editar Ficha de Información PEB</h3>
+            <div className="max-w-5xl bg-white border border-[#1c1c19]/12 rounded-xl p-6 md:p-7 shadow-sm space-y-6">
+              <div className="flex flex-wrap justify-between items-center gap-3 border-b border-[#1c1c19]/10 pb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-[#0f4369]/10 text-[#0f4369] flex items-center justify-center">
+                    <Award size={17} />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-[#1c1c19]">Editar Ficha de Información PEB</h3>
+                    <p className="text-xs text-[#72777f]">Ajusta los parámetros generales, áreas y estrategia BIM.</p>
+                  </div>
                 </div>
-                <div className="flex gap-3">
+                <div className="flex items-center gap-2">
                   <button
                     onClick={() => setIsEditingPeb(false)}
-                    className="p-2 border-2 border-[#1c1c19] bg-white hover:bg-gray-100 transition-all shadow-[2px_2px_0_0_rgba(28,28,25,1)]"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#1c1c19]/15 bg-white text-sm font-medium text-[#1c1c19] hover:bg-[#f6f3ee] transition-colors"
                   >
-                    <X size={16} />
+                    <X size={15} /> Cancelar
                   </button>
                   <button
                     onClick={handleSavePeb}
-                    className="flex items-center gap-2 px-4 py-2 bg-[#0f4369] text-white border-2 border-[#1c1c19] font-black text-[10px] uppercase shadow-[3px_3px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0f4369] text-white text-sm font-medium hover:bg-[#0b3350] shadow-sm transition-colors"
                   >
-                    <Save size={14} /> Guardar Ficha
+                    <Save size={15} /> Guardar ficha
                   </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {/* 1. GENERAL */}
-                <div className="p-5 bg-white border-2 border-[#1c1c19] space-y-4">
-                  <h4 className="text-xs font-black uppercase border-b-2 border-[#1c1c19]/10 pb-2">1. GENERAL</h4>
+                <div className="p-5 bg-[#fcf9f4] border border-[#1c1c19]/10 rounded-xl space-y-4">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[#0f4369] border-b border-[#1c1c19]/10 pb-2">1. General</h4>
                   <div>
-                    <label className="text-[9px] font-black uppercase text-[#72777f]">Cliente</label>
-                    <input 
-                      type="text" 
-                      value={pebForm.client} 
-                      onChange={e => setPebForm({...pebForm, client: e.target.value})}
-                      className="w-full p-2 border-2 border-[#1c1c19] font-bold text-xs" 
+                    <label className={labelClass}>Cliente</label>
+                    <input
+                      type="text"
+                      value={pebForm.client}
+                      onChange={e => setPebForm({ ...pebForm, client: e.target.value })}
+                      className={inputClass}
                     />
                   </div>
                   <div>
-                    <label className="text-[9px] font-black uppercase text-[#72777f]">Nombre del Proyecto (Lectura)</label>
-                    <input 
-                      type="text" 
-                      value={projectData.name} 
+                    <label className={labelClass}>Nombre del Proyecto (solo lectura)</label>
+                    <input
+                      type="text"
+                      value={projectData.name}
                       disabled
-                      className="w-full p-2 border-2 border-[#1c1c19]/35 bg-gray-100 font-bold text-xs cursor-not-allowed uppercase" 
+                      className={`${inputClass} bg-[#f6f3ee] text-[#72777f] cursor-not-allowed`}
                     />
                   </div>
                   <div>
-                    <label className="text-[9px] font-black uppercase text-[#72777f]">Código de Proyecto</label>
-                    <input 
-                      type="text" 
-                      value={pebForm.code} 
-                      onChange={e => setPebForm({...pebForm, code: e.target.value})}
-                      className="w-full p-2 border-2 border-[#1c1c19] font-bold text-xs font-mono" 
+                    <label className={labelClass}>Código de Proyecto</label>
+                    <input
+                      type="text"
+                      value={pebForm.code}
+                      onChange={e => setPebForm({ ...pebForm, code: e.target.value })}
+                      className={`${inputClass} font-mono text-xs`}
                     />
                   </div>
                 </div>
 
                 {/* 2. UBICACIÓN */}
-                <div className="p-5 bg-white border-2 border-[#1c1c19] space-y-4">
-                  <h4 className="text-xs font-black uppercase border-b-2 border-[#1c1c19]/10 pb-2">2. UBICACIÓN</h4>
-                  <div className="grid grid-cols-2 gap-2">
+                <div className="p-5 bg-[#fcf9f4] border border-[#1c1c19]/10 rounded-xl space-y-4">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[#0f4369] border-b border-[#1c1c19]/10 pb-2">2. Ubicación</h4>
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[9px] font-black uppercase text-[#72777f]">Departamento</label>
-                      <input 
-                        type="text" 
-                        value={pebForm.department} 
-                        onChange={e => setPebForm({...pebForm, department: e.target.value})}
-                        className="w-full p-2 border-2 border-[#1c1c19] font-bold text-xs" 
+                      <label className={labelClass}>Departamento</label>
+                      <input
+                        type="text"
+                        value={pebForm.department}
+                        onChange={e => setPebForm({ ...pebForm, department: e.target.value })}
+                        className={inputClass}
                       />
                     </div>
                     <div>
-                      <label className="text-[9px] font-black uppercase text-[#72777f]">Ciudad / Municipio</label>
-                      <input 
-                        type="text" 
-                        value={pebForm.city} 
-                        onChange={e => setPebForm({...pebForm, city: e.target.value})}
-                        className="w-full p-2 border-2 border-[#1c1c19] font-bold text-xs" 
+                      <label className={labelClass}>Ciudad / Municipio</label>
+                      <input
+                        type="text"
+                        value={pebForm.city}
+                        onChange={e => setPebForm({ ...pebForm, city: e.target.value })}
+                        className={inputClass}
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="text-[9px] font-black uppercase text-[#72777f]">Alcance del Proyecto</label>
-                    <textarea 
-                      value={pebForm.scope} 
-                      onChange={e => setPebForm({...pebForm, scope: e.target.value})}
+                    <label className={labelClass}>Alcance del Proyecto</label>
+                    <textarea
+                      value={pebForm.scope}
+                      onChange={e => setPebForm({ ...pebForm, scope: e.target.value })}
                       rows={3}
-                      className="w-full p-2 border-2 border-[#1c1c19] font-medium text-xs resize-none" 
+                      className={`${inputClass} resize-none`}
                     />
                   </div>
                 </div>
 
                 {/* 3. DESCRIPCIÓN DEL PROYECTO */}
-                <div className="p-5 bg-white border-2 border-[#1c1c19] space-y-4 md:col-span-2">
-                  <h4 className="text-xs font-black uppercase border-b-2 border-[#1c1c19]/10 pb-2">3. DESCRIPCIÓN DEL PROYECTO</h4>
+                <div className="p-5 bg-[#fcf9f4] border border-[#1c1c19]/10 rounded-xl space-y-4 md:col-span-2">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[#0f4369] border-b border-[#1c1c19]/10 pb-2">3. Descripción del proyecto</h4>
                   <div>
-                    <label className="text-[9px] font-black uppercase text-[#72777f]">Tipología de Uso</label>
-                    <input 
-                      type="text" 
-                      value={pebForm.typology} 
-                      onChange={e => setPebForm({...pebForm, typology: e.target.value})}
-                      className="w-full p-2 border-2 border-[#1c1c19] font-bold text-xs" 
+                    <label className={labelClass}>Tipología de Uso</label>
+                    <input
+                      type="text"
+                      value={pebForm.typology}
+                      onChange={e => setPebForm({ ...pebForm, typology: e.target.value })}
+                      className={inputClass}
                     />
                   </div>
-                  
+
                   <div>
-                    <label className="text-[9px] font-black uppercase text-[#72777f] block mb-1">Módulos Arquitectónicos</label>
-                    <div className="flex flex-wrap gap-2 mb-2">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-xs font-medium text-[#72777f]">Módulos Arquitectónicos</label>
+                      <span className="text-[11px] text-[#72777f]">Arrastra para reordenar</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2 mb-3">
                       {pebForm.modules.map((m, i) => (
-                        <span key={i} className="flex items-center gap-1 px-2.5 py-1 bg-[#f6f3ee] border-2 border-[#1c1c19] text-[10px] font-bold uppercase font-mono">
+                        <span
+                          key={`${m}-${i}`}
+                          draggable
+                          onDragStart={() => setDraggingModuleIdx(i)}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={() => {
+                            if (draggingModuleIdx !== null && draggingModuleIdx !== i) {
+                              setPebForm(prev => ({ ...prev, modules: reorderArray(prev.modules, draggingModuleIdx, i) }));
+                            }
+                            setDraggingModuleIdx(null);
+                          }}
+                          onDragEnd={() => setDraggingModuleIdx(null)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#1c1c19]/15 text-xs font-medium text-[#1c1c19] cursor-grab active:cursor-grabbing shadow-sm"
+                        >
+                          <GripVertical size={12} className="text-[#72777f]/60" />
                           {m}
-                          <button type="button" onClick={() => handleRemoveModule(i)} className="text-red-500 hover:text-red-700 ml-1">
-                            <Trash2 size={12} />
+                          <button type="button" onClick={() => handleRemoveModule(i)} className="text-[#72777f] hover:text-red-600 ml-0.5 transition-colors">
+                            <X size={13} />
                           </button>
                         </span>
                       ))}
                     </div>
                     <div className="flex gap-2">
-                      <input 
-                        type="text" 
-                        placeholder="Ej. Gimnasio" 
-                        value={newModule} 
+                      <input
+                        type="text"
+                        placeholder="Ej. Gimnasio"
+                        value={newModule}
                         onChange={e => setNewModule(e.target.value)}
                         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddModule(); } }}
-                        className="flex-1 p-2 border-2 border-[#1c1c19] text-xs font-bold" 
+                        className={`flex-1 ${inputClass}`}
                       />
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         onClick={handleAddModule}
-                        className="px-4 py-2 bg-[#1c1c19] text-white border-2 border-[#1c1c19] text-[10px] font-black uppercase hover:bg-[#0f4369]"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1c1c19] text-white text-xs font-medium hover:bg-[#0f4369] transition-colors shrink-0"
                       >
-                        Agregar
+                        <Plus size={14} /> Agregar
                       </button>
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-[9px] font-black uppercase text-[#72777f]">Información Adicional</label>
-                    <textarea 
-                      value={pebForm.additional_info} 
-                      onChange={e => setPebForm({...pebForm, additional_info: e.target.value})}
+                    <label className={labelClass}>Información Adicional</label>
+                    <textarea
+                      value={pebForm.additional_info}
+                      onChange={e => setPebForm({ ...pebForm, additional_info: e.target.value })}
                       rows={3}
-                      className="w-full p-2 border-2 border-[#1c1c19] font-medium text-xs resize-none" 
+                      className={`${inputClass} resize-none`}
                       placeholder="Información adicional sobre el activo, su ciclo de vida o especificaciones..."
                     />
                   </div>
                 </div>
 
                 {/* 4. ÁREAS DEL PROYECTO */}
-                <div className="p-5 bg-white border-2 border-[#1c1c19] space-y-4 md:col-span-2">
-                  <div className="flex justify-between items-center border-b-2 border-[#1c1c19]/10 pb-2">
-                    <h4 className="text-xs font-black uppercase">4. ÁREAS DEL PROYECTO</h4>
-                    <button 
+                <div className="p-5 bg-[#fcf9f4] border border-[#1c1c19]/10 rounded-xl space-y-4 md:col-span-2">
+                  <div className="flex flex-wrap justify-between items-center gap-2 border-b border-[#1c1c19]/10 pb-2">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-[#0f4369]">4. Áreas del proyecto</h4>
+                    <button
                       onClick={() => navigate(`/areas?projectId=${project?.id || 'kengo-kuma'}`)}
-                      className="px-3 py-1 bg-[#0f4369] text-white text-[9px] font-black uppercase flex items-center gap-1 hover:bg-[#1c1c19] transition-all"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0f4369] text-white text-xs font-medium hover:bg-[#0b3350] transition-colors"
                     >
-                      <LayoutGrid size={12} />
-                      ABRIR GESTOR DE ÁREAS
+                      <LayoutGrid size={13} /> Abrir Gestor de Áreas
                     </button>
                   </div>
-                  
-                  <div className="bg-[#f6f3ee] p-3 text-[10px] text-[#72777f] font-bold italic mb-4">
-                    NOTA: El Área Cubierta y Descubierta se calculan automáticamente desde el Gestor de Áreas (Modelo Constructiva).
+
+                  <div className="bg-[#f6f3ee] border border-[#1c1c19]/10 rounded-lg p-3 text-xs text-[#72777f]">
+                    El Área Cubierta y Descubierta se calculan automáticamente desde el Gestor de Áreas (modelo Constructiva).
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div>
-                      <label className="text-[9px] font-black uppercase text-[#72777f]">Área del lote (m²)</label>
-                      <input 
-                        type="number" 
+                      <label className={labelClass}>Área del lote (m²)</label>
+                      <input
+                        type="number"
                         step="0.01"
-                        value={pebForm.lot_area} 
-                        onChange={e => setPebForm({...pebForm, lot_area: e.target.value === '' ? '' : e.target.value})}
-                        className="w-full p-2 border-2 border-[#1c1c19] font-mono text-xs font-bold" 
+                        value={pebForm.lot_area}
+                        onChange={e => setPebForm({ ...pebForm, lot_area: e.target.value === '' ? '' : e.target.value })}
+                        className={`${inputClass} font-mono`}
                       />
                     </div>
                     <div>
-                      <label className="text-[9px] font-black uppercase text-[#0f4369]">Área Total Cubierta (m²)</label>
-                      <input 
-                        type="text" 
+                      <label className="text-xs font-medium text-[#0f4369] block mb-1.5">Área Total Cubierta (m²)</label>
+                      <input
+                        type="text"
                         disabled
                         value={areasTotals.covered.toLocaleString()}
-                        className="w-full p-2 border-2 border-[#1c1c19]/30 bg-gray-50 font-mono text-xs font-black text-[#0f4369] cursor-not-allowed" 
+                        className={`${inputClass} bg-white/60 text-[#0f4369] font-mono font-semibold cursor-not-allowed`}
                       />
                     </div>
                     <div>
-                      <label className="text-[9px] font-black uppercase text-[#ba1a1a]">Área Total Descubierta (m²)</label>
-                      <input 
-                        type="text" 
+                      <label className="text-xs font-medium text-red-700 block mb-1.5">Área Total Descubierta (m²)</label>
+                      <input
+                        type="text"
                         disabled
                         value={areasTotals.uncovered.toLocaleString()}
-                        className="w-full p-2 border-2 border-[#1c1c19]/30 bg-gray-50 font-mono text-xs font-black text-[#ba1a1a] cursor-not-allowed" 
+                        className={`${inputClass} bg-white/60 text-red-700 font-mono font-semibold cursor-not-allowed`}
                       />
                     </div>
                     <div>
-                      <label className="text-[9px] font-black uppercase text-[#72777f]">Área Total Bruta (m²)</label>
-                      <input 
-                        type="text" 
+                      <label className={labelClass}>Área Total Bruta (m²)</label>
+                      <input
+                        type="text"
                         disabled
                         value={areasTotals.gross.toLocaleString()}
-                        className="w-full p-2 border-2 border-[#1c1c19]/30 bg-gray-50 font-mono text-xs font-bold cursor-not-allowed" 
+                        className={`${inputClass} bg-white/60 text-[#1c1c19] font-mono cursor-not-allowed`}
                       />
                     </div>
                     <div>
-                      <label className="text-[9px] font-black uppercase text-[#72777f]">Área Ocupada Plataforma (m²)</label>
-                      <input 
-                        type="number" 
+                      <label className={labelClass}>Área Ocupada Plataforma (m²)</label>
+                      <input
+                        type="number"
                         step="0.01"
-                        value={pebForm.occupied_area_plataforma} 
-                        onChange={e => setPebForm({...pebForm, occupied_area_plataforma: e.target.value === '' ? '' : e.target.value})}
-                        className="w-full p-2 border-2 border-[#1c1c19] font-mono text-xs font-bold" 
+                        value={pebForm.occupied_area_plataforma}
+                        onChange={e => setPebForm({ ...pebForm, occupied_area_plataforma: e.target.value === '' ? '' : e.target.value })}
+                        className={`${inputClass} font-mono`}
                       />
                     </div>
                     <div>
-                      <label className="text-[9px] font-black uppercase text-[#72777f]">Área Ocupada Torre (m²)</label>
-                      <input 
-                        type="number" 
+                      <label className={labelClass}>Área Ocupada Torre (m²)</label>
+                      <input
+                        type="number"
                         step="0.01"
-                        value={pebForm.occupied_area_torre} 
-                        onChange={e => setPebForm({...pebForm, occupied_area_torre: e.target.value === '' ? '' : e.target.value})}
-                        className="w-full p-2 border-2 border-[#1c1c19] font-mono text-xs font-bold" 
+                        value={pebForm.occupied_area_torre}
+                        onChange={e => setPebForm({ ...pebForm, occupied_area_torre: e.target.value === '' ? '' : e.target.value })}
+                        className={`${inputClass} font-mono`}
                       />
                     </div>
                   </div>
 
                   {/* Índices Calculados */}
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
-                    <div className="bg-[#f0f4f8] p-3 border-2 border-[#1c1c19]/10 rounded-sm font-mono space-y-2 shadow-[2px_2px_0_0_rgba(28,28,25,0.1)]">
-                      <h5 className="text-[10px] font-black uppercase text-[#003366] border-b border-[#003366]/20 pb-1">Índice de Construcción (IC)</h5>
-                      <div className="flex justify-between items-center">
-                        <span className="text-[9px] font-bold text-gray-500 uppercase">Proyectado:</span>
-                        <span className="text-xs font-black text-[#003366]">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                    <div className="bg-white p-4 border border-[#1c1c19]/10 rounded-xl space-y-2.5 shadow-sm">
+                      <h5 className="text-xs font-semibold text-[#0f4369] border-b border-[#1c1c19]/10 pb-1.5">Índice de Construcción (IC)</h5>
+                      <div className="flex justify-between items-center text-xs">
+                        <span className="text-[#72777f]">Proyectado</span>
+                        <span className="font-mono font-semibold text-[#1c1c19]">
                           {parseFloat(pebForm.lot_area) > 0 ? (areasTotals.covered / parseFloat(pebForm.lot_area)).toFixed(2) : '0.00'}
                         </span>
                       </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-[9px] font-bold text-gray-500 uppercase">Norma:</span>
-                        <input 
-                          type="number" step="0.01" 
-                          value={pebForm.ic_norma} 
-                          onChange={e => setPebForm({...pebForm, ic_norma: e.target.value === '' ? '' : e.target.value})}
-                          className="w-16 p-1 border-2 border-[#1c1c19] text-xs font-bold text-right" 
-                        />
-                      </div>
-                    </div>
-                    
-                    <div className="bg-[#f0f4f8] p-3 border-2 border-[#1c1c19]/10 rounded-sm font-mono space-y-2 shadow-[2px_2px_0_0_rgba(28,28,25,0.1)]">
-                      <h5 className="text-[10px] font-black uppercase text-[#003366] border-b border-[#003366]/20 pb-1">IO Plataforma</h5>
-                      <div className="flex justify-between items-center">
-                        <span className="text-[9px] font-bold text-gray-500 uppercase">Proyectado:</span>
-                        <span className="text-xs font-black text-[#003366]">
-                          {parseFloat(pebForm.lot_area) > 0 ? ((parseFloat(pebForm.occupied_area_plataforma) / parseFloat(pebForm.lot_area)) * 100).toFixed(2) + '%' : '0.00%'}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-[9px] font-bold text-gray-500 uppercase">Norma %:</span>
-                        <input 
-                          type="number" step="0.01" 
-                          value={pebForm.io_norma_plataforma} 
-                          onChange={e => setPebForm({...pebForm, io_norma_plataforma: e.target.value === '' ? '' : e.target.value})}
-                          className="w-16 p-1 border-2 border-[#1c1c19] text-xs font-bold text-right" 
+                      <div className="flex justify-between items-center gap-2 text-xs">
+                        <span className="text-[#72777f]">Norma</span>
+                        <input
+                          type="number" step="0.01"
+                          value={pebForm.ic_norma}
+                          onChange={e => setPebForm({ ...pebForm, ic_norma: e.target.value === '' ? '' : e.target.value })}
+                          className="w-20 px-2 py-1 border border-[#1c1c19]/15 rounded-lg text-xs font-mono text-right focus:outline-none focus:border-[#0f4369]"
                         />
                       </div>
                     </div>
 
-                    <div className="bg-[#f0f4f8] p-3 border-2 border-[#1c1c19]/10 rounded-sm font-mono space-y-2 shadow-[2px_2px_0_0_rgba(28,28,25,0.1)]">
-                      <h5 className="text-[10px] font-black uppercase text-[#003366] border-b border-[#003366]/20 pb-1">IO Torre</h5>
-                      <div className="flex justify-between items-center">
-                        <span className="text-[9px] font-bold text-gray-500 uppercase">Proyectado:</span>
-                        <span className="text-xs font-black text-[#003366]">
+                    <div className="bg-white p-4 border border-[#1c1c19]/10 rounded-xl space-y-2.5 shadow-sm">
+                      <h5 className="text-xs font-semibold text-[#0f4369] border-b border-[#1c1c19]/10 pb-1.5">IO Plataforma</h5>
+                      <div className="flex justify-between items-center text-xs">
+                        <span className="text-[#72777f]">Proyectado</span>
+                        <span className="font-mono font-semibold text-[#1c1c19]">
+                          {parseFloat(pebForm.lot_area) > 0 ? ((parseFloat(pebForm.occupied_area_plataforma) / parseFloat(pebForm.lot_area)) * 100).toFixed(2) + '%' : '0.00%'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center gap-2 text-xs">
+                        <span className="text-[#72777f]">Norma %</span>
+                        <input
+                          type="number" step="0.01"
+                          value={pebForm.io_norma_plataforma}
+                          onChange={e => setPebForm({ ...pebForm, io_norma_plataforma: e.target.value === '' ? '' : e.target.value })}
+                          className="w-20 px-2 py-1 border border-[#1c1c19]/15 rounded-lg text-xs font-mono text-right focus:outline-none focus:border-[#0f4369]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="bg-white p-4 border border-[#1c1c19]/10 rounded-xl space-y-2.5 shadow-sm">
+                      <h5 className="text-xs font-semibold text-[#0f4369] border-b border-[#1c1c19]/10 pb-1.5">IO Torre</h5>
+                      <div className="flex justify-between items-center text-xs">
+                        <span className="text-[#72777f]">Proyectado</span>
+                        <span className="font-mono font-semibold text-[#1c1c19]">
                           {parseFloat(pebForm.lot_area) > 0 ? ((parseFloat(pebForm.occupied_area_torre) / parseFloat(pebForm.lot_area)) * 100).toFixed(2) + '%' : '0.00%'}
                         </span>
                       </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-[9px] font-bold text-gray-500 uppercase">Norma %:</span>
-                        <input 
-                          type="number" step="0.01" 
-                          value={pebForm.io_norma_torre} 
-                          onChange={e => setPebForm({...pebForm, io_norma_torre: e.target.value === '' ? '' : e.target.value})}
-                          className="w-16 p-1 border-2 border-[#1c1c19] text-xs font-bold text-right" 
+                      <div className="flex justify-between items-center gap-2 text-xs">
+                        <span className="text-[#72777f]">Norma %</span>
+                        <input
+                          type="number" step="0.01"
+                          value={pebForm.io_norma_torre}
+                          onChange={e => setPebForm({ ...pebForm, io_norma_torre: e.target.value === '' ? '' : e.target.value })}
+                          className="w-20 px-2 py-1 border border-[#1c1c19]/15 rounded-lg text-xs font-mono text-right focus:outline-none focus:border-[#0f4369]"
                         />
                       </div>
                     </div>
@@ -1272,53 +1398,72 @@ export default function ProjectDataModule({ project, onTabChange }) {
                 </div>
 
                 {/* 5. Estrategia BIM */}
-                <div className="p-5 bg-white border-2 border-[#1c1c19] space-y-4 md:col-span-2">
-                  <h4 className="text-xs font-black uppercase border-b-2 border-[#1c1c19]/10 pb-2">5. Estrategia y Requisitos BIM</h4>
-                  <div>
-                    <label className="text-[9px] font-black uppercase text-[#72777f]">Correlación con Parámetro / Entregable</label>
-                    <input 
-                      type="text" 
-                      value={pebForm.tdi_correlation} 
-                      onChange={e => setPebForm({...pebForm, tdi_correlation: e.target.value})}
-                      className="w-full p-2 border-2 border-[#1c1c19] font-bold text-xs" 
-                    />
+                <div className="p-5 bg-[#fcf9f4] border border-[#1c1c19]/10 rounded-xl space-y-4 md:col-span-2">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[#0f4369] border-b border-[#1c1c19]/10 pb-2">5. Estrategia y requisitos BIM</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className={labelClass}>Correlación con Parámetro / Entregable</label>
+                      <input
+                        type="text"
+                        value={pebForm.tdi_correlation}
+                        onChange={e => setPebForm({ ...pebForm, tdi_correlation: e.target.value })}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Alineación de Requisitos del Cliente</label>
+                      <input
+                        type="text"
+                        value={pebForm.oir_pir_compliance}
+                        onChange={e => setPebForm({ ...pebForm, oir_pir_compliance: e.target.value })}
+                        className={inputClass}
+                      />
+                    </div>
                   </div>
                   <div>
-                    <label className="text-[9px] font-black uppercase text-[#72777f]">Alineación de Requisitos del Cliente</label>
-                    <input 
-                      type="text" 
-                      value={pebForm.oir_pir_compliance} 
-                      onChange={e => setPebForm({...pebForm, oir_pir_compliance: e.target.value})}
-                      className="w-full p-2 border-2 border-[#1c1c19] font-bold text-xs" 
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[9px] font-black uppercase text-[#72777f] block mb-1">Usos BIM Soportados</label>
-                    <div className="flex flex-wrap gap-2 mb-2">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-xs font-medium text-[#72777f]">Usos BIM Soportados</label>
+                      <span className="text-[11px] text-[#72777f]">Arrastra para reordenar</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2 mb-3">
                       {pebForm.bim_uses.map((use, i) => (
-                        <span key={i} className="flex items-center gap-1 px-2.5 py-1 bg-[#e5e2dd] border border-[#1c1c19] text-[9px] font-black uppercase">
+                        <span
+                          key={`${use}-${i}`}
+                          draggable
+                          onDragStart={() => setDraggingBimUseIdx(i)}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={() => {
+                            if (draggingBimUseIdx !== null && draggingBimUseIdx !== i) {
+                              setPebForm(prev => ({ ...prev, bim_uses: reorderArray(prev.bim_uses, draggingBimUseIdx, i) }));
+                            }
+                            setDraggingBimUseIdx(null);
+                          }}
+                          onDragEnd={() => setDraggingBimUseIdx(null)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0f4369]/8 border border-[#0f4369]/20 text-xs font-medium text-[#0f4369] cursor-grab active:cursor-grabbing"
+                        >
+                          <GripVertical size={12} className="text-[#0f4369]/50" />
                           {use}
-                          <button type="button" onClick={() => handleRemoveBimUse(i)} className="text-red-600 ml-1">
-                            <X size={10} />
+                          <button type="button" onClick={() => handleRemoveBimUse(i)} className="text-[#0f4369]/70 hover:text-red-600 ml-0.5 transition-colors">
+                            <X size={13} />
                           </button>
                         </span>
                       ))}
                     </div>
                     <div className="flex gap-2">
-                      <input 
-                        type="text" 
-                        placeholder="Ej. Coordinación 3D" 
-                        value={newBimUse} 
+                      <input
+                        type="text"
+                        placeholder="Ej. Coordinación 3D"
+                        value={newBimUse}
                         onChange={e => setNewBimUse(e.target.value)}
                         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddBimUse(); } }}
-                        className="flex-1 p-2 border-2 border-[#1c1c19] text-xs font-bold" 
+                        className={`flex-1 ${inputClass}`}
                       />
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         onClick={handleAddBimUse}
-                        className="px-4 py-2 bg-[#1c1c19] text-white border-2 border-[#1c1c19] text-[10px] font-black uppercase hover:bg-[#0f4369]"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1c1c19] text-white text-xs font-medium hover:bg-[#0f4369] transition-colors shrink-0"
                       >
-                        Agregar
+                        <Plus size={14} /> Agregar
                       </button>
                     </div>
                   </div>
@@ -1326,28 +1471,32 @@ export default function ProjectDataModule({ project, onTabChange }) {
               </div>
             </div>
           ) : pebInfo ? (
-            /* Vista Detallada de la Información General PEB */
-            <div className="space-y-8 max-w-6xl">
-              {/* Controles de Ficha PEB */}
-              <div className="flex justify-between items-center border-b-2 border-[#1c1c19] pb-4">
-                <div className="flex items-center gap-2">
-                  <Award size={20} className="text-[#0f4369]" />
-                  <h3 className="text-xl font-black uppercase tracking-tight italic">Ficha de Información General del Proyecto (PEB)</h3>
+            <div className="space-y-6">
+              {/* Header & Actions */}
+              <div className="flex flex-wrap justify-between items-center gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-[#0f4369]/10 text-[#0f4369] flex items-center justify-center shrink-0">
+                    <Award size={17} />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-[#1c1c19]">Ficha de Información General (PEB)</h3>
+                    <p className="text-xs text-[#72777f]">Datos base, ubicación, áreas e índices normativos del proyecto.</p>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     onClick={() => navigate('/fromPlugIn')}
-                    className="flex items-center gap-2 px-4 py-2 bg-[#f6f3ee] text-[#0f4369] border-2 border-[#1c1c19] font-black text-[10px] uppercase shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:bg-[#e5e2dd] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white text-[#0f4369] border border-[#0f4369]/25 text-xs font-medium hover:bg-[#0f4369]/5 transition-colors"
                     title="Ver recepciones desde el plugin Revit y sincronizar datos"
                   >
-                    <Database size={14} strokeWidth={2.5} /> Plugin Revit (/fromPlugIn)
+                    <Database size={14} /> Plugin Revit
                   </button>
                   {canEdit && (
                     <button
                       onClick={startEditPeb}
-                      className="flex items-center gap-2 px-4 py-2 bg-white text-[#1c1c19] border-2 border-[#1c1c19] font-black text-[10px] uppercase shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white text-[#1c1c19] border border-[#1c1c19]/15 text-xs font-medium hover:bg-[#f6f3ee] transition-colors"
                     >
-                      <Edit2 size={14} strokeWidth={2.5} /> Editar Ficha PEB
+                      <Edit2 size={14} /> Editar ficha
                     </button>
                   )}
                   {isAdmin && (
@@ -1365,17 +1514,17 @@ export default function ProjectDataModule({ project, onTabChange }) {
                             setIsExporting(false);
                           }
                         }}
-                        className="flex items-center gap-2 px-4 py-2 bg-[#0f4369] text-white border-2 border-[#1c1c19] font-black text-[10px] uppercase shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:bg-[#1c1c19] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0f4369] text-white text-xs font-medium hover:bg-[#0b3350] shadow-sm transition-colors disabled:opacity-50"
                         title="Descargar Plantilla JSON del Proyecto (Solo Admin)"
                       >
-                        {isExporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} strokeWidth={2.5} />}
-                        Descargar Plantilla (JSON)
+                        {isExporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                        Exportar JSON
                       </button>
                       <button
                         onClick={() => setIsDeleteModalOpen(true)}
-                        className="flex items-center gap-2 px-4 py-2 bg-red-700 text-white border-2 border-[#1c1c19] font-black text-[10px] uppercase shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:bg-black hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white text-red-700 border border-red-200 text-xs font-medium hover:bg-red-50 transition-colors"
                       >
-                        <Trash2 size={14} strokeWidth={2.5} /> Eliminar Proyecto
+                        <Trash2 size={14} /> Eliminar
                       </button>
                     </>
                   )}
@@ -1383,396 +1532,346 @@ export default function ProjectDataModule({ project, onTabChange }) {
               </div>
 
               {/* Grid 4 Categorías de Información */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {/* Categoría 1: GENERAL */}
-                <div className="bg-white border-2 border-[#1c1c19] p-6 shadow-[5px_5px_0_0_rgba(28,28,25,1)] space-y-4">
-                  <div className="w-8 h-8 rounded-full bg-[#0f4369]/10 flex items-center justify-center border border-[#1c1c19]">
-                    <LayoutGrid size={16} className="text-[#0f4369]" />
+                <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-6 shadow-sm space-y-4">
+                  <div className="flex items-center gap-2.5 border-b border-[#1c1c19]/10 pb-3">
+                    <div className="w-8 h-8 rounded-lg bg-[#0f4369]/10 flex items-center justify-center">
+                      <LayoutGrid size={16} className="text-[#0f4369]" />
+                    </div>
+                    <h4 className="text-sm font-semibold text-[#1c1c19]">1. General</h4>
                   </div>
-                  <h4 className="text-xs font-black uppercase tracking-wider text-[#1c1c19] border-b border-[#1c1c19]/10 pb-1">
-                    1. GENERAL
-                  </h4>
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     <div>
-                      <span className="text-[8px] font-black text-[#72777f] uppercase block font-mono">Cliente</span>
-                      <span className="text-xs font-bold text-[#1c1c19]">{pebInfo.client}</span>
+                      <span className="text-[11px] font-medium text-[#72777f] block">Cliente</span>
+                      <span className="text-sm font-semibold text-[#1c1c19]">{pebInfo.client || '—'}</span>
                     </div>
                     <div>
-                      <span className="text-[8px] font-black text-[#72777f] uppercase block font-mono">Nombre del Proyecto</span>
-                      <span className="text-xs font-bold text-[#1c1c19] uppercase">{projectData.name}</span>
+                      <span className="text-[11px] font-medium text-[#72777f] block">Nombre del Proyecto</span>
+                      <span className="text-sm font-semibold text-[#1c1c19]">{projectData.name}</span>
                     </div>
                     <div>
-                      <span className="text-[8px] font-black text-[#72777f] uppercase block font-mono">Código del Proyecto</span>
-                      <span className="text-xs font-bold font-mono bg-[#f6f3ee] px-1.5 py-0.5 border border-[#1c1c19]/10">{pebInfo.code}</span>
+                      <span className="text-[11px] font-medium text-[#72777f] block mb-0.5">Código del Proyecto</span>
+                      <span className="inline-block text-xs font-semibold font-mono bg-[#f6f3ee] px-2.5 py-1 rounded-md border border-[#1c1c19]/10 text-[#1c1c19]">
+                        {pebInfo.code || '—'}
+                      </span>
                     </div>
                   </div>
                 </div>
 
                 {/* Categoría 2: UBICACIÓN */}
-                <div className="bg-white border-2 border-[#1c1c19] p-6 shadow-[5px_5px_0_0_rgba(28,28,25,1)] space-y-4">
-                  <div className="w-8 h-8 rounded-full bg-[#0f4369]/10 flex items-center justify-center border border-[#1c1c19]">
-                    <MapPin size={16} className="text-[#0f4369]" />
+                <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-6 shadow-sm space-y-4">
+                  <div className="flex items-center gap-2.5 border-b border-[#1c1c19]/10 pb-3">
+                    <div className="w-8 h-8 rounded-lg bg-[#0f4369]/10 flex items-center justify-center">
+                      <MapPin size={16} className="text-[#0f4369]" />
+                    </div>
+                    <h4 className="text-sm font-semibold text-[#1c1c19]">2. Ubicación</h4>
                   </div>
-                  <h4 className="text-xs font-black uppercase tracking-wider text-[#1c1c19] border-b border-[#1c1c19]/10 pb-1">
-                    2. UBICACIÓN
-                  </h4>
-                  <div className="space-y-2">
-                    <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <span className="text-[8px] font-black text-[#72777f] uppercase block font-mono">Departamento</span>
-                        <span className="text-xs font-bold text-[#1c1c19]">{pebInfo.department || (pebInfo.location && pebInfo.location.includes(',') ? pebInfo.location.split(',')[1].trim() : 'Antioquia')}</span>
+                        <span className="text-[11px] font-medium text-[#72777f] block">Departamento</span>
+                        <span className="text-sm font-semibold text-[#1c1c19]">
+                          {pebInfo.department || (pebInfo.location && pebInfo.location.includes(',') ? pebInfo.location.split(',')[1].trim() : 'Antioquia')}
+                        </span>
                       </div>
                       <div>
-                        <span className="text-[8px] font-black text-[#72777f] uppercase block font-mono">Ciudad/Municipio</span>
-                        <span className="text-xs font-bold text-[#1c1c19]">{pebInfo.city || (pebInfo.location && pebInfo.location.includes(',') ? pebInfo.location.split(',')[0].trim() : 'Medellín')}</span>
+                        <span className="text-[11px] font-medium text-[#72777f] block">Ciudad / Municipio</span>
+                        <span className="text-sm font-semibold text-[#1c1c19]">
+                          {pebInfo.city || (pebInfo.location && pebInfo.location.includes(',') ? pebInfo.location.split(',')[0].trim() : 'Medellín')}
+                        </span>
                       </div>
                     </div>
                     <div>
-                      <span className="text-[8px] font-black text-[#72777f] uppercase block font-mono">Alcance del Proyecto</span>
-                      <span className="text-xs font-bold text-[#1c1c19] block leading-snug">{pebInfo.scope}</span>
+                      <span className="text-[11px] font-medium text-[#72777f] block">Alcance del Proyecto</span>
+                      <span className="text-sm text-[#1c1c19]/90 leading-relaxed block">{pebInfo.scope || '—'}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Categoría 3: DESCRIPCIÓN DEL PROYECTO */}
-                <div className="bg-white border-2 border-[#1c1c19] p-6 shadow-[5px_5px_0_0_rgba(28,28,25,1)] space-y-4">
-                  <div className="w-8 h-8 rounded-full bg-[#0f4369]/10 flex items-center justify-center border border-[#1c1c19]">
-                    <Users size={16} className="text-[#0f4369]" />
+                <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-6 shadow-sm space-y-4">
+                  <div className="flex items-center gap-2.5 border-b border-[#1c1c19]/10 pb-3">
+                    <div className="w-8 h-8 rounded-lg bg-[#0f4369]/10 flex items-center justify-center">
+                      <Users size={16} className="text-[#0f4369]" />
+                    </div>
+                    <h4 className="text-sm font-semibold text-[#1c1c19]">3. Descripción</h4>
                   </div>
-                  <h4 className="text-xs font-black uppercase tracking-wider text-[#1c1c19] border-b border-[#1c1c19]/10 pb-1">
-                    3. DESCRIPCIÓN
-                  </h4>
-                  <div className="space-y-3">
+                  <div className="space-y-3.5">
                     <div>
-                      <span className="text-[8px] font-black text-[#72777f] uppercase block font-mono">Tipología</span>
-                      <span className="text-xs font-bold text-[#1c1c19]">{pebInfo.typology}</span>
+                      <span className="text-[11px] font-medium text-[#72777f] block">Tipología</span>
+                      <span className="text-sm font-semibold text-[#1c1c19]">{pebInfo.typology || '—'}</span>
                     </div>
                     <div>
-                      <span className="text-[8px] font-black text-[#72777f] uppercase block font-mono mb-1">Módulos Arquitectónicos</span>
+                      <span className="text-[11px] font-medium text-[#72777f] block mb-1.5">Módulos Arquitectónicos</span>
                       <div className="flex flex-wrap gap-1.5">
-                        {pebInfo.modules && pebInfo.modules.map((m, idx) => (
-                          <span key={idx} className="px-1.5 py-0.5 bg-[#f6f3ee] border border-[#1c1c19]/25 text-[8px] font-black uppercase font-mono tracking-tight">
+                        {pebInfo.modules && pebInfo.modules.length > 0 ? pebInfo.modules.map((m, idx) => (
+                          <span key={idx} className="px-2.5 py-1 rounded-md bg-[#f6f3ee] border border-[#1c1c19]/10 text-xs font-medium text-[#1c1c19]">
                             {m}
                           </span>
-                        ))}
+                        )) : <span className="text-xs text-[#72777f]">Sin módulos registrados</span>}
                       </div>
                     </div>
                     {pebInfo.additional_info && (
                       <div>
-                        <span className="text-[8px] font-black text-[#72777f] uppercase block font-mono">Información Adicional</span>
-                        <span className="text-[10px] text-slate-600 block leading-snug max-h-16 overflow-y-auto font-medium">{pebInfo.additional_info}</span>
+                        <span className="text-[11px] font-medium text-[#72777f] block mb-0.5">Información Adicional</span>
+                        <p className="text-xs text-[#72777f] leading-relaxed">{pebInfo.additional_info}</p>
                       </div>
                     )}
                   </div>
                 </div>
 
                 {/* Categoría 4: ÁREAS DEL PROYECTO */}
-                <div className="bg-white border-2 border-[#1c1c19] p-6 shadow-[5px_5px_0_0_rgba(28,28,25,1)] space-y-4">
-                  <div className="w-8 h-8 rounded-full bg-[#0f4369]/10 flex items-center justify-center border border-[#1c1c19]">
-                    <Layers size={16} className="text-[#0f4369]" />
+                <div className="bg-white border border-[#1c1c19]/12 rounded-xl p-6 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between gap-2 border-b border-[#1c1c19]/10 pb-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-lg bg-[#0f4369]/10 flex items-center justify-center">
+                        <Layers size={16} className="text-[#0f4369]" />
+                      </div>
+                      <h4 className="text-sm font-semibold text-[#1c1c19]">4. Áreas del proyecto</h4>
+                    </div>
+                    <button
+                      onClick={() => navigate(`/areas?projectId=${project?.id || 'kengo-kuma'}`)}
+                      className="text-xs font-medium text-[#0f4369] hover:underline inline-flex items-center gap-1"
+                    >
+                      Gestor <ArrowUpRight size={12} />
+                    </button>
                   </div>
-                  <h4 className="text-xs font-black uppercase tracking-wider text-[#1c1c19] border-b border-[#1c1c19]/10 pb-1">
-                    4. ÁREAS DEL PROYECTO
-                  </h4>
-                  <div className="space-y-2 font-mono">
-                    <div className="flex justify-between items-center text-xs">
-                      <span className="text-[9px] font-black text-[#72777f] uppercase tracking-tighter">Área del Lote:</span>
-                      <span className="font-bold text-[#1c1c19]">{parseFloat(pebInfo.lot_area || 0).toLocaleString()} m²</span>
-                    </div>
-                    <div className="flex justify-between items-center text-xs">
-                      <span className="text-[9px] font-black text-[#72777f] uppercase tracking-tighter">Área Ventas:</span>
-                      <span className="font-bold text-[#1c1c19]">{parseFloat(pebInfo.sales_area || 0).toLocaleString()} m²</span>
-                    </div>
-                    <div className="flex justify-between items-center text-xs">
-                      <span className="text-[9px] font-black text-[#72777f] uppercase tracking-tighter">Área Construida:</span>
-                      <span className="font-bold text-[#1c1c19]">{parseFloat(pebInfo.built_area || 0).toLocaleString()} m²</span>
-                    </div>
-                    <div className="flex justify-between items-center text-xs">
-                      <span className="text-[9px] font-black text-[#72777f] uppercase tracking-tighter">Circulaciones:</span>
-                      <span className="font-bold text-[#1c1c19]">{parseFloat(pebInfo.circulation_area || 0).toLocaleString()} m²</span>
-                    </div>
-                    <div className="flex justify-between items-center text-xs">
-                      <span className="text-[9px] font-black text-[#72777f] uppercase tracking-tighter">Ocupación Plataforma:</span>
-                      <span className="font-bold text-[#1c1c19]">{parseFloat(pebInfo.occupied_area_plataforma !== undefined ? pebInfo.occupied_area_plataforma : (pebInfo.occupied_area || 0)).toLocaleString()} m²</span>
-                    </div>
-                    <div className="flex justify-between items-center text-xs">
-                      <span className="text-[9px] font-black text-[#72777f] uppercase tracking-tighter">Ocupación Torre:</span>
-                      <span className="font-bold text-[#1c1c19]">{parseFloat(pebInfo.occupied_area_torre || 0).toLocaleString()} m²</span>
-                    </div>
-                    <div className="border-t border-[#1c1c19]/10 pt-1.5 flex justify-between items-center text-xs font-black">
-                      <span className="text-[9px] tracking-tighter text-[#1c1c19]">Total:</span>
-                      <span className="text-[#0f4369]">{(parseFloat(pebInfo.sales_area || 0) + parseFloat(pebInfo.built_area || 0) + parseFloat(pebInfo.circulation_area || 0)).toLocaleString()} m²</span>
-                    </div>
-                  </div>
-                  
-                  {/* Índices Calculados */}
-                  <div className="flex flex-col gap-3 mt-5 font-mono">
-                    <div className="bg-[#f0f4f8] p-4 border-2 border-[#1c1c19]/10 rounded-sm shadow-[3px_3px_0_0_rgba(28,28,25,0.05)]">
-                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#003366]/20 pb-3 mb-3">
-                        <h5 className="text-[11px] font-black uppercase text-[#003366] leading-none">Índice de Construcción (IC)</h5>
-                        {(() => {
-                          const calc = parseFloat(pebInfo.lot_area || 0) > 0 ? (parseFloat(pebInfo.built_area || 0) / parseFloat(pebInfo.lot_area || 0)) : 0;
-                          const norma = parseFloat(pebInfo.ic_norma || 0);
-                          const diff = norma - calc;
-                          if (norma === 0) return null;
-                          return (
-                            <div className={`text-center text-[10px] font-black uppercase py-1 px-3 border-2 leading-none whitespace-nowrap ${calc <= norma ? 'border-[#16a34a] text-[#16a34a] bg-[#16a34a]/10' : 'border-[#dc2626] text-[#dc2626] bg-[#fee2e2]'}`}>
-                              {calc <= norma ? `CUMPLE (RES: ${diff.toFixed(2)})` : `EXCEDE (X ${Math.abs(diff).toFixed(2)})`}
-                            </div>
-                          );
-                        })()}
+                  <div className="space-y-2 text-sm">
+                    {[
+                      { label: 'Área del lote', value: parseFloat(pebInfo.lot_area || 0) },
+                      { label: 'Área ventas', value: parseFloat(pebInfo.sales_area || 0) },
+                      { label: 'Área construida', value: parseFloat(pebInfo.built_area || 0) },
+                      { label: 'Circulaciones', value: parseFloat(pebInfo.circulation_area || 0) },
+                      { label: 'Ocupación plataforma', value: parseFloat(pebInfo.occupied_area_plataforma !== undefined ? pebInfo.occupied_area_plataforma : (pebInfo.occupied_area || 0)) },
+                      { label: 'Ocupación torre', value: parseFloat(pebInfo.occupied_area_torre || 0) },
+                    ].map(row => (
+                      <div key={row.label} className="flex justify-between items-center py-0.5">
+                        <span className="text-xs text-[#72777f]">{row.label}</span>
+                        <span className="font-mono text-xs font-semibold text-[#1c1c19] tabular-nums">{row.value.toLocaleString()} m²</span>
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="flex flex-col gap-1">
-                          <span className="text-[9px] font-bold text-gray-500 uppercase tracking-wider">Norma</span>
-                          <span className="text-sm font-bold text-gray-700">{(pebInfo.ic_norma || 0).toFixed(2)}</span>
-                        </div>
-                        <div className="flex flex-col gap-1">
-                          <span className="text-[9px] font-bold text-gray-500 uppercase tracking-wider">Diseño</span>
-                          <span className="text-sm font-black text-[#003366]">
-                            {parseFloat(pebInfo.lot_area || 0) > 0 ? (parseFloat(pebInfo.built_area || 0) / parseFloat(pebInfo.lot_area || 0)).toFixed(2) : '0.00'}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    <div className="bg-[#f0f4f8] p-4 border-2 border-[#1c1c19]/10 rounded-sm shadow-[3px_3px_0_0_rgba(28,28,25,0.05)]">
-                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#003366]/20 pb-3 mb-3">
-                        <h5 className="text-[11px] font-black uppercase text-[#003366] leading-none">IO Plataforma</h5>
-                        {(() => {
-                          const occupied = parseFloat(pebInfo.occupied_area_plataforma !== undefined ? pebInfo.occupied_area_plataforma : (pebInfo.occupied_area || 0));
-                          const calc = parseFloat(pebInfo.lot_area || 0) > 0 ? ((occupied / parseFloat(pebInfo.lot_area || 0)) * 100) : 0;
-                          const norma = parseFloat(pebInfo.io_norma_plataforma !== undefined ? pebInfo.io_norma_plataforma : (pebInfo.io_norma || 0));
-                          const diff = norma - calc;
-                          if (norma === 0) return null;
-                          return (
-                            <div className={`text-center text-[10px] font-black uppercase py-1 px-3 border-2 leading-none whitespace-nowrap ${calc <= norma ? 'border-[#16a34a] text-[#16a34a] bg-[#16a34a]/10' : 'border-[#dc2626] text-[#dc2626] bg-[#fee2e2]'}`}>
-                              {calc <= norma ? `CUMPLE (RES: ${diff.toFixed(2)}%)` : `EXCEDE (X ${Math.abs(diff).toFixed(2)}%)`}
-                            </div>
-                          );
-                        })()}
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="flex flex-col gap-1">
-                          <span className="text-[9px] font-bold text-gray-500 uppercase tracking-wider">Norma</span>
-                          <span className="text-sm font-bold text-gray-700">{(pebInfo.io_norma_plataforma !== undefined ? pebInfo.io_norma_plataforma : (pebInfo.io_norma || 0)).toFixed(2)}%</span>
-                        </div>
-                        <div className="flex flex-col gap-1">
-                          <span className="text-[9px] font-bold text-gray-500 uppercase tracking-wider">Diseño</span>
-                          <span className="text-sm font-black text-[#003366]">
-                            {parseFloat(pebInfo.lot_area || 0) > 0 ? ((parseFloat(pebInfo.occupied_area_plataforma !== undefined ? pebInfo.occupied_area_plataforma : (pebInfo.occupied_area || 0)) / parseFloat(pebInfo.lot_area || 0)) * 100).toFixed(2) + '%' : '0.00%'}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="bg-[#f0f4f8] p-4 border-2 border-[#1c1c19]/10 rounded-sm shadow-[3px_3px_0_0_rgba(28,28,25,0.05)]">
-                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#003366]/20 pb-3 mb-3">
-                        <h5 className="text-[11px] font-black uppercase text-[#003366] leading-none">IO Torre</h5>
-                        {(() => {
-                          const calc = parseFloat(pebInfo.lot_area || 0) > 0 ? ((parseFloat(pebInfo.occupied_area_torre || 0) / parseFloat(pebInfo.lot_area || 0)) * 100) : 0;
-                          const norma = parseFloat(pebInfo.io_norma_torre || 0);
-                          const diff = norma - calc;
-                          if (norma === 0) return null;
-                          return (
-                            <div className={`text-center text-[10px] font-black uppercase py-1 px-3 border-2 leading-none whitespace-nowrap ${calc <= norma ? 'border-[#16a34a] text-[#16a34a] bg-[#16a34a]/10' : 'border-[#dc2626] text-[#dc2626] bg-[#fee2e2]'}`}>
-                              {calc <= norma ? `CUMPLE (RES: ${diff.toFixed(2)}%)` : `EXCEDE (X ${Math.abs(diff).toFixed(2)}%)`}
-                            </div>
-                          );
-                        })()}
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="flex flex-col gap-1">
-                          <span className="text-[9px] font-bold text-gray-500 uppercase tracking-wider">Norma</span>
-                          <span className="text-sm font-bold text-gray-700">{(pebInfo.io_norma_torre || 0).toFixed(2)}%</span>
-                        </div>
-                        <div className="flex flex-col gap-1">
-                          <span className="text-[9px] font-bold text-gray-500 uppercase tracking-wider">Diseño</span>
-                          <span className="text-sm font-black text-[#003366]">
-                            {parseFloat(pebInfo.lot_area || 0) > 0 ? ((parseFloat(pebInfo.occupied_area_torre || 0) / parseFloat(pebInfo.lot_area || 0)) * 100).toFixed(2) + '%' : '0.00%'}
-                          </span>
-                        </div>
-                      </div>
+                    ))}
+                    <div className="border-t border-[#1c1c19]/10 pt-2 flex justify-between items-center">
+                      <span className="text-xs font-semibold text-[#1c1c19]">Total referencial</span>
+                      <span className="font-mono text-sm font-bold text-[#0f4369] tabular-nums">
+                        {(parseFloat(pebInfo.sales_area || 0) + parseFloat(pebInfo.built_area || 0) + parseFloat(pebInfo.circulation_area || 0)).toLocaleString()} m²
+                      </span>
                     </div>
                   </div>
                 </div>
+              </div>
 
+              {/* Índices Normativos */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {(() => {
+                  const lot = parseFloat(pebInfo.lot_area || 0);
+                  const icCalc = lot > 0 ? parseFloat(pebInfo.built_area || 0) / lot : 0;
+                  const icNorma = parseFloat(pebInfo.ic_norma || 0);
+                  const occPlat = parseFloat(pebInfo.occupied_area_plataforma !== undefined ? pebInfo.occupied_area_plataforma : (pebInfo.occupied_area || 0));
+                  const ioPlatCalc = lot > 0 ? (occPlat / lot) * 100 : 0;
+                  const ioPlatNorma = parseFloat(pebInfo.io_norma_plataforma !== undefined ? pebInfo.io_norma_plataforma : (pebInfo.io_norma || 0));
+                  const ioTorreCalc = lot > 0 ? (parseFloat(pebInfo.occupied_area_torre || 0) / lot) * 100 : 0;
+                  const ioTorreNorma = parseFloat(pebInfo.io_norma_torre || 0);
+
+                  const indices = [
+                    { title: 'Índice de Construcción (IC)', norma: icNorma, calc: icCalc, suffix: '' },
+                    { title: 'IO Plataforma', norma: ioPlatNorma, calc: ioPlatCalc, suffix: '%' },
+                    { title: 'IO Torre', norma: ioTorreNorma, calc: ioTorreCalc, suffix: '%' },
+                  ];
+
+                  return indices.map((item) => (
+                    <div key={item.title} className="bg-white border border-[#1c1c19]/12 rounded-xl p-5 shadow-sm space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <h5 className="text-xs font-semibold text-[#0f4369]">{item.title}</h5>
+                        {renderNormaBadge(item.calc, item.norma, item.suffix)}
+                      </div>
+                      <div className="grid grid-cols-2 gap-3 pt-1">
+                        <div className="bg-[#f6f3ee] rounded-lg px-3 py-2">
+                          <span className="text-[11px] text-[#72777f] block">Norma</span>
+                          <span className="text-sm font-mono font-semibold text-[#1c1c19]">{item.norma.toFixed(2)}{item.suffix}</span>
+                        </div>
+                        <div className="bg-[#0f4369]/6 rounded-lg px-3 py-2">
+                          <span className="text-[11px] text-[#0f4369]/80 block">Diseño</span>
+                          <span className="text-sm font-mono font-bold text-[#0f4369]">{item.calc.toFixed(2)}{item.suffix}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ));
+                })()}
               </div>
 
               {/* El Contexto Mayor dentro del PEB */}
-              <div className="space-y-4">
-                <h4 className="text-sm font-black uppercase tracking-widest text-[#1c1c19] border-b-2 border-[#1c1c19] pb-2">
-                  El Contexto Mayor dentro del Plan de Ejecución BIM (PEB)
+              <div className="space-y-3">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#72777f]">
+                  Contexto dentro del Plan de Ejecución BIM (PEB)
                 </h4>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {/* Correlación Directa con TDI_A */}
-                  <div className="p-6 bg-[#fcf9f4] border-2 border-[#1c1c19] shadow-[4px_4px_0_0_rgba(28,28,25,0.05)] space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="p-5 bg-white border border-[#1c1c19]/12 rounded-xl shadow-sm space-y-2.5">
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 bg-[#0f4369] text-white text-[8px] font-black font-mono">TDI_A</span>
-                      <h5 className="font-black text-xs uppercase">Correlación con TDI_A</h5>
+                      <span className="px-2 py-0.5 rounded-md bg-[#0f4369] text-white text-[11px] font-semibold font-mono">TDI_A</span>
+                      <h5 className="font-semibold text-sm text-[#1c1c19]">Correlación TDI_A</h5>
                     </div>
-                    <p className="text-[10px] text-slate-700 leading-relaxed font-semibold">
-                      La sección de información general sirve como aplicación práctica de la Ficha <strong className="text-[#0f4369] font-black">{pebInfo.tdi_correlation}</strong>. En la matriz LOD, estos parámetros básicos deben incorporarse desde LOD 100/200 y mantenerse en las fases posteriores.
+                    <p className="text-xs text-[#72777f] leading-relaxed">
+                      Aplicación práctica de la ficha <strong className="text-[#0f4369]">{pebInfo.tdi_correlation || 'TDI_A'}</strong>. Estos parámetros básicos deben incorporarse desde LOD 100/200 y mantenerse en las fases posteriores.
                     </p>
                   </div>
 
-                  {/* Requisitos del Cliente (OIR/PIR) */}
-                  <div className="p-6 bg-[#fcf9f4] border-2 border-[#1c1c19] shadow-[4px_4px_0_0_rgba(28,28,25,0.05)] space-y-3">
+                  <div className="p-5 bg-white border border-[#1c1c19]/12 rounded-xl shadow-sm space-y-2.5">
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 bg-[#493f36] text-white text-[8px] font-black font-mono">REQ</span>
-                      <h5 className="font-black text-xs uppercase">Alineación OIR / PIR</h5>
+                      <span className="px-2 py-0.5 rounded-md bg-[#493f36] text-white text-[11px] font-semibold font-mono">REQ</span>
+                      <h5 className="font-semibold text-sm text-[#1c1c19]">Alineación OIR / PIR</h5>
                     </div>
-                    <p className="text-[10px] text-slate-700 leading-relaxed font-semibold">
-                      Garantiza el cumplimiento formal de los requisitos unificados del cliente, abarcando tanto los Requisitos Organizacionales (<strong className="text-[#0f4369]">OIR</strong>) como del Proyecto (<strong className="text-[#0f4369]">PIR</strong>) para guiar la entrega digital.
+                    <p className="text-xs text-[#72777f] leading-relaxed">
+                      Garantiza el cumplimiento formal de los requisitos unificados del cliente, abarcando tanto <strong className="text-[#0f4369]">OIR</strong> como <strong className="text-[#0f4369]">PIR</strong> para guiar la entrega digital.
                     </p>
                   </div>
 
-                  {/* Objetivos y Usos BIM */}
-                  <div className="p-6 bg-[#fcf9f4] border-2 border-[#1c1c19] shadow-[4px_4px_0_0_rgba(28,28,25,0.05)] space-y-3">
+                  <div className="p-5 bg-white border border-[#1c1c19]/12 rounded-xl shadow-sm space-y-2.5">
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 bg-green-600 text-white text-[8px] font-black font-mono">BIM</span>
-                      <h5 className="font-black text-xs uppercase">Objetivos y Usos BIM</h5>
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[11px] font-semibold font-mono">BIM</span>
+                      <h5 className="font-semibold text-sm text-[#1c1c19]">Usos BIM</h5>
                     </div>
-                    <div className="space-y-2">
-                      <p className="text-[10px] text-slate-700 leading-relaxed font-semibold">
-                        Define los límites operacionales para actividades críticas en el modelado 3D, facilitando la extracción ordenada para:
-                      </p>
-                      <div className="flex flex-wrap gap-1">
-                        {pebInfo.bim_uses && pebInfo.bim_uses.map((use, idx) => (
-                          <span key={idx} className="px-2 py-0.5 bg-white border border-[#1c1c19]/30 text-[8px] font-black uppercase text-[#0f4369]">
-                            {use}
-                          </span>
-                        ))}
-                      </div>
+                    <p className="text-xs text-[#72777f] leading-relaxed">
+                      Define los límites operacionales del modelado 3D para facilitar la extracción ordenada en:
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {pebInfo.bim_uses && pebInfo.bim_uses.map((use, idx) => (
+                        <span key={idx} className="px-2.5 py-0.5 rounded-md bg-[#f6f3ee] border border-[#1c1c19]/10 text-[11px] font-medium text-[#0f4369]">
+                          {use}
+                        </span>
+                      ))}
                     </div>
                   </div>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="text-center p-8">
-              <Loader2 className="animate-spin text-[#0f4369] mx-auto mb-4" size={32} />
-              <span className="font-mono text-xs uppercase">Cargando información del PEB...</span>
+            <div className="text-center p-12 bg-white border border-[#1c1c19]/12 rounded-xl">
+              <Loader2 className="animate-spin text-[#0f4369] mx-auto mb-3" size={28} />
+              <span className="text-xs text-[#72777f] font-medium">Cargando información del PEB...</span>
             </div>
           )
         ) : subTab === 'software' ? (
           /* ========================================================================= */
           /* PESTAÑA 3: SOFTWARE Y PLATAFORMAS — MULTI-ENTRADA */
           /* ========================================================================= */
-          <div className="space-y-6 max-w-5xl">
+          <div className="space-y-6">
             {/* Header */}
-            <div className="flex justify-between items-center border-b-2 border-[#1c1c19] pb-4">
-              <div className="flex items-center gap-2">
-                <Cpu size={20} className="text-[#0f4369]" />
+            <div className="flex flex-wrap justify-between items-center gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#0f4369]/10 text-[#0f4369] flex items-center justify-center shrink-0">
+                  <Cpu size={17} />
+                </div>
                 <div>
-                  <span className="text-[8px] font-black text-[#72777f] uppercase tracking-widest block font-mono">SOFTWARE_LIST / {softwareList.length} ENTRADAS</span>
-                  <h3 className="text-xl font-black uppercase tracking-tight italic">Software y Plataformas</h3>
+                  <h3 className="text-lg font-semibold text-[#1c1c19]">Software y Plataformas</h3>
+                  <p className="text-xs text-[#72777f]">
+                    {softwareList.length} {softwareList.length === 1 ? 'herramienta configurada' : 'herramientas configuradas'} · Arrastra las tarjetas para ordenar
+                  </p>
                 </div>
               </div>
               {canEdit && (
                 <button
                   onClick={openAddSoftware}
-                  className="flex items-center gap-2 px-4 py-2 bg-[#0f4369] text-white border-2 border-[#1c1c19] font-black text-[10px] uppercase shadow-[4px_4px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0f4369] text-white text-xs font-medium hover:bg-[#0b3350] shadow-sm transition-colors"
                 >
-                  <Plus size={14} /> Agregar Software
+                  <Plus size={14} /> Agregar software
                 </button>
               )}
             </div>
 
             {/* Inline Add/Edit Form */}
             {editingSoftwareId !== null && (
-              <div id="software-form-container" className="bg-[#fcf9f4] border-2 border-[#0f4369] p-6 shadow-[6px_6px_0_0_rgba(15,67,105,0.3)] space-y-4">
-                <div className="flex justify-between items-center">
-                  <h4 className="text-sm font-black uppercase flex items-center gap-2">
-                    <Cpu size={14} className="text-[#0f4369]" />
-                    {editingSoftwareId === 'new' ? 'Nuevo Software' : 'Editar Software'}
+              <div id="software-form-container" className="bg-white border border-[#0f4369]/30 rounded-xl p-6 shadow-md space-y-5">
+                <div className="flex justify-between items-center border-b border-[#1c1c19]/10 pb-3">
+                  <h4 className="text-base font-semibold text-[#1c1c19] flex items-center gap-2">
+                    <Cpu size={16} className="text-[#0f4369]" />
+                    {editingSoftwareId === 'new' ? 'Nuevo software' : 'Editar software'}
                   </h4>
-                  <button onClick={cancelSoftwareEdit} className="p-1.5 border-2 border-[#1c1c19] bg-white hover:bg-gray-100 transition-all">
-                    <X size={14} />
+                  <button onClick={cancelSoftwareEdit} className="p-1.5 rounded-lg border border-[#1c1c19]/15 bg-white hover:bg-[#f6f3ee] transition-colors">
+                    <X size={15} />
                   </button>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-[9px] font-black uppercase text-[#72777f] block mb-1">Software Principal *</label>
+                    <label className={labelClass}>Software Principal *</label>
                     <input
                       type="text"
                       value={softwareForm.software_principal}
                       onChange={e => setSoftwareForm({ ...softwareForm, software_principal: e.target.value })}
                       placeholder="Ej. Revit, Navisworks, AutoCAD..."
-                      className="w-full p-2.5 bg-white border-2 border-[#1c1c19] text-xs font-bold focus:outline-none focus:border-[#0f4369]"
+                      className={inputClass}
                     />
                   </div>
                   <div>
-                    <label className="text-[9px] font-black uppercase text-[#72777f] block mb-1">Versión</label>
+                    <label className={labelClass}>Versión</label>
                     <input
                       type="text"
                       value={softwareForm.version_software}
                       onChange={e => setSoftwareForm({ ...softwareForm, version_software: e.target.value })}
                       placeholder="Ej. 2025, 2024.1..."
-                      className="w-full p-2.5 bg-white border-2 border-[#1c1c19] text-xs font-bold font-mono focus:outline-none focus:border-[#0f4369]"
+                      className={`${inputClass} font-mono text-xs`}
                     />
                   </div>
                   <div>
-                    <label className="text-[9px] font-black uppercase text-[#72777f] block mb-1">Uso del Modelo</label>
+                    <label className={labelClass}>Uso del Modelo</label>
                     <input
                       type="text"
                       value={softwareForm.uso_del_modelo}
                       onChange={e => setSoftwareForm({ ...softwareForm, uso_del_modelo: e.target.value })}
                       placeholder="Ej. Coordinación 3D, Clash Detection..."
-                      className="w-full p-2.5 bg-white border-2 border-[#1c1c19] text-xs font-bold focus:outline-none focus:border-[#0f4369]"
+                      className={inputClass}
                     />
                   </div>
                   <div>
-                    <label className="text-[9px] font-black uppercase text-[#72777f] block mb-1">Entorno Común de Datos (CDE)</label>
+                    <label className={labelClass}>Entorno Común de Datos (CDE)</label>
                     <input
                       type="text"
                       value={softwareForm.entorno_comun_de_datos_cde}
                       onChange={e => setSoftwareForm({ ...softwareForm, entorno_comun_de_datos_cde: e.target.value })}
                       placeholder="Ej. Autodesk Construction Cloud, BIM 360..."
-                      className="w-full p-2.5 bg-white border-2 border-[#1c1c19] text-xs font-bold focus:outline-none focus:border-[#0f4369]"
+                      className={inputClass}
                     />
                   </div>
                   <div>
-                    <label className="text-[9px] font-black uppercase text-[#72777f] block mb-1">Formatos de Archivo</label>
+                    <label className={labelClass}>Formatos de Archivo</label>
                     <input
                       type="text"
                       value={softwareForm.formatos}
                       onChange={e => setSoftwareForm({ ...softwareForm, formatos: e.target.value })}
                       placeholder="Ej. .RVT, .NWC, .NWF..."
-                      className="w-full p-2.5 bg-white border-2 border-[#1c1c19] text-xs font-bold font-mono focus:outline-none focus:border-[#0f4369]"
+                      className={`${inputClass} font-mono text-xs`}
                     />
                   </div>
                   <div className="md:col-span-2">
-                    <label className="text-[9px] font-black uppercase text-[#72777f] block mb-1">Política de Versión</label>
+                    <label className={labelClass}>Política de Versión</label>
                     <input
                       type="text"
                       value={softwareForm.politica_version}
                       onChange={e => setSoftwareForm({ ...softwareForm, politica_version: e.target.value })}
                       placeholder="Ej. Versión previa a la actualmente vigente..."
-                      className="w-full p-2.5 bg-white border-2 border-[#1c1c19] text-xs font-bold focus:outline-none focus:border-[#0f4369]"
+                      className={inputClass}
                     />
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#1c1c19]/10">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={softwareForm.es_software_primario}
                       onChange={e => setSoftwareForm({ ...softwareForm, es_software_primario: e.target.checked })}
-                      className="w-4 h-4 border-2 border-[#1c1c19] accent-[#0f4369]"
+                      className="w-4 h-4 rounded accent-[#0f4369]"
                     />
-                    <span className="text-[10px] font-black uppercase">Marcar como Software Principal del Proyecto</span>
+                    <span className="text-xs font-medium text-[#1c1c19]">Marcar como software principal del proyecto</span>
                   </label>
                   <button
                     onClick={handleSaveSoftwareEntry}
                     disabled={loadingSoftware}
-                    className="flex items-center gap-2 px-5 py-2 bg-[#0f4369] text-white border-2 border-[#1c1c19] font-black text-[10px] uppercase shadow-[3px_3px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px] transition-all disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-[#0f4369] text-white text-xs font-medium hover:bg-[#0b3350] shadow-sm transition-colors disabled:opacity-50"
                   >
-                    {loadingSoftware ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
+                    {loadingSoftware ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                     {editingSoftwareId === 'new' ? 'Agregar' : 'Guardar'}
                   </button>
                 </div>
@@ -1781,108 +1880,119 @@ export default function ProjectDataModule({ project, onTabChange }) {
 
             {/* Software Cards List */}
             {loadingSoftware && softwareList.length === 0 ? (
-              <div className="text-center p-12">
+              <div className="text-center p-12 bg-white border border-[#1c1c19]/12 rounded-xl">
                 <Loader2 className="animate-spin text-[#0f4369] mx-auto mb-3" size={28} />
-                <span className="font-mono text-xs uppercase font-bold">Cargando lista de software...</span>
+                <span className="text-xs font-medium text-[#72777f]">Cargando lista de software...</span>
               </div>
             ) : softwareList.length === 0 ? (
-              <div className="text-center p-12 border-2 border-dashed border-[#1c1c19] bg-[#fcf9f4]">
-                <Cpu size={32} className="mx-auto mb-3 text-[#1c1c19]/25" />
-                <p className="font-black text-sm uppercase tracking-wider">No hay software registrado</p>
-                <p className="text-[10px] text-slate-500 mt-1">Haz clic en "Agregar Software" para comenzar.</p>
+              <div className="text-center p-12 border border-dashed border-[#1c1c19]/20 rounded-xl bg-white">
+                <Cpu size={32} className="mx-auto mb-3 text-[#72777f]/40" />
+                <p className="font-semibold text-sm text-[#1c1c19]">No hay software registrado</p>
+                <p className="text-xs text-[#72777f] mt-1">Haz clic en "Agregar software" para comenzar.</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {softwareList.map((sw, idx) => {
-                  const colors = [
-                    { bg: '#fff8f2', accent: '#e8702a', icon: '#e8702a' },
-                    { bg: '#f0f6ff', accent: '#1e6091', icon: '#1e6091' },
-                    { bg: '#f2fff5', accent: '#2d6a4f', icon: '#2d6a4f' },
-                    { bg: '#fffdf0', accent: '#b58900', icon: '#b58900' },
-                    { bg: '#fdf0ff', accent: '#7b2d8b', icon: '#7b2d8b' },
-                    { bg: '#f0f9ff', accent: '#0369a1', icon: '#0369a1' },
-                  ];
-                  const c = colors[idx % colors.length];
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {orderedSoftwareList.map((sw, idx) => {
+                  const accent = SW_ACCENTS[idx % SW_ACCENTS.length];
+                  const isOver = dragOverSwId === sw.id && draggingSwId !== sw.id;
+                  const isDragging = draggingSwId === sw.id;
                   return (
                     <div
                       key={sw.id}
-                      className="border-2 border-[#1c1c19] p-5 shadow-[5px_5px_0_0_rgba(28,28,25,1)] relative group transition-all hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px]"
-                      style={{ backgroundColor: c.bg }}
+                      draggable
+                      onDragStart={() => setDraggingSwId(sw.id)}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (dragOverSwId !== sw.id) setDragOverSwId(sw.id);
+                      }}
+                      onDragLeave={() => setDragOverSwId(null)}
+                      onDrop={() => handleSwDrop(sw.id)}
+                      onDragEnd={() => {
+                        setDraggingSwId(null);
+                        setDragOverSwId(null);
+                      }}
+                      className={`group rounded-xl border bg-white p-5 relative transition-all cursor-grab active:cursor-grabbing ${
+                        isOver
+                          ? 'border-[#0f4369] ring-2 ring-[#0f4369]/20 shadow-md'
+                          : 'border-[#1c1c19]/12 shadow-sm hover:shadow-md hover:border-[#0f4369]/30'
+                      } ${isDragging ? 'opacity-50' : ''}`}
                     >
-                      {/* Primary Badge */}
-                      {sw.es_software_primario && (
-                        <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-0.5 bg-[#f5a623] border border-[#1c1c19] text-[8px] font-black uppercase">
-                          <Star size={8} fill="currentColor" /> PRINCIPAL
-                        </div>
-                      )}
-
                       {/* Header row */}
-                      <div className="flex items-start gap-3 mb-4">
-                        <div className="p-2.5 border-2 border-[#1c1c19] shadow-[2px_2px_0_0_rgba(28,28,25,1)] flex-shrink-0" style={{ backgroundColor: c.accent }}>
-                          <Monitor size={18} className="text-white" />
+                      <div className="flex items-start justify-between gap-3 mb-4">
+                        <div className="flex items-start gap-3 min-w-0">
+                          <div className={`w-10 h-10 rounded-xl ${accent.badge} flex items-center justify-center shrink-0 shadow-sm`}>
+                            <Monitor size={18} className="text-white" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h4 className="text-base font-semibold text-[#1c1c19] leading-tight truncate">{sw.software_principal}</h4>
+                              {sw.es_software_primario && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-medium">
+                                  <Star size={10} fill="currentColor" /> Principal
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-xs font-mono text-[#72777f]">v{sw.version_software || '—'}</span>
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <span className="text-[8px] font-black uppercase tracking-widest block font-mono" style={{ color: c.accent }}>SW_{String(idx + 1).padStart(2, '0')}</span>
-                          <h4 className="text-base font-black uppercase text-[#1c1c19] leading-tight truncate">{sw.software_principal}</h4>
-                          <span className="text-[10px] font-bold font-mono text-[#72777f]">v{sw.version_software || '—'}</span>
-                        </div>
+                        <GripVertical size={15} className="text-[#72777f]/40 group-hover:text-[#72777f] shrink-0 mt-1 transition-colors" />
                       </div>
 
                       {/* Fields */}
-                      <div className="space-y-2.5 text-[10px]">
-                        <div className="flex gap-2">
-                          <Layers size={11} className="flex-shrink-0 mt-0.5" style={{ color: c.accent }} />
+                      <div className="space-y-2.5 text-xs">
+                        <div className="flex gap-2.5">
+                          <Layers size={14} className={`shrink-0 mt-0.5 ${accent.text}`} />
                           <div>
-                            <span className="font-black uppercase text-[#72777f] block text-[8px] font-mono">Uso del Modelo</span>
-                            <span className="font-semibold text-[#1c1c19]">{sw.uso_del_modelo || '—'}</span>
+                            <span className="text-[11px] font-medium text-[#72777f] block">Uso del modelo</span>
+                            <span className="text-[#1c1c19] leading-snug">{sw.uso_del_modelo || '—'}</span>
                           </div>
                         </div>
-                        <div className="flex gap-2">
-                          <Database size={11} className="flex-shrink-0 mt-0.5" style={{ color: c.accent }} />
+                        <div className="flex gap-2.5">
+                          <Database size={14} className={`shrink-0 mt-0.5 ${accent.text}`} />
                           <div>
-                            <span className="font-black uppercase text-[#72777f] block text-[8px] font-mono">CDE</span>
-                            <span className="font-semibold text-[#1c1c19]">{sw.entorno_comun_de_datos_cde || '—'}</span>
+                            <span className="text-[11px] font-medium text-[#72777f] block">CDE</span>
+                            <span className="text-[#1c1c19]">{sw.entorno_comun_de_datos_cde || '—'}</span>
                           </div>
                         </div>
                         {sw.formatos && (
-                          <div className="flex gap-2">
-                            <FileText size={11} className="flex-shrink-0 mt-0.5" style={{ color: c.accent }} />
+                          <div className="flex gap-2.5">
+                            <FileText size={14} className={`shrink-0 mt-0.5 ${accent.text}`} />
                             <div>
-                              <span className="font-black uppercase text-[#72777f] block text-[8px] font-mono">Formatos</span>
-                              <span className="font-black font-mono text-[#1c1c19] tracking-widest">{sw.formatos}</span>
+                              <span className="text-[11px] font-medium text-[#72777f] block">Formatos</span>
+                              <span className="font-mono font-semibold text-[#1c1c19]">{sw.formatos}</span>
                             </div>
                           </div>
                         )}
                         {sw.politica_version && (
-                          <div className="mt-2 pt-2 border-t border-[#1c1c19]/10">
-                            <span className="font-black uppercase text-[#72777f] block text-[8px] font-mono mb-0.5">Política de Versión</span>
-                            <span className="font-medium text-[#493f36] italic">{sw.politica_version}</span>
+                          <div className={`mt-2 p-2.5 rounded-lg border ${accent.ring} ${accent.soft}`}>
+                            <span className="text-[11px] font-medium text-[#72777f] block mb-0.5">Política de versión</span>
+                            <span className="text-xs text-[#1c1c19]/85 leading-relaxed">{sw.politica_version}</span>
                           </div>
                         )}
                       </div>
 
                       {/* Action buttons — only for Admin / BIM Manager */}
                       {canEdit && (
-                        <div className="flex gap-2 mt-4 pt-3 border-t border-[#1c1c19]/10">
+                        <div className="flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-[#1c1c19]/10">
                           <button
                             onClick={() => openEditSoftware(sw)}
-                            className="flex items-center gap-1 px-2.5 py-1 bg-white border-2 border-[#1c1c19] text-[9px] font-black uppercase hover:bg-[#f6f3ee] shadow-[2px_2px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[1px] hover:translate-y-[1px] transition-all"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-[#1c1c19]/15 text-xs font-medium text-[#1c1c19] hover:bg-[#f6f3ee] transition-colors"
                           >
-                            <Edit2 size={10} /> Editar
+                            <Edit2 size={12} /> Editar
                           </button>
                           {!sw.es_software_primario && (
                             <button
                               onClick={() => handleMarkPrimary(sw.id)}
-                              className="flex items-center gap-1 px-2.5 py-1 bg-[#f5a623] border-2 border-[#1c1c19] text-[9px] font-black uppercase hover:bg-[#e8922a] shadow-[2px_2px_0_0_rgba(28,28,25,1)] hover:shadow-none hover:translate-x-[1px] hover:translate-y-[1px] transition-all"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-xs font-medium text-amber-800 hover:bg-amber-100 transition-colors"
                             >
-                              <Star size={10} /> Principal
+                              <Star size={12} /> Principal
                             </button>
                           )}
                           <button
                             onClick={() => handleDeleteSoftware(sw.id)}
-                            className="ml-auto flex items-center gap-1 px-2.5 py-1 bg-white border-2 border-red-400 text-red-600 text-[9px] font-black uppercase hover:bg-red-50 shadow-[2px_2px_0_0_rgba(220,38,38,0.3)] hover:shadow-none hover:translate-x-[1px] hover:translate-y-[1px] transition-all"
+                            className="ml-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-red-200 text-xs font-medium text-red-700 hover:bg-red-50 transition-colors"
                           >
-                            <Trash2 size={10} /> Eliminar
+                            <Trash2 size={12} /> Eliminar
                           </button>
                         </div>
                       )}
@@ -1892,76 +2002,71 @@ export default function ProjectDataModule({ project, onTabChange }) {
               </div>
             )}
 
-            {/* ─── Procesos de Integración BIM ─── */}
-            <div className="border-2 border-[#1c1c19] bg-white shadow-[6px_6px_0_0_rgba(28,28,25,0.06)] overflow-hidden">
-              <div className="bg-[#0f4369] text-white px-6 py-3 flex items-center gap-3">
-                <Layers size={16} />
-                <span className="text-[10px] font-black uppercase tracking-widest">Procesos de Integración BIM / Infraestructura Tecnológica</span>
+            {/* Procesos de Integración BIM */}
+            <div className="border border-[#1c1c19]/12 rounded-xl bg-white shadow-sm overflow-hidden">
+              <div className="bg-[#f6f3ee] border-b border-[#1c1c19]/10 px-5 py-3.5 flex items-center gap-2.5">
+                <Layers size={16} className="text-[#0f4369]" />
+                <span className="text-sm font-semibold text-[#1c1c19]">Procesos de Integración BIM e Infraestructura</span>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 divide-y-2 md:divide-y-0 md:divide-x-2 divide-[#1c1c19]/10">
-
-                {/* CDE */}
-                <div className="p-5 space-y-2">
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="w-7 h-7 bg-[#0f4369] flex items-center justify-center flex-shrink-0">
+              <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#1c1c19]/10">
+                <div className="p-5 space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-[#0f4369] flex items-center justify-center shrink-0">
                       <Database size={14} className="text-white" />
                     </div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-[#1c1c19]">CDE — Autodesk Construction Cloud</span>
+                    <span className="text-xs font-semibold text-[#1c1c19]">CDE — Autodesk Construction Cloud</span>
                   </div>
-                  <p className="text-[10px] text-[#493f36] leading-relaxed font-medium">
-                    La infraestructura central del proyecto es <strong className="text-[#0f4369]">Autodesk Construction Cloud (ACC)</strong>, que actúa como plataforma unificada para el intercambio de toda la información del proyecto entre disciplinas y partes.
+                  <p className="text-xs text-[#72777f] leading-relaxed">
+                    La infraestructura central es <strong className="text-[#0f4369]">Autodesk Construction Cloud (ACC)</strong>, plataforma unificada para el intercambio de información entre disciplinas.
                   </p>
-                  <div className="mt-2 px-3 py-2 bg-[#f0f6ff] border border-[#0f4369]/20 text-[9px] font-mono text-[#0f4369] font-bold uppercase">
-                    ACC → Collaborate Pro → Modelos .RVT → Coordinación
+                  <div className="px-3 py-2 rounded-lg bg-[#0f4369]/6 border border-[#0f4369]/15 text-[11px] font-mono text-[#0f4369] font-medium">
+                    ACC → Collaborate Pro → .RVT → Coordinación
                   </div>
                 </div>
 
-                {/* Clash Detection */}
-                <div className="p-5 space-y-2">
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="w-7 h-7 bg-[#e8702a] flex items-center justify-center flex-shrink-0">
+                <div className="p-5 space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-orange-600 flex items-center justify-center shrink-0">
                       <Target size={14} className="text-white" />
                     </div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-[#1c1c19]">Flujo de Clash Detection</span>
+                    <span className="text-xs font-semibold text-[#1c1c19]">Flujo de Clash Detection</span>
                   </div>
-                  <p className="text-[10px] text-[#493f36] leading-relaxed font-medium">
-                    Los modelos Revit se suben a ACC. El equipo usa los módulos <strong className="text-[#e8702a]">Collaborate Pro</strong> de Navisworks para generar, revisar y notificar interferencias a los diseñadores.
+                  <p className="text-xs text-[#72777f] leading-relaxed">
+                    Los modelos Revit se suben a ACC y se revisan con <strong className="text-orange-700">Collaborate Pro</strong> y Navisworks para notificar interferencias.
                   </p>
-                  <ol className="mt-2 space-y-1 text-[9px] font-bold text-[#493f36] list-decimal pl-4">
+                  <ol className="space-y-1 text-xs text-[#1c1c19]/85 list-decimal pl-4">
                     <li>Carga de modelos .RVT → ACC</li>
                     <li>Generación de archivos .NWC en nube</li>
                     <li>Revisión en Navisworks (.NWF / .NWD)</li>
-                    <li>Notificación a diseñadores de interferencias</li>
+                    <li>Notificación de interferencias a diseñadores</li>
                   </ol>
                 </div>
 
-                {/* Coordenadas */}
-                <div className="p-5 space-y-2">
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="w-7 h-7 bg-[#2d6a4f] flex items-center justify-center flex-shrink-0">
+                <div className="p-5 space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-emerald-700 flex items-center justify-center shrink-0">
                       <CheckSquare size={14} className="text-white" />
                     </div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-[#1c1c19]">Coordinación de Coordenadas</span>
+                    <span className="text-xs font-semibold text-[#1c1c19]">Coordinación de Coordenadas</span>
                   </div>
-                  <p className="text-[10px] text-[#493f36] leading-relaxed font-medium">
-                    Procedimiento obligatorio en Revit para garantizar referencia espacial unificada en todas las disciplinas del proyecto.
+                  <p className="text-xs text-[#72777f] leading-relaxed">
+                    Procedimiento obligatorio en Revit para garantizar referencia espacial unificada en todas las disciplinas.
                   </p>
-                  <ol className="mt-2 space-y-1 text-[9px] font-bold text-[#493f36] list-decimal pl-4">
+                  <ol className="space-y-1 text-xs text-[#1c1c19]/85 list-decimal pl-4">
                     <li>Insertar modelo Arquitectónico como vínculo</li>
-                    <li>Método: <span className="font-mono text-[#2d6a4f]">Origin to Origin</span></li>
+                    <li>Método: <span className="font-mono text-emerald-700 font-medium">Origin to Origin</span></li>
                     <li>Bloquear posición del vínculo</li>
-                    <li>Ejecutar <span className="font-mono text-[#2d6a4f]">Acquire Coordinates</span></li>
+                    <li>Ejecutar <span className="font-mono text-emerald-700 font-medium">Acquire Coordinates</span></li>
                   </ol>
                 </div>
-
               </div>
             </div>
 
             {/* Info footer */}
-            <div className="p-5 border-2 border-dashed border-[#1c1c19] bg-[#fcf9f4] flex items-start gap-3">
-              <Info size={16} className="text-[#0f4369] flex-shrink-0 mt-0.5" />
-              <p className="text-[10px] text-slate-600 font-medium leading-relaxed">
-                Define todos los softwares autorizados para el proyecto. Marca uno como <strong className="text-[#0f4369]">Principal</strong> para resaltarlo. Los datos se guardan en Supabase (<code className="font-mono text-[9px] bg-[#e8e4df] px-1">project_software</code>) y localmente como respaldo automático.
+            <div className="p-4 rounded-xl border border-[#1c1c19]/10 bg-[#f6f3ee] flex items-start gap-2.5">
+              <Info size={15} className="text-[#0f4369] shrink-0 mt-0.5" />
+              <p className="text-xs text-[#72777f] leading-relaxed">
+                Define todos los softwares autorizados para el proyecto y marca uno como <strong className="text-[#0f4369]">Principal</strong>. Los datos se sincronizan con Supabase (<code className="font-mono text-[11px] bg-white px-1.5 py-0.5 rounded border border-[#1c1c19]/10">project_software</code>) con respaldo local automático.
               </p>
             </div>
           </div>
@@ -1974,7 +2079,16 @@ export default function ProjectDataModule({ project, onTabChange }) {
         ) : subTab === 'cronograma' ? (
           <ProjectDeliveryScheduleTab project={projectData} />
         ) : subTab === 'especialidades' ? (
-          <SpecialtiesProjectTab project={projectData} />
+          <div className="space-y-4">
+            <button
+              type="button"
+              onClick={() => handleSubTabChange('resumen')}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#72777f] hover:text-[#0f4369] transition-colors"
+            >
+              ← Volver a Resumen
+            </button>
+            <SpecialtiesProjectTab project={projectData} />
+          </div>
         ) : null}
       </div>
 

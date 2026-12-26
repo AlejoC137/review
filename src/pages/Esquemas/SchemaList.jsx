@@ -3,8 +3,8 @@ import { Upload, Plus, Database, Trash2 } from 'lucide-react';
 import MigrateMapDataButton from '../../components/admin/MigrateMapDataButton';
 
 const SchemaList = ({
-  esquemas,
-  isLoading,
+  esquemas = [],
+  isLoading = false,
   openEsquema,
   handleCreateEsquema,
   handleDeleteEsquema,
@@ -76,7 +76,7 @@ const SchemaList = ({
                 <div className="w-10 h-10 bg-[#1c1c19] text-[#fcf9f4] flex items-center justify-center shrink-0">
                   <Database size={20} />
                 </div>
-                <h3 className="font-black uppercase tracking-tighter leading-tight group-hover:text-[#0f4369] transition-colors">{esq.name}</h3>
+                <h3 className="font-black uppercase tracking-tighter leading-tight group-hover:text-[#0f4369] transition-colors">{esq.name || esq.title}</h3>
               </div>
               <p className="font-mono text-xs text-[#72777f] line-clamp-3 mb-4 flex-1">{esq.description}</p>
 
@@ -97,7 +97,7 @@ const SchemaList = ({
               )}
 
               <div className="mt-auto border-t-2 border-dashed border-[#1c1c19]/20 pt-4 flex justify-between items-center text-[10px] font-black tracking-widest text-[#1c1c19]">
-                <span>ID: {esq.id.substring(0, 8)}</span>
+                <span>ID: {String(esq.id).substring(0, 8)}</span>
                 <div className="flex items-center gap-4">
                   {((isAdmin && isAdminView) || isBimManager) && (
                     <button
