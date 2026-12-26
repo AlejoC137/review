@@ -23,8 +23,8 @@ import { CRUD_TOOLS_DEFINITIONS, CRUD_TOOL_NAMES, handleCrudTool } from './_lib/
 import { PROJECT_DATA_UD_DEFINITIONS, PROJECT_DATA_UD_NAMES, handleProjectDataUdTool } from './_lib/mcp_project_data_ud.js';
 
 // Variables de entorno con fallback al proyecto configurado
-const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://irkrljhfbtnjspyvrapa.supabase.co';
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlya3JsamhmYnRuanNweXZyYXBhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQzMTI3OTEsImV4cCI6MjA4OTg4ODc5MX0.c_Rd0hc11NRXX3aWYOODhU-e5GjGcoxobJQbBOc6LOE';
+const SUPABASE_URL = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://irkrljhfbtnjspyvrapa.supabase.co').trim();
+const SUPABASE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlya3JsamhmYnRuanNweXZyYXBhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQzMTI3OTEsImV4cCI6MjA4OTg4ODc5MX0.c_Rd0hc11NRXX3aWYOODhU-e5GjGcoxobJQbBOc6LOE').trim();
 const MCP_SECRET = process.env.MCP_SECRET || 'review-mcp-secret-key-2026';
 
 // Sesiones SSE en memoria
@@ -64,9 +64,10 @@ function verifyAccessToken(authHeader) {
  */
 async function supabaseFetch(endpoint, options = {}) {
   const url = `${SUPABASE_URL}/rest/v1/${endpoint}`;
+  const isJwt = SUPABASE_KEY.startsWith('eyJ');
   const headers = {
     'apikey': SUPABASE_KEY,
-    'Authorization': `Bearer ${SUPABASE_KEY}`,
+    ...(isJwt ? { 'Authorization': `Bearer ${SUPABASE_KEY}` } : {}),
     'Content-Type': 'application/json',
     ...(options.headers || {})
   };
