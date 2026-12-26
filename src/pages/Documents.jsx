@@ -37,6 +37,9 @@ const Documents = () => {
   const [docFontSize, setDocFontSize] = useState(12); // Real content font size
   const [docMargin, setDocMargin] = useState(24); // Document margin in px
 
+  const [docSearch, setDocSearch] = useState('');
+  const [cdeFilter, setCdeFilter] = useState('ALL');
+
   const [isCreating, setIsCreating] = useState(false);
   const [newDoc, setNewDoc] = useState({
     title: '',
@@ -237,36 +240,38 @@ const Documents = () => {
         `}
       </style>
 
-      {/* TOP MODE SWITCHER BAR: GESTIÓN DE SHEETS REVIT vs ARCHIVO DE DOCUMENTOS */}
-      <div className="print:hidden bg-[#1c1c19] text-white px-4 py-2 border-b-2 border-[#1c1c19] flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2">
+      {/* TOP MODE SWITCHER BAR: Forma Data Management style */}
+      <div className="print:hidden bg-white px-4 md:px-6 border-b border-[#1c1c19]/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-1">
           <button
             onClick={() => setSectionMode('sheets')}
-            className={`px-3.5 py-1.5 text-[10px] font-black uppercase tracking-widest flex items-center gap-2 border transition-all ${
+            className={`px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2 border-b-2 transition-colors ${
               sectionMode === 'sheets'
-                ? 'bg-emerald-400 text-[#1c1c19] border-white shadow-[2px_2px_0_0_#ffffff]'
-                : 'bg-[#2a2a26] text-white/70 border-white/20 hover:text-white hover:border-white/50'
+                ? 'border-[#0f4369] text-[#0f4369]'
+                : 'border-transparent text-[#72777f] hover:text-[#1c1c19]'
             }`}
           >
-            <Layers size={13} />
-            GESTIÓN DE SHEETS REVIT (COLA & NUMERACIÓN)
+            <Layers size={14} />
+            Planos Revit (Sheets)
           </button>
           <button
             onClick={() => setSectionMode('docs')}
-            className={`px-3.5 py-1.5 text-[10px] font-black uppercase tracking-widest flex items-center gap-2 border transition-all ${
+            className={`px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2 border-b-2 transition-colors ${
               sectionMode === 'docs'
-                ? 'bg-[#fcf9f4] text-[#1c1c19] border-white shadow-[2px_2px_0_0_#0f4369]'
-                : 'bg-[#2a2a26] text-white/70 border-white/20 hover:text-white hover:border-white/50'
+                ? 'border-[#0f4369] text-[#0f4369]'
+                : 'border-transparent text-[#72777f] hover:text-[#1c1c19]'
             }`}
           >
-            <FolderOpen size={13} />
-            ARCHIVO DE DOCUMENTOS ({documents.length})
+            <FolderOpen size={14} />
+            Documentos CDE ({documents.length})
           </button>
         </div>
-        <div className="text-[9px] font-bold uppercase tracking-widest text-white/60 flex items-center gap-2">
-          <span>PROYECTO: <strong className="text-emerald-400">{projectName || projectId || 'ACTIVO'}</strong></span>
-          <span className="opacity-40">|</span>
-          <span>FLUJO: REVIT → REVIEW / MCP → COLA SUPABASE → APLICAR EN REVIT</span>
+        <div className="text-[11px] font-medium text-[#72777f] flex items-center gap-2 py-1.5">
+          <span>
+            Proyecto: <strong className="text-[#1c1c19]">{projectName || projectId || 'Activo'}</strong>
+          </span>
+          <span className="text-[#1c1c19]/20">|</span>
+          <span className="hidden sm:inline text-[#0f4369] font-semibold">ISO 19650 CDE</span>
         </div>
       </div>
 
@@ -277,99 +282,121 @@ const Documents = () => {
       ) : (
       <div className="flex-1 flex overflow-hidden flex-col md:flex-row print:block print:overflow-visible">
 
-        {/* LEFT SUBPANEL - Document Selection */}
-        <div id="docs-archive-panel" className="print:hidden w-full md:w-80 border-r-2 border-[#1c1c19] bg-[#e5e2dd]/50 flex flex-col shrink-0 overflow-y-auto custom-scrollbar">
-          <div className="p-4 border-b-2 border-[#1c1c19] bg-[#e5e2dd]">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-black tracking-widest uppercase">DOC_ARCHIVE</h2>
-              <div className="w-2 h-2 rounded-full bg-[#0f4369] animate-pulse"></div>
+        {/* LEFT SUBPANEL - Virtual CDE Folder Filter & Document List */}
+        <div id="docs-archive-panel" className="print:hidden w-full md:w-80 border-r border-[#1c1c19]/10 bg-white flex flex-col shrink-0 overflow-y-auto custom-scrollbar">
+          <div className="p-4 border-b border-[#1c1c19]/10 bg-[#fcf9f4]/60 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-bold tracking-wider uppercase text-[#1c1c19]">Archivo CDE</h2>
+              <button
+                id="add-doc-btn"
+                onClick={() => {
+                  setIsCreating(true);
+                  setActiveTab(null);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#0f4369] hover:bg-[#0c3554] text-white text-[11px] font-semibold transition-colors"
+              >
+                <Plus size={13} />
+                Nuevo
+              </button>
             </div>
-            <div className="relative group">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#72777f] group-focus-within:text-[#1c1c19] transition-colors" />
+            <div className="relative">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#72777f]" />
               <input
                 type="text"
-                placeholder="SEARCH_DOCS..."
-                className="w-full bg-[#fcf9f4] border-2 border-[#1c1c19] py-2 pl-9 pr-3 text-[10px] font-bold focus:outline-none focus:ring-0 focus:shadow-[4px_4px_0_0_rgba(15,67,105,0.2)] transition-shadow"
+                value={docSearch}
+                onChange={(e) => setDocSearch(e.target.value)}
+                placeholder="Buscar documento..."
+                className="w-full bg-white border border-[#1c1c19]/15 rounded-lg py-2 pl-9 pr-3 text-xs focus:outline-none focus:border-[#0f4369] focus:ring-2 focus:ring-[#0f4369]/15 transition-all"
               />
             </div>
+            {/* Virtual ISO 19650 CDE state pills (UI-only over existing data) */}
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { id: 'ALL', label: 'Todos' },
+                { id: 'ADMIN', label: '00 Admin' },
+                { id: 'WIP', label: '01 WIP' },
+                { id: 'SHARED', label: '02 Shared' },
+                { id: 'PUBLISHED', label: '03 Published' },
+                { id: 'ARCHIVE', label: '04 Archive' },
+              ].map((state) => (
+                <button
+                  key={state.id}
+                  type="button"
+                  onClick={() => setCdeFilter(state.id)}
+                  className={`px-2 py-1 rounded text-[10px] font-semibold transition-colors ${
+                    cdeFilter === state.id
+                      ? 'bg-[#0f4369] text-white'
+                      : 'bg-[#f6f3ee] text-[#493f36] hover:bg-[#e5e2dd]'
+                  }`}
+                >
+                  {state.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="p-3 space-y-2 flex-1">
-            <div className="px-3 py-2">
-              <span className="text-[10px] font-black text-[#72777f] uppercase tracking-tighter">PROJECT_ALEJANDRO_PATINO</span>
-            </div>
-
+          <div className="p-2.5 space-y-1 flex-1 overflow-y-auto">
             {isLoading && documents.length === 0 ? (
               <div className="flex flex-col items-center justify-center p-8 text-[#72777f]">
-                <Loader2 size={24} className="animate-spin mb-2" />
-                <span className="text-[10px] font-black uppercase">LOADING_DOCS...</span>
+                <Loader2 size={20} className="animate-spin mb-2" />
+                <span className="text-xs font-medium">Cargando documentos...</span>
               </div>
             ) : (
-              documents.map((doc) => (
-                <button
-                  key={doc.id}
-                  onClick={() => {
-                    setActiveTab(doc.id);
-                    setIsCreating(false);
-                    setIsEditing(false);
-                  }}
-                  className={`w-full text-left group transition-all duration-200 ${activeTab === doc.id ? 'translate-x-[4px]' : ''}`}
-                >
-                  <div className={`p-4 border-2 transition-all duration-200 flex flex-col gap-2 relative overflow-hidden
-                      ${activeTab === doc.id
-                      ? 'bg-[#fcf9f4] border-[#1c1c19] shadow-[8px_8px_0_0_rgba(15,67,105,1)]'
-                      : 'bg-transparent border-transparent hover:border-[#1c1c19]/30 hover:bg-[#fcf9f4]/50 hover:shadow-[4px_4px_0_0_rgba(28,28,25,0.1)]'}
-                    `}>
-                    {activeTab === doc.id && (
-                      <div className="absolute top-0 right-0 w-8 h-8 bg-[#0f4369] flex items-center justify-center -rotate-12 translate-x-2 -translate-y-2">
-                        <ArrowUpRight size={14} className="text-white" />
+              documents
+                .filter((doc) => {
+                  const text = `${doc.title || ''} ${doc.type || ''}`.toLowerCase();
+                  if (docSearch.trim() && !text.includes(docSearch.trim().toLowerCase())) return false;
+                  if (cdeFilter === 'ALL') return true;
+                  if (cdeFilter === 'ADMIN') return ['quote', 'invoice'].includes(doc.type) || text.includes('admin') || text.includes('bep');
+                  if (cdeFilter === 'WIP') return text.includes('wip') || text.includes('borrador') || doc.type === 'md';
+                  if (cdeFilter === 'SHARED') return text.includes('shared') || text.includes('compart') || doc.type === 'gdoc';
+                  if (cdeFilter === 'PUBLISHED') return text.includes('publi') || doc.type === 'pdf';
+                  if (cdeFilter === 'ARCHIVE') return text.includes('archiv') || text.includes('old');
+                  return true;
+                })
+                .map((doc) => {
+                  const isActive = activeTab === doc.id;
+                  return (
+                    <button
+                      key={doc.id}
+                      onClick={() => {
+                        setActiveTab(doc.id);
+                        setIsCreating(false);
+                        setIsEditing(false);
+                      }}
+                      className={`w-full text-left p-3 rounded-lg border transition-all duration-150 flex flex-col gap-1.5 ${
+                        isActive
+                          ? 'bg-[#0f4369]/8 border-[#0f4369]/40 shadow-sm'
+                          : 'bg-transparent border-transparent hover:bg-[#f6f3ee]'
+                      }`}
+                    >
+                      <div className="flex items-start gap-2.5">
+                        {doc.type === 'invoice' ? (
+                          <Receipt size={16} className={`mt-0.5 shrink-0 ${isActive ? 'text-[#0f4369]' : 'text-[#72777f]'}`} />
+                        ) : (
+                          <FileText size={16} className={`mt-0.5 shrink-0 ${isActive ? 'text-[#0f4369]' : 'text-[#72777f]'}`} />
+                        )}
+                        <span className={`text-xs font-semibold leading-snug line-clamp-2 ${isActive ? 'text-[#0f4369]' : 'text-[#1c1c19]'}`}>
+                          {doc.title}
+                        </span>
                       </div>
-                    )}
-                    <div className="flex items-center gap-3">
-                      {doc.type === 'invoice' ? (
-                        <Receipt size={18} className={activeTab === doc.id ? 'text-[#0f4369]' : 'text-[#72777f]'} />
-                      ) : (
-                        <FileText size={18} className={activeTab === doc.id ? 'text-[#0f4369]' : 'text-[#72777f]'} />
-                      )}
-                      <span className={`text-[11px] font-black uppercase tracking-tight ${activeTab === doc.id ? 'text-[#1c1c19]' : 'text-[#72777f]'}`}>
-                        {doc.title}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-end">
-                      <span className="text-[9px] font-bold text-[#72777f] text-ellipsis overflow-hidden whitespace-nowrap">{new Date(doc.doc_date).toLocaleDateString()} // {doc.project_id || 'GENERAL'}</span>
-                      <span className={`text-[10px] font-black ${activeTab === doc.id ? 'text-[#0f4369]' : 'text-[#72777f]'}`}>
-                        {doc.amount ? `$${(doc.amount / 1000000).toFixed(1)}M` : 'N/A'}
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              ))
+                      <div className="flex justify-between items-center pl-6 text-[10px] text-[#72777f]">
+                        <span>{new Date(doc.doc_date).toLocaleDateString()}</span>
+                        <span className="font-semibold uppercase px-1.5 py-0.5 rounded bg-[#f6f3ee] text-[#493f36]">
+                          {doc.type || 'doc'}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })
             )}
-
-            <button
-              id="add-doc-btn"
-              onClick={() => {
-                setIsCreating(true);
-                setActiveTab(null);
-              }}
-              className="mt-8 border-2 border-dashed border-[#1c1c19]/20 p-4 flex flex-col items-center justify-center gap-2 w-full hover:border-[#1c1c19]/60 hover:bg-white/50 transition-all print:hidden"
-            >
-              <div className="w-8 h-8 rounded-full border-2 border-[#1c1c19]/20 flex items-center justify-center border-dashed">
-                <span className="text-[10px] font-black text-[#1c1c19]/20">+</span>
-              </div>
-              <span className="text-[9px] font-black text-[#1c1c19]/20 uppercase">ADD_DOCUMENT</span>
-            </button>
           </div>
 
-          <div className="p-4 bg-[#1c1c19] text-[#e5e2dd]">
-            <div className="flex items-center gap-2 mb-2">
-              <div className="w-2 h-2 bg-green-500 rounded-full shadow-[0_0_8px_rgba(34,197,94,0.6)]"></div>
-              <span className="text-[10px] font-black tracking-widest uppercase italic">EN_CURSO</span>
-            </div>
-            <div className="text-[9px] leading-tight font-bold opacity-70 uppercase">
-              PROYECTO: KENGO KUMA<br />
-              ESTADO: TRANSICIÓN BIM
-            </div>
+          <div className="px-4 py-3 border-t border-[#1c1c19]/10 bg-[#fcf9f4] text-[11px] text-[#72777f] flex items-center justify-between">
+            <span className="truncate font-medium text-[#1c1c19]">{projectName || 'General'}</span>
+            <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold text-[10px]">
+              CDE Activo
+            </span>
           </div>
         </div>
 

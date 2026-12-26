@@ -13,26 +13,35 @@
     color: #1c1c19 !important;
   }
   body {
-    background-image: radial-gradient(circle at center, rgba(28, 28, 25, 0.08) 1px, transparent 1px);
-    background-size: 20px 20px;
+    background-image: radial-gradient(circle at center, rgba(28, 28, 25, 0.045) 1px, transparent 1px);
+    background-size: 24px 24px;
     background-position: center;
     background-attachment: fixed;
   }
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f6f3ee;
-  border-left: 1px solid #c2c7cf;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #c2c7cf;
-  border-radius: 0px;
+  background: rgba(28, 28, 25, 0.18);
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #72777f;
+  background: rgba(15, 67, 105, 0.45);
+}
+
+/* Smooth scrollbar hiding utility for horizontal tab strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Driver.js Technical Blueprint Overrides */

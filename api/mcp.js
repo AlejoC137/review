@@ -622,6 +622,277 @@ const TOOLS_DEFINITIONS = [
       },
       required: ["accion"]
     }
+  },
+
+  // --- 10. CREACIÓN Y EDICIÓN DE CONTENIDO (ARTÍCULOS, PROTOCOLOS, MANUALES, ESQUEMAS, DICCIONARIO, TABLEROS LLM) ---
+  {
+    name: "recurso_crear",
+    description: "Crea un artículo, protocolo, manual, guía o plantilla en la tabla 'resources' de Review, junto con sus bloques de contenido en 'resource_content_blocks'. Opcionalmente lo vincula a un protocolo padre y/o a un nodo de esquema.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: { type: "string", description: "Título del artículo, protocolo, manual o plantilla" },
+        description: { type: "string", description: "Descripción corta o resumen" },
+        category: { type: "string", default: "Protocolo", description: "Categoría (ej: 'Protocolo', 'Manual', 'Plantilla', 'Guía', 'Artículo')" },
+        content: { type: "string", description: "Contenido Markdown principal (se guarda en 'manual' y como bloque inicial si no se pasan 'blocks')" },
+        blocks: {
+          type: "array",
+          description: "Bloques ordenados para 'resource_content_blocks' (type: 'text'|'image'|'spacer'|'page-break', content: string)",
+          items: {
+            type: "object",
+            properties: {
+              type: { type: "string", default: "text" },
+              content: { type: "string" }
+            },
+            required: ["content"]
+          }
+        },
+        url: { type: "string", default: "", description: "URL externa opcional (útil para plantillas)" },
+        parent_protocol_id: { type: "string", description: "ID del protocolo padre (se guarda en image_url siguiendo la convención de Review)" },
+        project_id: { type: "string", description: "UUID del proyecto en Supabase (opcional)" },
+        esquema_id: { type: "string", description: "ID de esquema para vincular automáticamente (opcional)" },
+        node_id: { type: "string", description: "ID de nodo del esquema para vincular automáticamente (opcional)" },
+        published: { type: "boolean", default: true },
+        sort_order: { type: "number", default: 0 }
+      },
+      required: ["title"]
+    }
+  },
+  {
+    name: "recurso_actualizar",
+    description: "Actualiza un artículo, protocolo, manual o plantilla existente en 'resources' y opcionalmente reemplaza sus bloques en 'resource_content_blocks'.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "ID del recurso a actualizar" },
+        title: { type: "string" },
+        description: { type: "string" },
+        category: { type: "string" },
+        content: { type: "string", description: "Nuevo contenido Markdown principal" },
+        blocks: {
+          type: "array",
+          description: "Si se entrega, reemplaza todos los bloques en resource_content_blocks",
+          items: {
+            type: "object",
+            properties: {
+              type: { type: "string", default: "text" },
+              content: { type: "string" }
+            },
+            required: ["content"]
+          }
+        },
+        url: { type: "string" },
+        published: { type: "boolean" },
+        sort_order: { type: "number" }
+      },
+      required: ["id"]
+    }
+  },
+  {
+    name: "recurso_bloques_agregar",
+    description: "Añade uno o varios bloques de contenido (Markdown, imagen, salto de página, espaciador) al final de un recurso existente en 'resource_content_blocks' sin borrar los bloques previos.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        resource_id: { type: "string", description: "ID del recurso en 'resources'" },
+        blocks: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              type: { type: "string", default: "text" },
+              content: { type: "string" }
+            },
+            required: ["content"]
+          }
+        }
+      },
+      required: ["resource_id", "blocks"]
+    }
+  },
+  {
+    name: "recurso_eliminar",
+    description: "Elimina un recurso de 'resources' junto con sus bloques en 'resource_content_blocks' y sus vínculos en 'esquema_nodes_resources'.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "ID del recurso a eliminar" }
+      },
+      required: ["id"]
+    }
+  },
+  {
+    name: "documento_admin_crear",
+    description: "Crea un documento en 'admin_documents' (ej: compositor de documentos, acta, informe o documento técnico con JSON de bloques compatible con Mark Down Hub).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: { type: "string", description: "Título del documento" },
+        type: { type: "string", default: "compositor", description: "Tipo (ej: 'compositor', 'protocolo', 'manual', 'acta', 'informe')" },
+        project_id: { type: "string", description: "UUID del proyecto" },
+        content: { type: "string", description: "Contenido en Markdown o JSON serializado" },
+        doc_date: { type: "string", description: "Fecha YYYY-MM-DD (opcional)" },
+        amount: { type: "number", default: 0 }
+      },
+      required: ["title"]
+    }
+  },
+  {
+    name: "documento_admin_actualizar",
+    description: "Actualiza un documento existente en 'admin_documents'.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "ID del documento en 'admin_documents'" },
+        title: { type: "string" },
+        type: { type: "string" },
+        content: { type: "string" },
+        doc_date: { type: "string" },
+        amount: { type: "number" }
+      },
+      required: ["id"]
+    }
+  },
+  {
+    name: "esquema_crear",
+    description: "Crea un esquema (mapa mental, árbol CDE o esquema Revit BIM) en 'esquemas' y genera automáticamente todos sus nodos en 'esquema_nodes'.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "Nombre del esquema" },
+        description: { type: "string", default: "", description: "Descripción del esquema" },
+        project_id: { type: "string", description: "UUID del proyecto en Review (opcional)" },
+        map_data: {
+          type: "object",
+          description: "Árbol raíz con { name, description, type, blocks, children: [...] }"
+        }
+      },
+      required: ["name"]
+    }
+  },
+  {
+    name: "esquema_nodo_agregar",
+    description: "Agrega un nuevo nodo (text, revit_action, revit_schedule, revit_context, etc.) a un esquema existente en 'esquema_nodes'.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        esquema_id: { type: "string", description: "ID del esquema" },
+        parent_id: { type: "string", description: "ID del nodo padre" },
+        name: { type: "string", description: "Título del nodo" },
+        description: { type: "string", default: "" },
+        type: { type: "string", default: "text", description: "Ej: 'text', 'revit_action', 'revit_schedule', 'revit_context'" },
+        category: { type: "string", default: "general" },
+        x: { type: "number", default: 420 },
+        y: { type: "number", default: 120 },
+        blocks: { type: "array", description: "Bloques externos/metadata del nodo", items: { type: "object" } }
+      },
+      required: ["esquema_id", "name"]
+    }
+  },
+  {
+    name: "esquema_vincular_recurso",
+    description: "Vincula un artículo, protocolo o manual existente con un nodo de un esquema en 'esquema_nodes_resources'.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        esquema_id: { type: "string" },
+        node_id: { type: "string" },
+        resource_id: { type: "string" }
+      },
+      required: ["esquema_id", "node_id", "resource_id"]
+    }
+  },
+  {
+    name: "diccionario_bim_crear",
+    description: "Crea uno o varios términos en 'bim_dictionary' de Review (ideal para importar glosarios desde un tablero LLM o NotebookLM).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        terminos: {
+          type: "array",
+          description: "Lista de términos a crear",
+          items: {
+            type: "object",
+            properties: {
+              term: { type: "string" },
+              definition: { type: "string" },
+              category: { type: "string", default: "BIM" }
+            },
+            required: ["term", "definition"]
+          }
+        }
+      },
+      required: ["terminos"]
+    }
+  },
+  {
+    name: "tablero_llm_importar_a_review",
+    description: "Convierte la salida estructurada de un tablero LLM (ej: NotebookLM, resumen técnico, guía o esquema) en contenido completo de Review en una sola llamada: crea el artículo/protocolo principal con sus bloques Markdown, manuales y plantillas asociados, términos del diccionario BIM y opcionalmente un esquema vinculado automáticamente.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        project_id: { type: "string", description: "UUID del proyecto en Supabase (opcional)" },
+        title: { type: "string", description: "Título del artículo o protocolo principal" },
+        description: { type: "string", default: "", description: "Resumen ejecutivo" },
+        category: { type: "string", default: "Protocolo", description: "Ej: 'Protocolo', 'Artículo', 'Manual', 'Guía'" },
+        content: { type: "string", description: "Contenido Markdown principal (si no se usan 'blocks')" },
+        blocks: {
+          type: "array",
+          description: "Bloques ordenados Markdown/imagen para resource_content_blocks",
+          items: {
+            type: "object",
+            properties: {
+              type: { type: "string", default: "text" },
+              content: { type: "string" }
+            },
+            required: ["content"]
+          }
+        },
+        manuals: {
+          type: "array",
+          description: "Manuales hijos asociados al protocolo/artículo principal",
+          items: {
+            type: "object",
+            properties: {
+              title: { type: "string" },
+              description: { type: "string" },
+              content: { type: "string" }
+            },
+            required: ["title"]
+          }
+        },
+        templates: {
+          type: "array",
+          description: "Plantillas o referencias externas asociadas",
+          items: {
+            type: "object",
+            properties: {
+              title: { type: "string" },
+              description: { type: "string" },
+              url: { type: "string" }
+            },
+            required: ["title"]
+          }
+        },
+        glossary: {
+          type: "array",
+          description: "Términos técnicos para agregar a 'bim_dictionary'",
+          items: {
+            type: "object",
+            properties: {
+              term: { type: "string" },
+              definition: { type: "string" },
+              category: { type: "string", default: "BIM" }
+            },
+            required: ["term", "definition"]
+          }
+        },
+        create_schema: { type: "boolean", default: false, description: "Si true, crea un esquema en 'esquemas'/'esquema_nodes' y vincula sus nodos al recurso principal" },
+        schema_name: { type: "string", description: "Nombre del esquema si create_schema=true" },
+        schema_tree: { type: "object", description: "Árbol opcional de nodos del esquema; si se omite, se genera automáticamente desde los títulos/manuales" }
+      },
+      required: ["title"]
+    }
   }
 ];
 
@@ -1655,6 +1926,465 @@ async function handleSheetsColaCambiosGestionar({
 }
 
 // ============================================================================
+// HANDLERS 23-33: CREACIÓN Y EDICIÓN DE CONTENIDO EN REVIEW
+// ============================================================================
+
+async function insertResourceBlocks(resourceId, blocks = [], startOrder = 0) {
+  if (!resourceId || !Array.isArray(blocks) || blocks.length === 0) return [];
+  const rows = blocks.map((b, idx) => ({
+    resource_id: resourceId,
+    type: b.type || 'text',
+    content: b.content ?? '',
+    sort_order: startOrder + idx
+  }));
+  const { data, error } = await supabaseFetch('resource_content_blocks', {
+    method: 'POST',
+    headers: { 'Prefer': 'return=representation' },
+    body: JSON.stringify(rows)
+  });
+  if (error) throw new Error(`Error creando bloques: ${error}`);
+  return data || [];
+}
+
+function normalizeSchemaTree(node, stamp, idx = 0, depth = 0, isRoot = false) {
+  const newId = node.id || `node_${stamp}_${idx}_${Math.random().toString(36).slice(2, 6)}`;
+  const children = Array.isArray(node.children)
+    ? node.children.map((ch, ci) => normalizeSchemaTree(ch, stamp, idx * 10 + ci + 1, depth + 1, false))
+    : [];
+  return {
+    id: newId,
+    name: node.name || node.title || (isRoot ? 'Raíz' : `Nodo ${idx}`),
+    description: node.description || '',
+    category: node.category || 'general',
+    type: node.type || node.blockType || 'text',
+    isRoot,
+    isBranchExpanded: true,
+    isTextExpanded: true,
+    x: Number.isFinite(Number(node.x)) ? Number(node.x) : 80 + depth * 360,
+    y: Number.isFinite(Number(node.y)) ? Number(node.y) : 120 + idx * 90,
+    width: Number.isFinite(Number(node.width)) ? Number(node.width) : 340,
+    height: Number.isFinite(Number(node.height)) ? Number(node.height) : 180,
+    blocks: Array.isArray(node.blocks) ? node.blocks : [],
+    children
+  };
+}
+
+function flattenSchemaNodes(node, esquemaId, parentId = null, depth = 0) {
+  const row = {
+    id: node.id,
+    esquema_id: esquemaId,
+    parent_id: parentId,
+    name: node.name,
+    description: node.description || null,
+    category: node.category || 'general',
+    type: node.type || 'text',
+    depth,
+    is_root: Boolean(node.isRoot),
+    is_branch_expanded: true,
+    is_text_expanded: true,
+    x: Number.isFinite(Number(node.x)) ? Number(node.x) : 80,
+    y: Number.isFinite(Number(node.y)) ? Number(node.y) : 80,
+    width: Number.isFinite(Number(node.width)) ? Number(node.width) : 340,
+    height: Number.isFinite(Number(node.height)) ? Number(node.height) : 180,
+    external_links: Array.isArray(node.blocks) ? node.blocks : []
+  };
+  const childRows = (node.children || []).flatMap(ch => flattenSchemaNodes(ch, esquemaId, node.id, depth + 1));
+  return [row, ...childRows];
+}
+
+/**
+ * Handler 23: recurso_crear
+ */
+async function handleRecursoCrear({
+  title,
+  description = '',
+  category = 'Protocolo',
+  content = '',
+  blocks = [],
+  url = '',
+  parent_protocol_id = null,
+  project_id = null,
+  esquema_id = null,
+  node_id = null,
+  published = true,
+  sort_order = 0
+}) {
+  if (!title) throw new Error("El parámetro 'title' es obligatorio.");
+  const payload = {
+    title,
+    description,
+    category,
+    url: url || '',
+    image_url: parent_protocol_id || null,
+    manual: content || (blocks.length > 0 ? blocks.map(b => b.content).join('\n\n') : ''),
+    published: Boolean(published),
+    sort_order: Number(sort_order) || 0,
+    project_id: project_id || null,
+    Node_id: node_id || null
+  };
+
+  const { data, error } = await supabaseFetch('resources', {
+    method: 'POST',
+    headers: { 'Prefer': 'return=representation' },
+    body: JSON.stringify(payload)
+  });
+  if (error || !data?.[0]) throw new Error(error || 'No se pudo crear el recurso.');
+  const created = data[0];
+
+  const blocksToInsert = Array.isArray(blocks) && blocks.length > 0
+    ? blocks
+    : (content ? [{ type: 'text', content }] : []);
+  const insertedBlocks = await insertResourceBlocks(created.id, blocksToInsert, 0);
+
+  let schemaLink = null;
+  if (esquema_id && node_id) {
+    const linkRes = await supabaseFetch('esquema_nodes_resources', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=representation' },
+      body: JSON.stringify({ esquema_id, node_id, resource_id: created.id })
+    });
+    schemaLink = linkRes.data?.[0] || null;
+  }
+
+  return {
+    exito: true,
+    recurso: created,
+    bloques_creados: insertedBlocks.length,
+    vinculo_esquema: schemaLink
+  };
+}
+
+/**
+ * Handler 24: recurso_actualizar
+ */
+async function handleRecursoActualizar({ id, title, description, category, content, blocks, url, published, sort_order }) {
+  if (!id) throw new Error("El parámetro 'id' es obligatorio.");
+  const updates = {};
+  if (title !== undefined) updates.title = title;
+  if (description !== undefined) updates.description = description;
+  if (category !== undefined) updates.category = category;
+  if (content !== undefined) updates.manual = content;
+  if (url !== undefined) updates.url = url;
+  if (published !== undefined) updates.published = Boolean(published);
+  if (sort_order !== undefined) updates.sort_order = Number(sort_order);
+
+  let updated = null;
+  if (Object.keys(updates).length > 0) {
+    const { data, error } = await supabaseFetch(`resources?id=eq.${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Prefer': 'return=representation' },
+      body: JSON.stringify(updates)
+    });
+    if (error) throw new Error(error);
+    updated = data?.[0] || null;
+  }
+
+  let replacedBlocks = null;
+  if (Array.isArray(blocks)) {
+    await supabaseFetch(`resource_content_blocks?resource_id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+    replacedBlocks = await insertResourceBlocks(id, blocks, 0);
+  }
+
+  return {
+    exito: true,
+    recurso: updated,
+    bloques_reemplazados: replacedBlocks ? replacedBlocks.length : null
+  };
+}
+
+/**
+ * Handler 25: recurso_bloques_agregar
+ */
+async function handleRecursoBloquesAgregar({ resource_id, blocks = [] }) {
+  if (!resource_id) throw new Error("El parámetro 'resource_id' es obligatorio.");
+  const { data: existing } = await supabaseFetch(`resource_content_blocks?resource_id=eq.${encodeURIComponent(resource_id)}&select=sort_order&order=sort_order.desc&limit=1`);
+  const nextOrder = existing && existing.length > 0 ? Number(existing[0].sort_order || 0) + 1 : 0;
+  const inserted = await insertResourceBlocks(resource_id, blocks, nextOrder);
+  return { exito: true, resource_id, bloques_agregados: inserted.length, bloques: inserted };
+}
+
+/**
+ * Handler 26: recurso_eliminar
+ */
+async function handleRecursoEliminar({ id }) {
+  if (!id) throw new Error("El parámetro 'id' es obligatorio.");
+  await supabaseFetch(`esquema_nodes_resources?resource_id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+  await supabaseFetch(`resource_content_blocks?resource_id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+  const { error } = await supabaseFetch(`resources?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (error) throw new Error(error);
+  return { exito: true, id_eliminado: id };
+}
+
+/**
+ * Handler 27: documento_admin_crear
+ */
+async function handleDocumentoAdminCrear({ title, type = 'compositor', project_id = null, content = '', doc_date = null, amount = 0 }) {
+  if (!title) throw new Error("El parámetro 'title' es obligatorio.");
+  const payload = {
+    title,
+    type,
+    project_id: project_id || null,
+    doc_date: doc_date || new Date().toISOString().split('T')[0],
+    amount: Number(amount) || 0,
+    content: typeof content === 'string' ? content : JSON.stringify(content, null, 2)
+  };
+  const { data, error } = await supabaseFetch('admin_documents', {
+    method: 'POST',
+    headers: { 'Prefer': 'return=representation' },
+    body: JSON.stringify(payload)
+  });
+  if (error || !data?.[0]) throw new Error(error || 'No se pudo crear el documento administrativo.');
+  return { exito: true, documento: data[0] };
+}
+
+/**
+ * Handler 28: documento_admin_actualizar
+ */
+async function handleDocumentoAdminActualizar({ id, title, type, content, doc_date, amount }) {
+  if (!id) throw new Error("El parámetro 'id' es obligatorio.");
+  const updates = {};
+  if (title !== undefined) updates.title = title;
+  if (type !== undefined) updates.type = type;
+  if (content !== undefined) updates.content = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
+  if (doc_date !== undefined) updates.doc_date = doc_date;
+  if (amount !== undefined) updates.amount = Number(amount);
+
+  const { data, error } = await supabaseFetch(`admin_documents?id=eq.${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Prefer': 'return=representation' },
+    body: JSON.stringify(updates)
+  });
+  if (error) throw new Error(error);
+  return { exito: true, documento: data?.[0] || null };
+}
+
+/**
+ * Handler 29: esquema_crear
+ */
+async function handleEsquemaCrear({ name, description = '', project_id = null, map_data = null }) {
+  if (!name) throw new Error("El parámetro 'name' es obligatorio.");
+  const stamp = Date.now().toString(36);
+  const tree = normalizeSchemaTree(
+    map_data || { name, description, children: [] },
+    stamp,
+    0,
+    0,
+    true
+  );
+
+  const esquemaPayload = {
+    name,
+    description,
+    map_data: tree,
+    project: project_id || null,
+    project_id: project_id || null
+  };
+
+  const { data, error } = await supabaseFetch('esquemas', {
+    method: 'POST',
+    headers: { 'Prefer': 'return=representation' },
+    body: JSON.stringify(esquemaPayload)
+  });
+  if (error || !data?.[0]) throw new Error(error || 'No se pudo crear el esquema.');
+  const created = data[0];
+
+  const rows = flattenSchemaNodes(tree, created.id, null, 0);
+  if (rows.length > 0) {
+    const nodesRes = await supabaseFetch('esquema_nodes', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=representation' },
+      body: JSON.stringify(rows)
+    });
+    if (nodesRes.error) {
+      return { exito: true, esquema: created, nodos_creados: 0, aviso_nodos: nodesRes.error };
+    }
+  }
+
+  return { exito: true, esquema: created, nodos_creados: rows.length, root_node_id: tree.id };
+}
+
+/**
+ * Handler 30: esquema_nodo_agregar
+ */
+async function handleEsquemaNodoAgregar({ esquema_id, parent_id = null, name, description = '', type = 'text', category = 'general', x = 420, y = 120, blocks = [] }) {
+  if (!esquema_id || !name) throw new Error("Los parámetros 'esquema_id' y 'name' son obligatorios.");
+  const nodeId = `node_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const row = {
+    id: nodeId,
+    esquema_id,
+    parent_id: parent_id || null,
+    name,
+    description: description || null,
+    category,
+    type,
+    depth: parent_id ? 1 : 0,
+    is_root: !parent_id,
+    is_branch_expanded: true,
+    is_text_expanded: true,
+    x: Number(x) || 420,
+    y: Number(y) || 120,
+    width: 340,
+    height: 180,
+    external_links: Array.isArray(blocks) ? blocks : []
+  };
+
+  const { data, error } = await supabaseFetch('esquema_nodes', {
+    method: 'POST',
+    headers: { 'Prefer': 'return=representation' },
+    body: JSON.stringify(row)
+  });
+  if (error) throw new Error(error);
+  return { exito: true, nodo: data?.[0] || row };
+}
+
+/**
+ * Handler 31: esquema_vincular_recurso
+ */
+async function handleEsquemaVincularRecurso({ esquema_id, node_id, resource_id }) {
+  if (!esquema_id || !node_id || !resource_id) {
+    throw new Error("Los parámetros 'esquema_id', 'node_id' y 'resource_id' son obligatorios.");
+  }
+  const { data, error } = await supabaseFetch('esquema_nodes_resources', {
+    method: 'POST',
+    headers: { 'Prefer': 'return=representation' },
+    body: JSON.stringify({ esquema_id, node_id, resource_id })
+  });
+  if (error) throw new Error(error);
+  return { exito: true, vinculo: data?.[0] || { esquema_id, node_id, resource_id } };
+}
+
+/**
+ * Handler 32: diccionario_bim_crear
+ */
+async function handleDiccionarioBimCrear({ terminos = [] }) {
+  if (!Array.isArray(terminos) || terminos.length === 0) {
+    throw new Error("El parámetro 'terminos' debe ser un arreglo no vacío.");
+  }
+  const rows = terminos.map(t => ({
+    term: t.term,
+    definition: t.definition,
+    category: t.category || 'BIM'
+  }));
+  const { data, error } = await supabaseFetch('bim_dictionary', {
+    method: 'POST',
+    headers: { 'Prefer': 'return=representation' },
+    body: JSON.stringify(rows)
+  });
+  if (error) throw new Error(error);
+  return { exito: true, terminos_creados: (data || []).length, terminos: data || [] };
+}
+
+/**
+ * Handler 33: tablero_llm_importar_a_review
+ */
+async function handleTableroLlmImportar({
+  project_id = null,
+  title,
+  description = '',
+  category = 'Protocolo',
+  content = '',
+  blocks = [],
+  manuals = [],
+  templates = [],
+  glossary = [],
+  create_schema = false,
+  schema_name = null,
+  schema_tree = null
+}) {
+  if (!title) throw new Error("El parámetro 'title' es obligatorio.");
+
+  // 1. Crear recurso principal + bloques
+  const mainResult = await handleRecursoCrear({
+    title,
+    description,
+    category,
+    content,
+    blocks,
+    project_id,
+    published: true,
+    sort_order: 0
+  });
+  const mainResource = mainResult.recurso;
+
+  // 2. Crear manuales asociados
+  const createdManuals = [];
+  for (let i = 0; i < (manuals || []).length; i++) {
+    const m = manuals[i];
+    const res = await handleRecursoCrear({
+      title: m.title,
+      description: m.description || '',
+      category: 'Manual',
+      content: m.content || '',
+      parent_protocol_id: mainResource.id,
+      project_id,
+      published: true,
+      sort_order: i
+    });
+    createdManuals.push(res.recurso);
+  }
+
+  // 3. Crear plantillas asociadas
+  const createdTemplates = [];
+  for (let i = 0; i < (templates || []).length; i++) {
+    const tpl = templates[i];
+    const res = await handleRecursoCrear({
+      title: tpl.title,
+      description: tpl.description || '',
+      category: 'Plantilla',
+      url: tpl.url || '',
+      parent_protocol_id: mainResource.id,
+      project_id,
+      published: true,
+      sort_order: i
+    });
+    createdTemplates.push(res.recurso);
+  }
+
+  // 4. Agregar términos al diccionario BIM
+  let glossaryResult = null;
+  if (Array.isArray(glossary) && glossary.length > 0) {
+    glossaryResult = await handleDiccionarioBimCrear({ terminos: glossary });
+  }
+
+  // 5. Crear esquema y vincular si se solicitó
+  let schemaResult = null;
+  if (create_schema) {
+    const autoTree = schema_tree || {
+      name: schema_name || title,
+      description,
+      children: [
+        ...createdManuals.map((m, idx) => ({ name: m.title, description: m.description || '', type: 'text', y: 100 + idx * 110 })),
+        ...createdTemplates.map((t, idx) => ({ name: t.title, description: t.description || '', type: 'text', y: 100 + (createdManuals.length + idx) * 110 }))
+      ]
+    };
+    schemaResult = await handleEsquemaCrear({
+      name: schema_name || title,
+      description,
+      project_id,
+      map_data: autoTree
+    });
+    if (schemaResult?.esquema?.id && schemaResult?.root_node_id) {
+      await handleEsquemaVincularRecurso({
+        esquema_id: schemaResult.esquema.id,
+        node_id: schemaResult.root_node_id,
+        resource_id: mainResource.id
+      });
+    }
+  }
+
+  return {
+    exito: true,
+    mensaje: `Tablero LLM importado a Review: '${title}'`,
+    recurso_principal: mainResource,
+    bloques_creados: mainResult.bloques_creados,
+    manuales_creados: createdManuals.length,
+    plantillas_creadas: createdTemplates.length,
+    terminos_diccionario_creados: glossaryResult?.terminos_creados || 0,
+    esquema: schemaResult
+  };
+}
+
+// ============================================================================
 // PROCESADOR CENTRAL DE MENSAJES MCP (JSON-RPC 2.0)
 // ============================================================================
 async function processMcpMessage(message, sessionUser = null) {
@@ -1848,6 +2578,39 @@ async function processMcpMessage(message, sessionUser = null) {
           break;
         case 'sheets_cola_cambios_gestionar':
           toolResult = await handleSheetsColaCambiosGestionar(args || {});
+          break;
+        case 'recurso_crear':
+          toolResult = await handleRecursoCrear(args || {});
+          break;
+        case 'recurso_actualizar':
+          toolResult = await handleRecursoActualizar(args || {});
+          break;
+        case 'recurso_bloques_agregar':
+          toolResult = await handleRecursoBloquesAgregar(args || {});
+          break;
+        case 'recurso_eliminar':
+          toolResult = await handleRecursoEliminar(args || {});
+          break;
+        case 'documento_admin_crear':
+          toolResult = await handleDocumentoAdminCrear(args || {});
+          break;
+        case 'documento_admin_actualizar':
+          toolResult = await handleDocumentoAdminActualizar(args || {});
+          break;
+        case 'esquema_crear':
+          toolResult = await handleEsquemaCrear(args || {});
+          break;
+        case 'esquema_nodo_agregar':
+          toolResult = await handleEsquemaNodoAgregar(args || {});
+          break;
+        case 'esquema_vincular_recurso':
+          toolResult = await handleEsquemaVincularRecurso(args || {});
+          break;
+        case 'diccionario_bim_crear':
+          toolResult = await handleDiccionarioBimCrear(args || {});
+          break;
+        case 'tablero_llm_importar_a_review':
+          toolResult = await handleTableroLlmImportar(args || {});
           break;
         default:
           throw new Error(`Herramienta '${name}' no reconocida.`);
