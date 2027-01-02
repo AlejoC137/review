@@ -872,6 +872,7 @@ export default function AdminResourceDetailView() {
               useNewEditor={useNewEditor}
               setUseNewEditor={setUseNewEditor}
               hideModeSelector={true}
+              projectId={resource?.project_id || ''}
             />
           </div>
         </section>

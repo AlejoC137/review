@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../services/supabaseClient';
 import ContentBlockEditor from '../components/modules/ContentBlockEditor';
+import { deserializeBlocks } from '../utils/blockSerializer';
 import { Layers, Book, Download, FileText, CheckCircle2 } from 'lucide-react';
 
 export default function ProtocolPrintView() {
@@ -34,7 +35,7 @@ export default function ProtocolPrintView() {
             .eq('resource_id', resource.id)
             .order('sort_order', { ascending: true });
 
-          if (blocks && blocks.length > 0) return blocks;
+          if (blocks && blocks.length > 0) return deserializeBlocks(blocks);
           if (resource.manual) return [{ type: 'text', content: resource.manual, id: `migrated-${resource.id}` }];
           return [];
         };
@@ -203,7 +204,7 @@ export default function ProtocolPrintView() {
 
           <div className="prose prose-lg max-w-none prose-headings:font-bold prose-headings:tracking-tight prose-a:text-[#0f4369]">
             {data.protocol.blocks.length > 0 ? (
-              <ContentBlockEditor blocks={data.protocol.blocks} isEditing={false} onChange={() => {}} onUploadImage={() => {}} />
+              <ContentBlockEditor blocks={data.protocol.blocks} isEditing={false} onChange={() => {}} onUploadImage={() => {}} projectId={data.protocol.project_id || ''} />
             ) : (
               <p className="text-sm text-[#72777f] border-l border-[#1c1c19]/20 pl-4">
                 No hay contenido redactado para el protocolo principal.
@@ -239,7 +240,7 @@ export default function ProtocolPrintView() {
 
                   <div className="pl-3 prose max-w-none prose-headings:font-bold prose-a:text-[#0f4369]">
                     {manual.blocks.length > 0 ? (
-                      <ContentBlockEditor blocks={manual.blocks} isEditing={false} onChange={() => {}} onUploadImage={() => {}} />
+                      <ContentBlockEditor blocks={manual.blocks} isEditing={false} onChange={() => {}} onUploadImage={() => {}} projectId={manual.project_id || data.protocol.project_id || ''} />
                     ) : (
                       <p className="text-sm text-[#72777f] border-l border-[#1c1c19]/20 pl-4">
                         No hay contenido redactado para este manual.
@@ -302,7 +303,7 @@ export default function ProtocolPrintView() {
                   <div className="mt-5 border-t border-[#1c1c19]/10 pt-5">
                     {template.blocks.length > 0 ? (
                       <div className="prose max-w-none text-sm">
-                        <ContentBlockEditor blocks={template.blocks} isEditing={false} onChange={() => {}} onUploadImage={() => {}} />
+                        <ContentBlockEditor blocks={template.blocks} isEditing={false} onChange={() => {}} onUploadImage={() => {}} projectId={template.project_id || data.protocol.project_id || ''} />
                       </div>
                     ) : (
                       <p className="text-xs text-[#72777f] text-center">Sin detalles adicionales.</p>

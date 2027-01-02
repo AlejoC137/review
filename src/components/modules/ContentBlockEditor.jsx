@@ -14,20 +14,24 @@ import {
   CheckSquare,
   ListX,
   Bot,
-  Type
+  Type,
+  Ruler
 } from 'lucide-react';
 import MarkdownEditor from '../ui/MarkdownEditor';
 import { getCustomFonts, addCustomFont } from '../../utils/fontManager';
 import ContentBlockEditorClassic from './ContentBlockEditorClassic';
 import { useMediaServer } from '../../context/MediaServerContext';
+import ModelingRuleBlock, { parseModelingRuleBlockConfig } from './ModelingRuleBlock';
+import { modelingRulesService } from '../../services/modelingRulesService';
 
 const ContentBlockEditor = (props) => {
   const { resolveMediaUrl } = useMediaServer();
-  const { blocks = [], onChange, onUploadImage, isEditing = false, fontSize = 12, hideGuidelines = false } = props;
+  const { blocks = [], onChange, onUploadImage, isEditing = false, fontSize = 12, hideGuidelines = false, projectId = '' } = props;
 
   const hasAdvancedBlocks = blocks.some(b =>
     b.type === 'page-break' ||
     b.type === 'spacer' ||
+    b.type === 'modeling-rule' ||
     (b.width && b.width !== '1' && b.width !== '100%') ||
     b.padding ||
     b.margin ||
@@ -47,6 +51,28 @@ const ContentBlockEditor = (props) => {
   const [selectedBlocks, setSelectedBlocks] = useState([]);
   const [showAppendModal, setShowAppendModal] = useState(false);
   const [appendJsonText, setAppendJsonText] = useState('');
+  const [projectRules, setProjectRules] = useState([]);
+  const [loadingRules, setLoadingRules] = useState(false);
+
+  React.useEffect(() => {
+    if (!isEditing || !projectId) return;
+    let active = true;
+    setLoadingRules(true);
+    modelingRulesService
+      .listRules(projectId, { include_borrowed: true })
+      .then((res) => {
+        if (active) setProjectRules(Array.isArray(res?.rules) ? res.rules : []);
+      })
+      .catch(() => {
+        if (active) setProjectRules([]);
+      })
+      .finally(() => {
+        if (active) setLoadingRules(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isEditing, projectId]);
 
   React.useEffect(() => {
     return () => {
@@ -59,7 +85,10 @@ const ContentBlockEditor = (props) => {
   const handleAddBlock = (type, insertIndex = undefined, originWidth = '1') => {
     const newBlock = {
       type,
-      content: '',
+      content:
+        type === 'modeling-rule'
+          ? JSON.stringify({ mode: 'single', rule_id: '', discipline: '', min_lod: '', category: '', display: 'card', title: '' })
+          : '',
       width: originWidth,
       id: `temp-${Date.now()}`
     };
@@ -291,6 +320,8 @@ const ContentBlockEditor = (props) => {
                     customFont={block.caption || ''}
                     textAlign={block.align || 'justify'}
                   />
+                ) : block.type === 'modeling-rule' ? (
+                  <ModelingRuleBlock config={block.content} projectId={projectId} />
                 ) : (
                   <div className={`flex flex-col h-full justify-center w-full ${block.align === 'left' ? 'items-start' : block.align === 'right' ? 'items-end' : 'items-center'}`}>
                     <img
@@ -356,6 +387,7 @@ const ContentBlockEditor = (props) => {
       case 'image': return 'Bloque de imagen';
       case 'page-break': return 'Salto de página';
       case 'spacer': return 'Espaciador';
+      case 'modeling-rule': return 'Regla de modelado (Viva)';
       default: return 'Fuente personalizada';
     }
   };
@@ -451,6 +483,14 @@ const ContentBlockEditor = (props) => {
                     >
                       <Plus size={10} />
                       <ArrowDownUp size={12} />
+                    </button>
+                    <button
+                      onClick={() => handleAddBlock('modeling-rule', index + 1, '1')}
+                      className="p-1 rounded-md hover:bg-[#0f4369] hover:text-white transition-all flex items-center gap-0.5"
+                      title="Añadir regla de modelado viva después"
+                    >
+                      <Plus size={10} />
+                      <Ruler size={12} />
                     </button>
                   </div>
 
@@ -616,6 +656,142 @@ const ContentBlockEditor = (props) => {
                       </div>
                     </div>
                   </div>
+                ) : block.type === 'modeling-rule' ? (
+                  (() => {
+                    const cfg = parseModelingRuleBlockConfig(block.content);
+                    const updateCfg = (patch) => {
+                      const next = { ...cfg, ...patch };
+                      handleUpdateBlock(index, { content: JSON.stringify(next) });
+                    };
+                    const disciplines = [...new Set(projectRules.map(r => r.discipline).filter(Boolean))];
+                    return (
+                      <div className="flex-1 flex flex-col gap-3">
+                        <div className="rounded-xl bg-[#fcf9f4] border border-[#0f4369]/20 p-3.5 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="inline-flex rounded-lg border border-[#1c1c19]/12 bg-white p-0.5 text-xs">
+                              <button
+                                type="button"
+                                onClick={() => updateCfg({ mode: 'single' })}
+                                className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                                  cfg.mode === 'single' ? 'bg-[#0f4369] text-white' : 'text-[#72777f] hover:text-[#1c1c19]'
+                                }`}
+                              >
+                                Regla específica
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => updateCfg({ mode: 'group', rule_id: '' })}
+                                className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                                  cfg.mode === 'group' ? 'bg-[#0f4369] text-white' : 'text-[#72777f] hover:text-[#1c1c19]'
+                                }`}
+                              >
+                                Grupo dinámico
+                              </button>
+                            </div>
+
+                            <div className="flex items-center gap-2 text-xs">
+                              <span className="text-[#72777f] font-medium">Vista:</span>
+                              <select
+                                value={cfg.display || 'card'}
+                                onChange={(e) => updateCfg({ display: e.target.value })}
+                                className="px-2 py-1 rounded-md border border-[#1c1c19]/15 bg-white text-xs text-[#1c1c19] outline-none focus:border-[#0f4369]"
+                              >
+                                <option value="card">Tarjeta técnica</option>
+                                <option value="table">Tabla</option>
+                                <option value="compact">Compacta</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          {cfg.mode === 'single' ? (
+                            <div className="space-y-1">
+                              <label className="block text-[11px] font-semibold text-[#72777f]">
+                                Regla del proyecto (fuente viva en Local Server)
+                              </label>
+                              <select
+                                value={cfg.rule_id || ''}
+                                onChange={(e) => updateCfg({ rule_id: e.target.value })}
+                                className="w-full px-3 py-2 rounded-lg border border-[#1c1c19]/15 bg-white text-xs text-[#1c1c19] outline-none focus:border-[#0f4369]"
+                              >
+                                <option value="">
+                                  {loadingRules
+                                    ? 'Cargando reglas del proyecto...'
+                                    : projectRules.length === 0
+                                      ? 'Sin reglas disponibles (verifica Local Server o crea una en ModelingRules)'
+                                      : '— Selecciona una regla —'}
+                                </option>
+                                {projectRules.map((r) => (
+                                  <option key={r.id} value={r.id}>
+                                    {r.code} — {r.name} [{r.discipline || 'General'} · LOD {r.min_lod || 300}+]
+                                    {r.access_mode === 'borrowed' ? ` (🔒 Prestada de ${r.owner_project_name || 'otro BEP'})` : ''}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                              <div>
+                                <label className="block text-[11px] font-semibold text-[#72777f] mb-1">Disciplina</label>
+                                <select
+                                  value={cfg.discipline || ''}
+                                  onChange={(e) => updateCfg({ discipline: e.target.value })}
+                                  className="w-full px-2.5 py-1.5 rounded-lg border border-[#1c1c19]/15 bg-white text-xs outline-none focus:border-[#0f4369]"
+                                >
+                                  <option value="">Todas</option>
+                                  {disciplines.map((d) => (
+                                    <option key={d} value={d}>{d}</option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-semibold text-[#72777f] mb-1">LOD mínimo</label>
+                                <select
+                                  value={cfg.min_lod || ''}
+                                  onChange={(e) => updateCfg({ min_lod: e.target.value })}
+                                  className="w-full px-2.5 py-1.5 rounded-lg border border-[#1c1c19]/15 bg-white text-xs outline-none focus:border-[#0f4369]"
+                                >
+                                  <option value="">Cualquiera</option>
+                                  {[100, 200, 300, 350, 400].map((l) => (
+                                    <option key={l} value={l}>LOD {l}</option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-semibold text-[#72777f] mb-1">Categoría Revit</label>
+                                <input
+                                  type="text"
+                                  value={cfg.category || ''}
+                                  onChange={(e) => updateCfg({ category: e.target.value })}
+                                  placeholder="Ej: OST_Walls"
+                                  className="w-full px-2.5 py-1.5 rounded-lg border border-[#1c1c19]/15 bg-white text-xs font-mono outline-none focus:border-[#0f4369]"
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          <div>
+                            <label className="block text-[11px] font-semibold text-[#72777f] mb-1">
+                              Título opcional del bloque
+                            </label>
+                            <input
+                              type="text"
+                              value={cfg.title || ''}
+                              onChange={(e) => updateCfg({ title: e.target.value })}
+                              placeholder="Ej: Criterio de modelado de particiones interiores"
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-[#1c1c19]/15 bg-white text-xs outline-none focus:border-[#0f4369]"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="pt-1">
+                          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#72777f] mb-1.5">
+                            Vista previa en vivo (cero texto duplicado)
+                          </div>
+                          <ModelingRuleBlock config={cfg} projectId={projectId} />
+                        </div>
+                      </div>
+                    );
+                  })()
                 ) : block.type === 'custom-font' ? (
                   <div className="flex-1 flex flex-col items-center justify-center p-6 rounded-xl text-[#72777f] border border-dashed border-[#1c1c19]/15 bg-[#f6f3ee]/60 text-xs text-center">
                     Este bloque de fuente quedó obsoleto. La fuente se administra ahora desde el selector en cada bloque de texto.
@@ -695,6 +871,7 @@ const ContentBlockEditor = (props) => {
           {[
             { type: 'text', label: 'Texto', icon: <FileText size={14} /> },
             { type: 'image', label: 'Imagen', icon: <ImageIcon size={14} /> },
+            { type: 'modeling-rule', label: 'Regla BIM (Viva)', icon: <Ruler size={14} /> },
             { type: 'page-break', label: 'Salto de página', icon: <Scissors size={14} /> },
             { type: 'spacer', label: 'Espaciador', icon: <ArrowDownUp size={14} /> },
             { type: 'custom-font', label: 'Fuente', icon: <Type size={14} /> }
@@ -804,7 +981,7 @@ const ContentBlockEditor = (props) => {
                             type = 'text';
                           } else if (type === 'divider') {
                             type = 'spacer';
-                          } else if (!['text', 'image', 'page-break', 'spacer', 'custom-font'].includes(type)) {
+                          } else if (!['text', 'image', 'page-break', 'spacer', 'custom-font', 'modeling-rule'].includes(type)) {
                             type = 'text';
                           }
                           return {

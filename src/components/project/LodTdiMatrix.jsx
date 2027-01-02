@@ -2,10 +2,12 @@ import React, { useState, useEffect } from 'react';
 import {
   HelpCircle, ChevronDown, RotateCcw,
   Search, ListFilter, AlertCircle, Loader2, CheckCircle2,
-  Table as TableIcon, X, Plus, Edit2, Trash2, Save, Sparkles
+  Table as TableIcon, X, Plus, Edit2, Trash2, Save, Sparkles, Ruler
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { projectService } from '../../services/projectService';
 import { componentsService } from '../../services/componentsService';
+import { modelingRulesService } from '../../services/modelingRulesService';
 import AiLodTdiFillModal from './AiLodTdiFillModal';
 import ComponentPickerModal from '../common/ComponentPickerModal';
 
@@ -213,7 +215,9 @@ const serializeNotes = (dataObj) => JSON.stringify(dataObj);
 
 /* ─── Main Component ───────────────────────────────────────── */
 export default function LodTdiMatrix({ projectId }) {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [modelingRules, setModelingRules] = useState([]);
   const [savingState, setSavingState] = useState('saved');
   const [matrixData, setMatrixData] = useState({});
   const [searchTerm, setSearchTerm] = useState('');
@@ -236,6 +240,41 @@ export default function LodTdiMatrix({ projectId }) {
       setCatalogComponents(sorted);
     }).catch(console.error);
   }, []);
+
+  useEffect(() => {
+    if (!projectId) return;
+    let active = true;
+    modelingRulesService
+      .listRules(projectId, { include_borrowed: true })
+      .then((res) => {
+        if (active) setModelingRules(Array.isArray(res?.rules) ? res.rules : []);
+      })
+      .catch(() => {
+        if (active) setModelingRules([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [projectId]);
+
+  const getMatchingRules = (discipline, elementName) => {
+    if (!modelingRules.length) return [];
+    const norm = (s) =>
+      String(s || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+    const dNorm = norm(discipline);
+    const eNorm = norm(elementName);
+    return modelingRules.filter((r) => {
+      const rDisc = norm(r.discipline);
+      const rEl = norm(r.lod_element_name);
+      const discMatch = !rDisc || rDisc === dNorm || dNorm.includes(rDisc) || rDisc.includes(dNorm);
+      const elMatch = rEl && (rEl === eNorm || eNorm.includes(rEl) || rEl.includes(eNorm));
+      return discMatch && elMatch;
+    });
+  };
 
   useEffect(() => {
     const fetchMatrix = async () => {
@@ -566,11 +605,25 @@ export default function LodTdiMatrix({ projectId }) {
                       {grouped[discipline].map((item, index) => {
                         const key = `${item.discipline}::${item.element}`;
                         const cfg = matrixData[key]?.parsed || parseNotes('', item.defLods);
+                        const rowRules = getMatchingRules(item.discipline, item.element);
 
                         return (
                           <tr key={index} className="hover:bg-[#fcf9f4] transition-colors bg-white">
                             <td className="px-3 py-2 border-r border-[#1c1c19]/10 text-xs font-medium text-[#1c1c19]">
-                              {item.element}
+                              <div className="flex items-center justify-between gap-2">
+                                <span>{item.element}</span>
+                                {rowRules.length > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => navigate(`/project/${projectId}?tab=modeling_rules`)}
+                                    title={rowRules.map((r) => `${r.code}: ${r.name}`).join('\n')}
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#0f4369]/10 border border-[#0f4369]/20 text-[#0f4369] hover:bg-[#0f4369] hover:text-white text-[10px] font-mono font-bold transition-colors shrink-0"
+                                  >
+                                    <Ruler size={10} />
+                                    {rowRules.length}
+                                  </button>
+                                )}
+                              </div>
                             </td>
                             <td className="p-1.5 border-r border-[#1c1c19]/10">
                               <input

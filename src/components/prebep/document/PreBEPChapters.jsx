@@ -94,7 +94,7 @@ export const PreBEPChapters = ({
                     <>
                       {customSec.table === 'resources' && record.blocks && record.blocks.length > 0 && (
                         <div className="prose prose-sm max-w-none prose-headings:font-black prose-headings:uppercase prose-headings:tracking-tight prose-a:text-[#0f4369] mb-8">
-                          <ContentBlockEditor blocks={record.blocks} isEditing={false} onChange={() => {}} onUploadImage={() => {}} />
+                          <ContentBlockEditor blocks={record.blocks} isEditing={false} onChange={() => {}} onUploadImage={() => {}} projectId={projectId} />
                         </div>
                       )}
                       {customSec.table !== 'resources' && visibleEntries.length > 0 && (
@@ -435,7 +435,7 @@ export const PreBEPChapters = ({
 
                                 {proto.content_blocks && proto.content_blocks.length > 0 && (
                                   <div className="mt-4 pt-4 border-t border-gray-300">
-                                    <ContentBlockEditor blocks={proto.content_blocks} isEditing={false} onChange={() => {}} onUploadImage={() => {}} />
+                                    <ContentBlockEditor blocks={proto.content_blocks} isEditing={false} onChange={() => {}} onUploadImage={() => {}} projectId={projectId} />
                                   </div>
                                 )}
 
@@ -463,7 +463,7 @@ export const PreBEPChapters = ({
                                               <p className="text-[11px] text-gray-600 leading-relaxed uppercase mb-2">{child.descripcion || child.description || '-'}</p>
                                               {child.content_blocks && child.content_blocks.length > 0 && (
                                                 <div className="mt-2 pt-2 border-t border-gray-100">
-                                                  <ContentBlockEditor blocks={child.content_blocks} isEditing={false} onChange={() => {}} onUploadImage={() => {}} />
+                                                  <ContentBlockEditor blocks={child.content_blocks} isEditing={false} onChange={() => {}} onUploadImage={() => {}} projectId={projectId} />
                                                 </div>
                                               )}
                                             </>

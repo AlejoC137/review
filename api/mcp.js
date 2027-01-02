@@ -21,6 +21,7 @@
 import { randomUUID, createHmac } from 'node:crypto';
 import { CRUD_TOOLS_DEFINITIONS, CRUD_TOOL_NAMES, handleCrudTool } from './_lib/mcp_crud_tools.js';
 import { PROJECT_DATA_UD_DEFINITIONS, PROJECT_DATA_UD_NAMES, handleProjectDataUdTool } from './_lib/mcp_project_data_ud.js';
+import { MODELING_RULES_TOOL_DEFINITIONS, MODELING_RULES_TOOL_NAMES, handleModelingRulesTool } from './_lib/mcp_modeling_rules_tools.js';
 
 // Variables de entorno con fallback al proyecto configurado
 const SUPABASE_URL = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://irkrljhfbtnjspyvrapa.supabase.co').trim();
@@ -898,7 +899,8 @@ const TOOLS_DEFINITIONS = [
     }
   },
   ...CRUD_TOOLS_DEFINITIONS,
-  ...PROJECT_DATA_UD_DEFINITIONS
+  ...PROJECT_DATA_UD_DEFINITIONS,
+  ...MODELING_RULES_TOOL_DEFINITIONS
 ];
 
 // ============================================================================
@@ -2670,6 +2672,8 @@ async function processMcpMessage(message, sessionUser = null) {
             toolResult = await handleCrudTool(name, args || {}, supabaseFetch);
           } else if (PROJECT_DATA_UD_NAMES.has(name)) {
             toolResult = await handleProjectDataUdTool(name, args || {}, supabaseFetch);
+          } else if (MODELING_RULES_TOOL_NAMES.has(name)) {
+            toolResult = await handleModelingRulesTool(name, args || {}, supabaseFetch);
           } else {
             throw new Error(`Herramienta '${name}' no reconocida.`);
           }

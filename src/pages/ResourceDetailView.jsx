@@ -75,6 +75,7 @@ function InlineSubdocViewer({ resource }) {
         onUploadImage={() => {}}
         isEditing={false}
         fontSize={14}
+        projectId={resource?.project_id || ''}
       />
       {isDemo && (
         <div className="mt-8 relative">
@@ -618,6 +619,7 @@ export default function ResourceDetailView() {
                     onUploadImage={() => {}}
                     isEditing={false}
                     fontSize={15}
+                    projectId={resource?.project_id || ''}
                   />
 
                   {isDemo && (

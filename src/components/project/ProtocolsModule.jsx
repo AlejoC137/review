@@ -109,6 +109,7 @@ function InlineResourceViewer({ resource, fontSize = 13 }) {
         onUploadImage={() => {}}
         isEditing={false}
         fontSize={fontSize}
+        projectId={resource?.project_id || ''}
       />
     </div>
   );

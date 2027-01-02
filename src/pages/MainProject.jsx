@@ -12,6 +12,7 @@ import {
   Calendar,
   Layers,
   ExternalLink,
+  Ruler,
 } from 'lucide-react';
 
 // Integrated Modules
@@ -26,6 +27,7 @@ import DirectoryModule from '../components/project/DirectoryModule';
 import RequirementsModule from '../components/project/RequirementsModule';
 import ProjectDataModule from '../components/project/ProjectDataModule';
 import ProjectToolsModule from '../components/project/ProjectToolsModule';
+import ModelingRulesModule from '../components/project/ModelingRulesModule';
 
 const DATOS_SUBTABS = [
   { id: 'resumen', label: 'Resumen' },
@@ -62,6 +64,7 @@ export default function MainProject({ project }) {
     const map = {
       datos: { title: 'Datos del Proyecto', icon: Info },
       protocolos: { title: 'BEP & Protocolos', icon: FileText },
+      modeling_rules: { title: 'Reglas de Modelado (ModelingRules)', icon: Ruler },
       herramientas: { title: 'Herramientas BIM', icon: Settings },
       proyecto: { title: 'Sub Proyectos / Unidades', icon: Layers },
       mes: { title: 'Calendario', icon: Calendar },
@@ -99,7 +102,7 @@ export default function MainProject({ project }) {
       );
     }
 
-    if (activeTab === 'protocolos' || activeTab === 'herramientas') {
+    if (activeTab === 'protocolos' || activeTab === 'herramientas' || activeTab === 'modeling_rules') {
       const pid = project?.id;
       return (
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
@@ -114,6 +117,18 @@ export default function MainProject({ project }) {
           >
             <FileText size={13} />
             Protocolos
+          </button>
+          <button
+            type="button"
+            onClick={() => onTabChange('modeling_rules')}
+            className={`px-3 py-2 text-xs font-medium whitespace-nowrap border-b-2 transition-colors flex items-center gap-1.5 ${
+              activeTab === 'modeling_rules'
+                ? 'border-[#0f4369] text-[#0f4369] font-semibold'
+                : 'border-transparent text-[#72777f] hover:text-[#1c1c19]'
+            }`}
+          >
+            <Ruler size={13} />
+            ModelingRules
           </button>
           <button
             type="button"
@@ -239,6 +254,8 @@ export default function MainProject({ project }) {
         return <CallsModule {...props} />;
       case 'protocolos':
         return <ProtocolsModule {...props} />;
+      case 'modeling_rules':
+        return <ModelingRulesModule {...props} />;
       case 'directorio':
         return <DirectoryModule {...props} />;
       case 'requisitos':

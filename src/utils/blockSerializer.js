@@ -20,6 +20,23 @@ export const serializeBlocks = (blocks) => {
     } else if (type === 'custom-font') {
       type = 'text';
       content = `<!-- block-type: custom-font | name: ${b.caption || ''} | url: ${b.content || ''} -->`;
+    } else if (type === 'modeling-rule') {
+      type = 'modeling-rule';
+      let cfg = {};
+      if (typeof b.content === 'string' && b.content.trim()) {
+        try {
+          cfg = JSON.parse(b.content);
+        } catch {
+          cfg = {};
+        }
+      } else if (b.content && typeof b.content === 'object') {
+        cfg = { ...b.content };
+      }
+      if (b.width && b.width !== '1') cfg.width = b.width;
+      if (b.margin) cfg.margin = b.margin;
+      if (b.padding) cfg.padding = b.padding;
+      if (b.align && b.align !== 'justify') cfg.align = b.align;
+      content = JSON.stringify(cfg);
     } else if (type === 'text') {
       const meta = {};
       if (b.width && b.width !== '1') meta.width = b.width;
@@ -122,6 +139,22 @@ export const deserializeBlocks = (dbBlocks) => {
           }
         }
       }
+    } else if (type === 'modeling-rule') {
+      let cfg = {};
+      if (typeof content === 'string' && content.trim()) {
+        try {
+          cfg = JSON.parse(content);
+        } catch {
+          cfg = {};
+        }
+      } else if (content && typeof content === 'object') {
+        cfg = content;
+      }
+      width = cfg.width || '1';
+      margin = cfg.margin || '';
+      padding = cfg.padding || '';
+      align = cfg.align || 'justify';
+      content = JSON.stringify(cfg);
     } else if (type === 'image') {
       const hashIndex = content.indexOf('#');
       if (hashIndex !== -1) {

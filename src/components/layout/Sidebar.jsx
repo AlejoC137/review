@@ -113,6 +113,7 @@ export default function Sidebar({
           icon: ShieldCheck,
           isActive:
             isTabActive('protocolos') ||
+            isTabActive('modeling_rules') ||
             isTabActive('herramientas') ||
             path === '/pre-bep' ||
             path.startsWith('/planner'),
