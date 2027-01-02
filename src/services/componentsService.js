@@ -1,12 +1,20 @@
 import { supabase } from './supabaseClient';
+import { fetchTableLocalFirst } from './localDataClient';
 
 export const componentsService = {
     async getComponents() {
-        const { data, error } = await supabase
-            .from('Catalogo_Componentes')
-            .select('*')
-            .order('categoria_revit', { ascending: true })
-            .order('subcomponente', { ascending: true });
+        const { data, error } = await fetchTableLocalFirst('Catalogo_Componentes', {
+            sort: (a, b) => {
+                const catCmp = String(a?.categoria_revit || '').localeCompare(String(b?.categoria_revit || ''));
+                if (catCmp !== 0) return catCmp;
+                return String(a?.subcomponente || '').localeCompare(String(b?.subcomponente || ''));
+            },
+            fallback: () => supabase
+                .from('Catalogo_Componentes')
+                .select('*')
+                .order('categoria_revit', { ascending: true })
+                .order('subcomponente', { ascending: true })
+        });
         if (error) throw error;
         return data || [];
     },

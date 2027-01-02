@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { fetchTableLocalFirst } from './localDataClient';
 import { databaseReportService } from './databaseReportService';
 import { filterProjectsByUser } from '../utils/projectAccess';
 
@@ -7,9 +8,9 @@ const isValidUUID = (str) => typeof str === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4
 export const lifecycleService = {
   // Obtener todos los ciclos de vida
   getLifecycles: async () => {
-    const { data, error } = await supabase
-      .from('lifecycles')
-      .select('*');
+    const { data, error } = await fetchTableLocalFirst('lifecycles', {
+      fallback: () => supabase.from('lifecycles').select('*')
+    });
     if (error) throw error;
     return data;
   },
@@ -127,11 +128,15 @@ export const lifecycleService = {
   // Obtener etapas de un ciclo de vida específico
   getStages: async (lifecycleId) => {
     if (!lifecycleId || !isValidUUID(lifecycleId)) return [];
-    const { data, error } = await supabase
-      .from('lifecycle_stages')
-      .select('*')
-      .eq('lifecycle_id', lifecycleId)
-      .order('order_index', { ascending: true });
+    const { data, error } = await fetchTableLocalFirst('lifecycle_stages', {
+      filter: (row) => row.lifecycle_id === lifecycleId,
+      sort: (a, b) => Number(a?.order_index ?? 0) - Number(b?.order_index ?? 0),
+      fallback: () => supabase
+        .from('lifecycle_stages')
+        .select('*')
+        .eq('lifecycle_id', lifecycleId)
+        .order('order_index', { ascending: true })
+    });
     if (error) throw error;
     return data;
   },
@@ -150,10 +155,13 @@ export const lifecycleService = {
   // Obtener proyectos asociados a un ciclo de vida
   getProjectsByLifecycle: async (lifecycleId, user, isAdmin) => {
     if (!lifecycleId || !isValidUUID(lifecycleId)) return [];
-    const { data, error } = await supabase
-      .from('projects')
-      .select('*')
-      .eq('lifecycle_id', lifecycleId);
+    const { data, error } = await fetchTableLocalFirst('projects', {
+      filter: (row) => row.lifecycle_id === lifecycleId,
+      fallback: () => supabase
+        .from('projects')
+        .select('*')
+        .eq('lifecycle_id', lifecycleId)
+    });
     if (error) throw error;
     return filterProjectsByUser(data, user, isAdmin);
   },

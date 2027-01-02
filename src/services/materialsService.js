@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { fetchTableLocalFirst } from './localDataClient';
 
 /**
  * Obtiene la lista de materiales con todas sus propiedades técnicas.
@@ -12,38 +13,44 @@ import { supabase } from './supabaseClient';
 export const getMaterials = async (projectId = null) => {
     try {
         if (projectId) {
-            // Obtener materiales del proyecto y globales en paralelo
-            const [projectRes, globalRes] = await Promise.all([
-                supabase
-                    .from('Materiales')
-                    .select('*')
-                    .eq('project_id', projectId)
-                    .order('Nombre', { ascending: false }),
-                supabase
-                    .from('Materiales')
-                    .select('*')
-                    .eq('globalMaterial', true)
-                    .order('Nombre', { ascending: false })
-            ]);
+            const localRes = await fetchTableLocalFirst('Materiales', {
+                filter: (m) => m.project_id === projectId || m.globalMaterial === true,
+                sort: (a, b) => String(b?.Nombre || '').localeCompare(String(a?.Nombre || '')),
+                fallback: async () => {
+                    const [projectRes, globalRes] = await Promise.all([
+                        supabase
+                            .from('Materiales')
+                            .select('*')
+                            .eq('project_id', projectId)
+                            .order('Nombre', { ascending: false }),
+                        supabase
+                            .from('Materiales')
+                            .select('*')
+                            .eq('globalMaterial', true)
+                            .order('Nombre', { ascending: false })
+                    ]);
 
-            if (projectRes.error) console.warn('❌ Error fetching project materials:', projectRes.error);
-            if (globalRes.error) console.warn('❌ Error fetching global materials:', globalRes.error);
+                    if (projectRes.error) console.warn('❌ Error fetching project materials:', projectRes.error);
+                    if (globalRes.error) console.warn('❌ Error fetching global materials:', globalRes.error);
 
-            const projectMaterials = projectRes.data || [];
-            const globalMaterials = globalRes.data || [];
-
-            // Fusionar, evitando duplicados (si un material global tiene project_id del proyecto activo)
-            const projectIds = new Set(projectMaterials.map(m => m.id));
-            const uniqueGlobals = globalMaterials.filter(m => !projectIds.has(m.id));
-
-            return [...projectMaterials, ...uniqueGlobals];
+                    const projectMaterials = projectRes.data || [];
+                    const globalMaterials = globalRes.data || [];
+                    const projectIds = new Set(projectMaterials.map(m => m.id));
+                    const uniqueGlobals = globalMaterials.filter(m => !projectIds.has(m.id));
+                    return { data: [...projectMaterials, ...uniqueGlobals], error: null };
+                }
+            });
+            return localRes.data || [];
         }
 
         // Vista admin: obtener TODOS los materiales
-        const { data, error } = await supabase
-            .from('Materiales')
-            .select('*')
-            .order('Nombre', { ascending: false });
+        const { data, error } = await fetchTableLocalFirst('Materiales', {
+            sort: (a, b) => String(b?.Nombre || '').localeCompare(String(a?.Nombre || '')),
+            fallback: () => supabase
+                .from('Materiales')
+                .select('*')
+                .order('Nombre', { ascending: false })
+        });
 
         if (error) {
             console.warn('❌ Error fetching materials:', error);
@@ -187,7 +194,10 @@ export const createMaterialsBatch = async (materialsList) => {
 };
 
 export const getMaterialCategories = async () => {
-    const { data } = await supabase.from('Materiales').select('categoria').not('categoria', 'is', null);
-    return [...new Set((data || []).map(m => m.categoria))].sort();
+    const { data } = await fetchTableLocalFirst('Materiales', {
+        filter: (m) => m.categoria !== null && m.categoria !== undefined,
+        fallback: () => supabase.from('Materiales').select('categoria').not('categoria', 'is', null)
+    });
+    return [...new Set((data || []).map(m => m.categoria).filter(Boolean))].sort();
 };
 

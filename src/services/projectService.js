@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { fetchTableLocalFirst } from './localDataClient';
 import { filterProjectsByUser, canUserAccessProject } from '../utils/projectAccess';
 
 /**
@@ -8,17 +9,17 @@ import { filterProjectsByUser, canUserAccessProject } from '../utils/projectAcce
 export const projectService = {
   // --- GESTIÓN DE SUB-PROYECTOS (CASAS/UNIDADES) ---
   async getSpaces(projectId) {
-    let query = supabase
-      .from('subProjects')
-      .select('*')
-      .order('name', { ascending: true });
-
-    // Filtrar por project_id si se proporciona
-    if (projectId) {
-      query = query.eq('project_id', projectId);
-    }
-
-    const { data, error } = await query;
+    const { data, error } = await fetchTableLocalFirst('subProjects', {
+      filter: projectId ? (row) => row.project_id === projectId : null,
+      sort: (a, b) => String(a?.name || '').localeCompare(String(b?.name || '')),
+      fallback: () => {
+        let query = supabase
+          .from('subProjects')
+          .select('*')
+          .order('name', { ascending: true });
+        return projectId ? query.eq('project_id', projectId) : query;
+      }
+    });
     if (error) throw error;
     return data;
   },
@@ -77,17 +78,17 @@ export const projectService = {
 
   // --- GESTIÓN DE ROLES ---
   async getRoles(projectId = null) {
-    let query = supabase
-      .from('roles')
-      .select('*')
-      .order('name', { ascending: true });
-
-    if (projectId) {
-      // Roles del proyecto actual
-      query = query.eq('project_id', projectId);
-    }
-
-    const { data, error } = await query;
+    const { data, error } = await fetchTableLocalFirst('roles', {
+      filter: projectId ? (row) => row.project_id === projectId : null,
+      sort: (a, b) => String(a?.name || '').localeCompare(String(b?.name || '')),
+      fallback: () => {
+        let query = supabase
+          .from('roles')
+          .select('*')
+          .order('name', { ascending: true });
+        return projectId ? query.eq('project_id', projectId) : query;
+      }
+    });
     if (error) throw error;
     return data;
   },
@@ -124,15 +125,21 @@ export const projectService = {
 
   // ==================== SPECIALTIES ====================
   async getSpecialties(projectId) {
-    let query = supabase.from('specialties').select('*');
-    if (projectId) {
-      // Fetch both project-specific AND global specialties (where project_id is null)
-      query = query.or(`project_id.eq.${projectId},project_id.is.null`);
-    } else {
-      // Solo globales
-      query = query.is('project_id', null);
-    }
-    const { data, error } = await query.order('name', { ascending: true });
+    const { data, error } = await fetchTableLocalFirst('specialties', {
+      filter: projectId
+        ? (row) => row.project_id === projectId || row.project_id === null || row.project_id === undefined
+        : (row) => row.project_id === null || row.project_id === undefined,
+      sort: (a, b) => String(a?.name || '').localeCompare(String(b?.name || '')),
+      fallback: () => {
+        let query = supabase.from('specialties').select('*');
+        if (projectId) {
+          query = query.or(`project_id.eq.${projectId},project_id.is.null`);
+        } else {
+          query = query.is('project_id', null);
+        }
+        return query.order('name', { ascending: true });
+      }
+    });
     if (error) throw error;
     return data;
   },
@@ -169,12 +176,13 @@ export const projectService = {
 
   // ==================== STAFF (TEAM) ====================---
   async getStaff(projectId = null) {
-    let query = supabase.from('staff').select('*');
-    if (projectId) {
-      query = query.eq('project_id', projectId);
-    }
-
-    const { data, error } = await query;
+    const { data, error } = await fetchTableLocalFirst('staff', {
+      filter: projectId ? (row) => row.project_id === projectId : null,
+      fallback: () => {
+        let query = supabase.from('staff').select('*');
+        return projectId ? query.eq('project_id', projectId) : query;
+      }
+    });
     if (error) {
       console.warn("Staff fetch error:", error);
       return [];
@@ -351,19 +359,21 @@ export const projectService = {
 
   // --- REQUISITOS DE INFORMACIÓN ---
   async getInformationRequirements(projectId) {
-    // If projectId is provided, fetch project specific OR global ones.
-    // Assuming global ones have project_id IS NULL
-    let query = supabase
-      .from('information_requirements')
-      .select('*');
-      
-    if (projectId) {
-      query = query.or(`project_id.eq.${projectId},project_id.is.null`);
-    } else {
-      query = query.is('project_id', null);
-    }
-
-    const { data, error } = await query.order('created_at', { ascending: true });
+    const { data, error } = await fetchTableLocalFirst('information_requirements', {
+      filter: projectId
+        ? (row) => row.project_id === projectId || row.project_id === null || row.project_id === undefined
+        : (row) => row.project_id === null || row.project_id === undefined,
+      sort: (a, b) => (Date.parse(a?.created_at || 0) || 0) - (Date.parse(b?.created_at || 0) || 0),
+      fallback: () => {
+        let query = supabase.from('information_requirements').select('*');
+        if (projectId) {
+          query = query.or(`project_id.eq.${projectId},project_id.is.null`);
+        } else {
+          query = query.is('project_id', null);
+        }
+        return query.order('created_at', { ascending: true });
+      }
+    });
     if (error) throw error;
     return data;
   },
@@ -400,17 +410,21 @@ export const projectService = {
 
   // --- DIRECTORIO EXTERNO ---
   async getDirectoryContacts(projectId) {
-    let query = supabase
-      .from('directory_contacts')
-      .select('*');
-      
-    if (projectId) {
-      query = query.or(`project_id.eq.${projectId},project_id.is.null`);
-    } else {
-      query = query.is('project_id', null);
-    }
-
-    const { data, error } = await query.order('name', { ascending: true });
+    const { data, error } = await fetchTableLocalFirst('directory_contacts', {
+      filter: projectId
+        ? (row) => row.project_id === projectId || row.project_id === null || row.project_id === undefined
+        : (row) => row.project_id === null || row.project_id === undefined,
+      sort: (a, b) => String(a?.name || '').localeCompare(String(b?.name || '')),
+      fallback: () => {
+        let query = supabase.from('directory_contacts').select('*');
+        if (projectId) {
+          query = query.or(`project_id.eq.${projectId},project_id.is.null`);
+        } else {
+          query = query.is('project_id', null);
+        }
+        return query.order('name', { ascending: true });
+      }
+    });
     if (error) throw error;
     return data;
   },
@@ -447,9 +461,9 @@ export const projectService = {
 
   // --- CATALOGOS Y CONFIGURACIÓN ---
   async getStages() {
-    const { data, error } = await supabase
-      .from('Stage')
-      .select('*');
+    const { data, error } = await fetchTableLocalFirst('Stage', {
+      fallback: () => supabase.from('Stage').select('*')
+    });
 
     if (error) throw error;
 
@@ -491,10 +505,13 @@ export const projectService = {
 
   // --- MATRIZ LOD Y TDI ---
   async getLodTdiMatrix(projectId) {
-    const { data, error } = await supabase
-      .from('project_element_lod_tdi')
-      .select('*')
-      .eq('project_id', projectId);
+    const { data, error } = await fetchTableLocalFirst('project_element_lod_tdi', {
+      filter: (row) => row.project_id === projectId,
+      fallback: () => supabase
+        .from('project_element_lod_tdi')
+        .select('*')
+        .eq('project_id', projectId)
+    });
     if (error) throw error;
     return data;
   },
@@ -567,11 +584,15 @@ export const projectService = {
 
   // --- GESTIÓN DE ROLES Y EQUIPO DEL PEB ---
   async getBepTeam(projectId) {
-    const { data, error } = await supabase
-      .from('bep_team')
-      .select('*')
-      .eq('project_id', projectId)
-      .order('created_at', { ascending: true });
+    const { data, error } = await fetchTableLocalFirst('bep_team', {
+      filter: (row) => row.project_id === projectId,
+      sort: (a, b) => (Date.parse(a?.created_at || 0) || 0) - (Date.parse(b?.created_at || 0) || 0),
+      fallback: () => supabase
+        .from('bep_team')
+        .select('*')
+        .eq('project_id', projectId)
+        .order('created_at', { ascending: true })
+    });
     if (error) throw error;
     return data;
   },
